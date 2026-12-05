@@ -71,11 +71,15 @@ local function try_request(request)
   end
   local providers = Select.providers(request)
   if not providers or #providers == 0 then return false end
-  for i = 1, math.min(#providers, Select.PROVIDER_TRIES) do
+  local below, unreachable = 0, nil -- Gründe ohne Zug, für eine genauere Warnung
+  local tried = math.min(#providers, Select.PROVIDER_TRIES)
+  for i = 1, tried do
     local provider = providers[i]
     local second = second_provider(request, providers, provider)
     local wanted = provider.amount + (second and math.min(second.amount, request.need - provider.amount) or 0)
-    local record, amount, later, fuel_stop = Select.train(request, provider, wanted)
+    local record, amount, later, fuel_stop, reason, where = Select.train(request, provider, wanted)
+    if reason == "below_threshold" then below = below + 1 end
+    if reason == "unreachable" then unreachable = unreachable or where end
     if later then return false, true end -- im nächsten Lauf weiter, keine Warnung
     local pickup = nil
     if record and second and amount > provider.amount then
@@ -106,7 +110,15 @@ local function try_request(request)
       return created
     end
   end
-  if not request.only_active then Warn.no_train(request, providers[1], true) end
+  if not request.only_active then
+    if unreachable then
+      Warn.unreachable(request, unreachable)        -- passende Züge da, aber kein Weg
+    elseif below == tried then
+      Warn.below_threshold(request, providers[1])   -- Züge da, aber zu wenig Ware für eine Fahrt
+    else
+      Warn.no_train(request, providers[1], true)
+    end
+  end
   return false
 end
 

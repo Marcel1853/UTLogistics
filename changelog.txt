@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.31
+Date: 2026-12-05
+  Changes:
+    - Clearer alerts instead of "no train": "… only has …, below the request threshold …" when free trains are there but no provider has enough for a trip, and "the free trains find no path to …" when a station can't be reached. Found with a save from GitHub issue #7.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.30
 Date: 2026-12-05
   Bugfixes:

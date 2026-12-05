@@ -322,6 +322,9 @@ local function pools_for(station)
 end
 
 --- Freier Zug für Anbieter → Abnehmer. Liefert Zug-Eintrag und Menge.
+--- Ohne Zug als fünften Wert den Grund, falls eindeutig (für eine genauere Warnung als „kein Zug“):
+---   "below_threshold" – freie Züge passen, aber die Menge erreicht weder die Bedarfs-Schwelle noch einen vollen Zug,
+---   "unreachable"     – passende Züge finden keinen Weg; sechster Wert ist die Haltestelle, die sie nicht erreichen.
 --- Die Vorauswahl nutzt nur gespeicherte Werte (Position, Länge, Laderaum) – keine
 --- API-Aufrufe je Zug. Erst die besten Kandidaten werden beim Spiel geprüft.
 local function find_train(request, provider, wanted)
@@ -334,6 +337,7 @@ local function find_train(request, provider, wanted)
   local by_id = storage.trains.by_id
   local best = {}
   local scanned = 0
+  local fits = false -- ein freier Zug passt (Netz, Länge, Laderaum), auch wenn die Menge nicht lohnt
   for _, pool in ipairs(pools) do
     for id in pairs(pool) do
       scanned = scanned + 1
@@ -345,6 +349,7 @@ local function find_train(request, provider, wanted)
         and length_ok(p_cfg, record.length) and length_ok(r_cfg, record.length) then
         local capacity = capacity_of(record, request.key, locked)
         if capacity > 0 then
+          fits = true
           local amount = wanted < capacity and wanted or capacity
           -- Keine Kleinstfahrten (Schwelle, voller Zug, Mindestladung)
           if worth(amount, capacity, request) then
@@ -355,7 +360,9 @@ local function find_train(request, provider, wanted)
     end
   end
   -- Add-ons dürfen bei Fahrten von/zu ihren Rollen mitreden (nur dann ein remote.call)
+  if #best == 0 and fits then return nil, nil, nil, nil, "below_threshold" end
   best = TrainFilter.apply(best, provider.station, request.station, request.key)
+  local unreachable ---@type LuaEntity?
   for i = 1, #best do
     local record = best[i].record
     if not Depot.is_ready(record) then
@@ -378,12 +385,18 @@ local function find_train(request, provider, wanted)
         -- Über den Aufzug: statt des Abnehmers (andere Oberfläche) den Aufzug-Halt dieser Seite prüfen
         local reachable = Reach.check(record.train, record.stop, p_stop)
         local target = provider.via and provider.via.here or request.station.stop
-        if reachable then reachable = Reach.check(record.train, record.stop, target) end
+        local missing = p_stop
+        if reachable then
+          reachable = Reach.check(record.train, record.stop, target)
+          missing = target
+        end
         if reachable then return record, best[i].amount, nil, fuel_stop end
         if reachable == nil then return nil, nil, true end -- Such-Budget aufgebraucht: später
+        unreachable = unreachable or missing
       end
     end
   end
+  if unreachable then return nil, nil, nil, nil, "unreachable", unreachable end
   return nil
 end
 
