@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.30
+Date: 2026-12-05
+  Bugfixes:
+    - Wagon filters ("Load only the current job") with several wagons: a much bigger good could take every slot in every wagon, so a smaller good got none – for example lots of normal ore left no slot for a higher quality. Now every good first gets its share in every wagon. GitHub issue #5.
+    - Locked slots together with wagon filters: the locked slots were behind the wagon's red bar and completely closed, so inserters still holding items got stuck. Now every good gets its locked slots in every wagon, still filtered to that good, so they take the overflow. GitHub issue #6.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.29
 Date: 2026-11-24
   Features:
