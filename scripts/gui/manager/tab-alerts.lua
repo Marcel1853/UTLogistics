@@ -39,14 +39,19 @@ local function fill(row, entry)
   if entry.count > 1 then caption = { "", caption, "  ", { "utl-manager.alerts-repeat", entry.count } } end
   local text = List.cell(row, COLUMNS[3].width, { type = "label", caption = caption })
   text.style.single_line = false
-  local place = List.cell(row, COLUMNS[4].width, {
+  -- Ort: „Zeigen“ zum Anklicken, darunter klein die Position
+  local cell = List.cell(row, COLUMNS[4].width, { type = "flow", direction = "vertical" })
+  cell.style.vertical_spacing = 0
+  local place = cell.add({
     type = "label",
     style = "clickable_label",
     caption = { "utl-manager.alerts-goto" },
-    tooltip = { "utl-manager.goto-station" },
+    tooltip = { "utl-manager.goto-station-at", List.coords(entry.position) },
     tags = { utl_mgr = "goto", surface = entry.surface, x = entry.position.x, y = entry.position.y },
   })
   place.style.font = "default-bold"
+  local coords = cell.add({ type = "label", caption = List.coords(entry.position) })
+  coords.style.font_color = { 0.7, 0.7, 0.7 }
 end
 
 function Tab.refresh(refs, manager)

@@ -75,7 +75,11 @@ local function fill(row, station)
       tags = e.valid and { utl_mgr = "goto", surface = e.surface_index, x = e.position.x, y = e.position.y } or nil })
     missing.style.font_color = { 1, 0.4, 0.3 }
   end
-  local role = name_flow.add({ type = "label", caption = role_caption(station) })
+  -- zweite Zeile: Rolle und Netz, dazu die Position (Wunsch aus GitHub #7: Koordinaten im Manager)
+  local where = stop and stop.valid and stop or station.entity
+  local caption = role_caption(station)
+  if where and where.valid then caption = { "", caption, "   (", List.coords(where.position), ")" } end
+  local role = name_flow.add({ type = "label", caption = caption })
   role.style.font_color = { 0.7, 0.7, 0.7 }
 
   local goods = Widgets.slot_grid(row, 5)
