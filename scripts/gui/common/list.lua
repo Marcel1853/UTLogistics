@@ -211,7 +211,12 @@ function List.cell(row, width, element)
   return cell
 end
 
---- Klickbarer Stationsname (zeigt die Station in der Fernsicht).
+--- Kartenposition als kurzer Text „x, y“ (ganze Felder), z. B. für Tooltips und Ortsangaben.
+function List.coords(position)
+  return math.floor(position.x) .. ", " .. math.floor(position.y)
+end
+
+--- Klickbarer Stationsname (zeigt die Station in der Fernsicht); die Position steht im Tooltip.
 function List.station_label(row, width, name, stop)
   local tags = nil
   if stop and stop.valid then
@@ -221,7 +226,7 @@ function List.station_label(row, width, name, stop)
     type = "label",
     style = tags and "clickable_label" or "label",
     caption = name or "?",
-    tooltip = tags and { "utl-manager.goto-station" } or nil,
+    tooltip = tags and { "utl-manager.goto-station-at", List.coords(stop.position) } or nil,
     tags = tags,
   })
   label.style.font = "default-bold"
