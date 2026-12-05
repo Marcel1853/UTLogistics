@@ -45,13 +45,17 @@ local function usable(inventory, entry)
   return true
 end
 
---- Filter und Sperre für einen Zug setzen. `locked` = gesperrte Slots je Wagen (Stationswert),
---- die freibleiben sollen. Liefert die Liste der Wagen mit den gesetzten Slots.
---- Slots, die wegen Restladung nicht gesetzt werden konnten, stehen in `pending`.
+--- Filter und Sperre für einen Zug setzen. `locked` = gesperrte Slots je Wagen (Stationswert).
+--- Liefert die Liste der Wagen mit den gesetzten Slots. Slots, die wegen Restladung nicht gesetzt
+--- werden konnten, stehen in `pending`.
 --- Jede Ware bekommt **in jedem Wagen** Slots (nicht Wagen für Wagen): Steht an jedem Wagenplatz eine
---- Kiste mit Greifarm, lädt jeder Greifarm mit – sonst bekäme nur der erste Wagen Filter, und die Ware
---- an den hinteren Wagen käme nie in den Zug. Je Wagen bis zum Doppelten seines Anteils: Hat eine
---- Kiste weniger, gleichen die anderen Wagen aus. Die Menge begrenzt die Ladebedingung im Fahrplan.
+--- Kiste mit Greifarm, lädt jeder Greifarm mit. Verteilung je Wagen in drei Schritten:
+---   1. jede Ware ihren Anteil (Slots ÷ Wagen, aufgerundet) – so geht keine Ware leer aus, auch wenn eine
+---      andere viel größer ist (GitHub #5: viel normales Erz ließ für die höhere Qualität keinen Slot übrig),
+---   2. je Ware die gesperrten Slots, weiter auf die Ware gefiltert: dort legt ein Greifarm ab, was er noch in
+---      der Hand hat, statt hängenzubleiben (GitHub #6: früher lagen sie hinter der Sperre),
+---   3. der Rest als Ausgleich bis zum Doppelten des Anteils (hat eine Kiste weniger, laden andere Wagen mehr).
+--- Die Menge begrenzt die Ladebedingung im Fahrplan, nicht die Zahl der Filter.
 local function apply_plan(train, manifest, locked)
   local list = wanted_slots(manifest)
   if #list == 0 then return nil end
@@ -62,20 +66,42 @@ local function apply_plan(train, manifest, locked)
     if usable(inventory, nil) then wagons[#wagons + 1] = { wagon = wagon, inventory = inventory } end
   end
   if #wagons == 0 then return nil end
+  locked = locked or 0
   for _, item in ipairs(list) do
-    item.per_wagon = math.min(item.slots, 2 * math.ceil(item.slots / #wagons))
+    item.share = math.ceil(item.slots / #wagons)
+    item.per_wagon = math.min(item.slots, 2 * item.share)
   end
 
   local result = {}
   for _, w in ipairs(wagons) do
     local inventory = w.inventory
     local entry = { wagon = w.wagon, slots = {}, pending = {} }
-    local free = #inventory - (locked or 0)
+    local room = #inventory
+    -- Slots je Ware für diesen Wagen
+    local count = {}
+    for _, item in ipairs(list) do
+      local n = math.min(item.share, room)
+      count[item] = n
+      room = room - n
+    end
+    if locked > 0 then
+      for _, item in ipairs(list) do
+        local n = math.min(locked, room)
+        count[item] = count[item] + n
+        room = room - n
+      end
+    end
+    for _, item in ipairs(list) do
+      local n = math.min(item.per_wagon + locked - count[item], room)
+      if n > 0 then
+        count[item] = count[item] + n
+        room = room - n
+      end
+    end
     inventory.sort_and_merge()
     local used = 0
     for _, item in ipairs(list) do
-      for _ = 1, item.per_wagon do
-        if used >= free then break end
+      for _ = 1, count[item] do
         used = used + 1
         if inventory.set_filter(used, item.filter) then
           entry.slots[used] = true
