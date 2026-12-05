@@ -149,6 +149,37 @@ function Warn.no_train(request, provider, has_pools)
   Alerts.raise("no_train", "no_train", requester.stop, message, "no-train:" .. requester.unit .. ":" .. request.key)
 end
 
+--- Gemeinsame Vorbedingung der genaueren Warnungen: wie bei „kein Zug“ erst nach der eingestellten Wartezeit
+--- und nicht, solange schon ein Zug mit dieser Ware zur Station fährt.
+local function overdue(request)
+  local unit, key = request.station.unit, request.key
+  if Deliveries.incoming(unit, key) > 0 then
+    Warn.waiting_since(unit, key, true)
+    return false
+  end
+  return game.tick - Warn.waiting_since(unit, key) >= storage.cfg.alert_no_train_minutes * 3600
+end
+
+--- Freie Züge passen, aber kein Anbieter hat genug für die Bedarfs-Schwelle oder einen vollen Zug.
+--- Kein Fehler, nur eine Erklärung – früher stand hier irreführend „kein Zug“ (GitHub #7).
+function Warn.below_threshold(request, provider)
+  if not overdue(request) then return end
+  local requester = request.station
+  Alerts.raise("no_train", "no_train", requester.stop,
+    { "utl-alert.below-threshold", ware_icon(request.key), requester.stop.backer_name, provider.station.stop.backer_name,
+      tostring(math.floor(provider.amount)), tostring(request.minimum) },
+    "below:" .. requester.unit .. ":" .. request.key)
+end
+
+--- Passende freie Züge, aber keiner findet einen Weg zum Anbieter oder Abnehmer (Gleis, Signale).
+function Warn.unreachable(request, stop)
+  if not overdue(request) then return end
+  local requester = request.station
+  Alerts.raise("train", "no_path", stop.valid and stop or requester.stop,
+    { "utl-alert.unreachable", ware_icon(request.key), requester.stop.backer_name, stop.valid and stop.backer_name or "?" },
+    "unreachable:" .. requester.unit .. ":" .. request.key)
+end
+
 --- Heartbeat-Aufgabe (selten): je Netzwerk eine Sammelwarnung „N Anfragen warten auf einen Zug“,
 --- angeheftet an den Abnehmer, der am längsten wartet. Einträge, die länger nicht mehr gesehen
 --- wurden (Anfrage bedient/weg), fallen heraus.
