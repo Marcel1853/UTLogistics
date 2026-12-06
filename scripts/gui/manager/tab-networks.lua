@@ -6,6 +6,7 @@ local Networks = require("scripts.stations.networks")
 local Elevators = require("scripts.compat.se-elevators")
 local Unlocks = require("scripts.core.unlocks")
 local Filter = require("scripts.gui.manager.surface-filter")
+local NetCheck = require("scripts.gui.manager.network-check")
 
 local Tab = {}
 
@@ -49,6 +50,18 @@ function Tab.build(parent)
   right.style.horizontally_stretchable = true
   right.style.vertically_stretchable = true
 
+  -- Netzwerk-Check: was dem gewählten Netz fehlt (abschaltbar über „UTL: Hilfen anzeigen“)
+  local checks = right.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical",
+    visible = false })
+  checks.style.horizontally_stretchable = true
+  checks.style.padding = 8
+  local check_labels = {}
+  for i = 1, 5 do
+    local label = checks.add({ type = "label" })
+    label.style.single_line = false
+    check_labels[i] = label
+  end
+
   -- Verbindungsleiste: verbundene Netze als Knöpfe, dahinter Auswahl, Feld für einen neuen Namen
   local bar = right.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   bar.style.horizontally_stretchable = true
@@ -77,6 +90,7 @@ function Tab.build(parent)
   return {
     list = list, keys = {}, rows = List.build(right, COLUMNS),
     caption = caption, chips = chips, add = add, field = field, confirm = confirm, elevator = elevator,
+    checks = checks, check_labels = check_labels,
   }
 end
 
@@ -217,11 +231,18 @@ end
 
 function Tab.refresh(refs, manager)
   local nets, order = collect(manager)
+  local player = game.get_player(manager.player_index or 0)
+  local hints = player and player.mod_settings["utl-show-hints"].value
+  local check_of = hints and NetCheck.prepare(manager) or nil
   local items = {}
   for i, key in ipairs(order) do
     local net = nets[key]
     items[i] = { "utl-manager.network-entry", Filter.name(manager, net.name, net.surface), #net.stations,
       net.idle, net.deliveries }
+    -- Warnzeichen vor Netzen, denen etwas Grundlegendes fehlt
+    if check_of and NetCheck.has_warning(check_of(net.surface, net.name)) then
+      items[i] = { "", "[img=utility/warning_icon] ", items[i] }
+    end
   end
   refs.list.items = items
   refs.keys = order
@@ -235,8 +256,19 @@ function Tab.refresh(refs, manager)
   end
 
   local net = manager.network and nets[manager.network] or nil
-  local player = game.get_player(manager.player_index or 0)
   refresh_links(refs, net, player and player.force)
+
+  -- Hinweise zum gewählten Netz
+  local list = (check_of and net) and check_of(net.surface, net.name) or {}
+  refs.checks.visible = #list > 0
+  for i, label in ipairs(refs.check_labels) do
+    local entry = list[i]
+    label.visible = entry ~= nil
+    if entry then
+      label.caption = entry.warn and { "", "[img=utility/warning_icon] ", entry.text } or entry.text
+      label.style.font_color = entry.warn and { 1, 0.85, 0.45 } or { 0.7, 0.7, 0.7 }
+    end
+  end
 
   -- Stationen des Netzes und seiner verbundenen Netze (auf derselben Oberfläche)
   local entries = {}
