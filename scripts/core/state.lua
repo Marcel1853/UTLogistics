@@ -99,6 +99,7 @@ function State.init()
   storage.managers = storage.managers or {}
   storage.manager_prefs = storage.manager_prefs or {}
   storage.admin_windows = storage.admin_windows or {} -- offene Admin-Fenster (scripts/gui/admin)
+  storage.report_windows = storage.report_windows or {} -- offene Fenster „Fehler melden“ (scripts/gui/report)
   storage.map_config = storage.map_config or {} -- [Einstellung] = Wert, im UTL-Manager geändert (config.lua)
   -- Farbige Haltestellen-Lampen (scripts/stations/lamps.lua)
   storage.lamps = storage.lamps or {}

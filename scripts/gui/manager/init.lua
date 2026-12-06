@@ -12,6 +12,7 @@ local TeamConfig = require("scripts.core.team-config")
 local Teams = require("scripts.core.teams")
 local Config = require("scripts.core.config")
 local Elevators = require("scripts.compat.se-elevators")
+local Report = require("scripts.gui.report.window")
 
 -- Spieler, der gerade im Reiter „Einstellungen“ etwas ändert: sein Feld nicht neu schreiben
 local changing = nil
@@ -120,6 +121,8 @@ Events.on(defines.events.on_gui_click, function(event)
     local train = game.train_manager.get_train_by_id(tags.train_id)
     local locomotive = train and train.front_stock
     if locomotive then remote_view(player, manager, locomotive.surface_index, locomotive.position, locomotive) end
+  elseif action == "open_report" then
+    Report.open(player)
   elseif action == "ware_pick" then
     -- Ware angeklickt: Waren-Filter auf diese Ware (jede Qualität), wie über den Filter-Knopf
     local kind, name = string.match(tags.key or "", "^([^|]+)|([^|]+)|")
@@ -269,7 +272,7 @@ Events.on(defines.events.on_player_removed, Teams.on_player_removed)
 -- Entfernte Spieler: ihre Fenster-Einträge wegräumen (die Fenster selbst sind mit dem Spieler weg)
 Events.on(defines.events.on_player_removed, function(event)
   local index = event.player_index
-  for _, name in pairs({ "guis", "managers", "manager_prefs", "admin_windows", "readout_guis" }) do
+  for _, name in pairs({ "guis", "managers", "manager_prefs", "admin_windows", "readout_guis", "report_windows" }) do
     local tbl = storage[name]
     if tbl then tbl[index] = nil end
   end

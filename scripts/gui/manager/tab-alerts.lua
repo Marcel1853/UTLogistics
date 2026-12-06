@@ -20,6 +20,8 @@ function Tab.build(parent)
   bar.style.vertical_align = "center"
   local count = bar.add({ type = "label" })
   bar.add({ type = "empty-widget", style = "flib_horizontal_pusher" })
+  bar.add({ type = "button", caption = { "utl-report.button" }, tooltip = { "utl-report.button-tooltip" },
+    tags = { utl_mgr = "open_report" } })
   bar.add({
     type = "sprite-button",
     style = "tool_button_red",

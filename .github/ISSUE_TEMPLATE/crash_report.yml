@@ -1,0 +1,34 @@
+name: Crash report
+description: The game stopped with an error that mentions UTL.
+title: "Crash: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: error
+    attributes:
+      label: Error text
+      description: Copy the text from the Factorio error window (it shows the mod name and a few lines with file names).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What were you doing?
+      description: For example "placed a UTL train stop from a blueprint" or "opened the station window".
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: UTL report (optional)
+      description: If you can still load the save, open UTL Manager → Alerts → Report a problem and paste the report here.
+      render: markdown
+  - type: markdown
+    attributes:
+      value: |
+        **Please attach**:
+        - `factorio-previous.log` – after a restart the crash is in this file, not in `factorio-current.log`
+        - your save (the .zip from the `saves` folder), best from shortly before the crash
+
+        Folders: Windows `%APPDATA%\Factorio` · Linux `~/.factorio` · macOS `~/Library/Application Support/factorio`
