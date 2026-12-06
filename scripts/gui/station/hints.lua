@@ -70,7 +70,11 @@ local function next_step(station)
   if not (stop and stop.valid) then return nil end -- sagt schon die Zustandszeile
   local roles = cfg.roles
   if cfg.mode == "station" and not (cfg.provide or cfg.request) then return { "utl-gui.hint-role" } end
-  if roles.provider and not Input.wired(station) then return { "utl-gui.hint-wire" } end
+  -- Anbieter, Abnehmer und Lager lesen die Kiste über das Kabel: ohne Kabel hält UTL einen Abnehmer für leer und
+  -- schickt immer wieder Züge (Marcel, 06.12.: Hinweis fehlte bei einem Abnehmer)
+  if (roles.provider or roles.requester or roles.storage) and not Input.wired(station) then
+    return { "utl-gui.hint-wire" }
+  end
   if roles.requester and not roles.storage and next(cfg.requests) == nil then return { "utl-gui.hint-request" } end
   if (roles.provider or roles.requester) and not depot_in_network(station, stop) then
     return { "utl-gui.hint-no-depot", cfg.network }
