@@ -120,6 +120,14 @@ Events.on(defines.events.on_gui_click, function(event)
     local train = game.train_manager.get_train_by_id(tags.train_id)
     local locomotive = train and train.front_stock
     if locomotive then remote_view(player, manager, locomotive.surface_index, locomotive.position, locomotive) end
+  elseif action == "ware_pick" then
+    -- Ware angeklickt: Waren-Filter auf diese Ware (jede Qualität), wie über den Filter-Knopf
+    local kind, name = string.match(tags.key or "", "^([^|]+)|([^|]+)|")
+    if kind and manager.ware_button and manager.ware_button.valid then
+      manager.ware_button.elem_value = { type = kind, name = name }
+      manager.ware_filter = kind .. "|" .. name
+      Manager.refresh(event.player_index)
+    end
   elseif action == "ware" then
     manager.ware = manager.ware ~= tags.key and tags.key or nil
     Manager.refresh(event.player_index)

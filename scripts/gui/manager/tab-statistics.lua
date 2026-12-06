@@ -66,7 +66,7 @@ local function fill_good(row, item)
   local cell = List.cell(row, GOODS[1].width, { type = "flow", direction = "horizontal" })
   cell.style.vertical_align = "center"
   local grid = cell.add({ type = "table", style = "slot_table", column_count = 1 })
-  Widgets.add_slot(grid, item.key, nil, "cargo")
+  Widgets.add_slot(grid, item.key, nil, "cargo", nil, Widgets.pick_tags(item.key))
   -- lange Namen enden mit „…“ statt in die Zahl daneben zu laufen; ganz steht er im Tooltip
   local name = cell.add({ type = "label", caption = Widgets.ware_name(item.key), tooltip = Widgets.ware_name(item.key) })
   name.style.maximal_width = List.w(GOODS[1].width) - 48

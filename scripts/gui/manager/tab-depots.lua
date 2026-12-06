@@ -97,7 +97,7 @@ local function fill(row, train)
 
   local cargo, planned = Info.cargo(train)
   local grid = Widgets.slot_grid(row, 4)
-  Widgets.add_slots(grid, cargo, planned and "outgoing" or "cargo", planned and "utl-manager.cargo-planned" or nil)
+  Widgets.add_slots(grid, cargo, planned and "outgoing" or "cargo", planned and "utl-manager.cargo-planned" or nil, true)
 end
 
 function Tab.refresh(refs, manager)

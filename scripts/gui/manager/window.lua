@@ -20,7 +20,7 @@ local Manager = {}
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
 -- Bei jedem Umbau des Fensters erhöhen (alte Fenster werden dann geschlossen statt aufgefrischt).
-local GUI_VERSION = 17 -- 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
+local GUI_VERSION = 18 -- 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
 -- 12: Aufzug-Häkchen im Reiter „Netzwerke“ · 13: Reiter von Add-ons (register_manager_tab) · 14: Waren-Filter
 -- 15: Waren-Filter größer und mit Beschriftung „Filter“ · 16: Fenster größer und einstellbar
 -- 17: Einstellungen und Inventar mit Kästen
@@ -61,8 +61,41 @@ function Manager.get(player_index)
   return nil
 end
 
+--- Reiter, Waren-Filter und Suche für das nächste Öffnen merken.
+local function remember(manager)
+  if not (manager.tabs and manager.tabs.valid) then return end
+  local p = Filter.prefs(manager.player_index)
+  local order = manager.order or ORDER
+  p.tab = order[manager.tabs.selected_tab_index or 1]
+  p.ware_filter = manager.ware_filter
+  p.ware_value = manager.ware_button and manager.ware_button.valid and manager.ware_button.elem_value or nil
+  p.search = manager.search_field and manager.search_field.valid and manager.search_field.visible
+    and manager.search_field.text or nil
+end
+
+--- Gemerkten Zustand in ein neues Fenster übernehmen (nur, was es noch gibt).
+local function restore(manager)
+  local p = storage.manager_prefs[manager.player_index]
+  if not p then return end
+  for i, name in ipairs(manager.order) do
+    if name == p.tab then manager.tabs.selected_tab_index = i end
+  end
+  local value = p.ware_value
+  if type(value) == "table" and value.name and p.ware_filter
+    and ((value.type == "fluid" and prototypes.fluid[value.name]) or (value.type ~= "fluid" and prototypes.item[value.name])) then
+    manager.ware_button.elem_value = value
+    manager.ware_filter = p.ware_filter
+  end
+  if p.search and p.search ~= "" then
+    manager.search_field.visible = true
+    manager.search_field.text = p.search
+    manager.search = string.lower(p.search)
+  end
+end
+
 function Manager.close(player_index)
   local manager = storage.managers[player_index]
+  if manager and manager.version == GUI_VERSION then remember(manager) end
   storage.managers[player_index] = nil
   if manager and manager.frame and manager.frame.valid then manager.frame.destroy() end
   local player = game.get_player(player_index)
@@ -191,12 +224,14 @@ function Manager.open(player)
     order = order,
     search_field = search,
     surface_pick = surface_pick,
+    ware_button = ware_button,
     scale = width / BASE_WIDTH,
     search = "",
     refs = refs,
     pin_button = pin,
     pinned = false,
   }
+  restore(storage.managers[player.index])
   player.opened = frame
   player.set_shortcut_toggled(SHORTCUT, true)
   Manager.refresh(player.index)

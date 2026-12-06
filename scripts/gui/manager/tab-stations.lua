@@ -83,12 +83,12 @@ local function fill(row, station)
   role.style.font_color = { 0.7, 0.7, 0.7 }
 
   local goods = Widgets.slot_grid(row, 5)
-  Widgets.add_slots(goods, station.provide, "provide", "utl-gui.goods-provide")
-  Widgets.add_slots(goods, station.request, "request", "utl-gui.goods-request")
+  Widgets.add_slots(goods, station.provide, "provide", "utl-gui.goods-provide", true)
+  Widgets.add_slots(goods, station.request, "request", "utl-gui.goods-request", true)
 
   local deliveries = storage.deliveries
   local transit = Widgets.slot_grid(row, 5)
-  Transit.add_slots(transit, station.unit)
+  Transit.add_slots(transit, station.unit, true)
 
   local ids = Transit.ids_text(station.unit)
   List.cell(row, COLUMNS[4].width, { type = "label", caption = tostring(deliveries.trains_at[station.unit] or 0),

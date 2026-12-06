@@ -35,6 +35,8 @@ function Widgets.add_slot(grid, key, count, color, tooltip, tags)
   local sprite = kind .. "/" .. name
   if not helpers.is_valid_sprite_path(sprite) then return nil end
   local full_tooltip = tooltip and { "", Widgets.ware_name(key), "\n", tooltip } or Widgets.ware_name(key)
+  -- im Manager: Klick setzt den Waren-Filter (Wunsch 06.12.: „Ware anklicken = filtern“)
+  if tags and tags.utl_mgr == "ware_pick" then full_tooltip = { "", full_tooltip, "\n", { "utl-manager.pick-ware" } } end
   return grid.add({
     type = "sprite-button",
     style = Widgets.colors[color] or color,
@@ -45,11 +47,17 @@ function Widgets.add_slot(grid, key, count, color, tooltip, tags)
   })
 end
 
---- Alle Waren einer Tabelle [key] = Menge als Slots.
-function Widgets.add_slots(grid, map, color, tooltip_key)
+--- Tags für einen Slot im Manager, der beim Anklicken nach seiner Ware filtert.
+function Widgets.pick_tags(key)
+  return { utl_mgr = "ware_pick", key = key }
+end
+
+--- Alle Waren einer Tabelle [key] = Menge als Slots. `pick` = im Manager: Klick filtert nach der Ware.
+function Widgets.add_slots(grid, map, color, tooltip_key, pick)
   if not map then return end
   for key, count in pairs(map) do
-    Widgets.add_slot(grid, key, count, color, tooltip_key and { tooltip_key, flib_format.number(count) })
+    Widgets.add_slot(grid, key, count, color, tooltip_key and { tooltip_key, flib_format.number(count) },
+      pick and Widgets.pick_tags(key) or nil)
   end
 end
 
