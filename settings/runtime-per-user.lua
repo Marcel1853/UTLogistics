@@ -29,6 +29,14 @@ data:extend({
     default_value = true,
     order = "b-a",
   },
+  -- Kurze Hilfen im Stationsfenster und Netz-Check im Manager („nächster Schritt“); wer selbst knobeln will, schaltet ab
+  {
+    type = "bool-setting",
+    name = "utl-show-hints",
+    setting_type = "runtime-per-user",
+    default_value = true,
+    order = "b-b",
+  },
   -- Größe des UTL-Managers (Inhalt in Pixeln bei 100 % UI-Skalierung); zu groß für den Bildschirm → kleiner
   {
     type = "int-setting",

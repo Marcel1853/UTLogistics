@@ -25,7 +25,7 @@ local NAME = "utl_station_window"
 local DOCK = "utl_station_dock"
 -- Bei jedem Umbau des Fensters erhöhen: offene Fenster aus alten Spielständen werden dann
 -- geschlossen statt mit falschem Aufbau aufgefrischt.
-local GUI_VERSION = 20 -- 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
+local GUI_VERSION = 21 -- 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
 -- 20: Andock-Panel im freien Modus (Knöpfe links/rechts/frei am Haltestellenfenster)
 -- 19: Rollen und Abschnitte von Add-ons (Schnittstelle für andere Mods)
 -- 18: Position des Panels wählbar (links/rechts/frei), Tankstelle „Treibstoff anfordern“
@@ -257,7 +257,7 @@ function Window.refresh(player_index)
     Window.close(player_index)
     return
   end
-  Main.refresh(gui.main, station)
+  Main.refresh(gui.main, station, game.get_player(player_index))
   Goods.refresh(gui.goods, station)
 end
 

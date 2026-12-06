@@ -17,4 +17,14 @@ function Input.read(station)
   return entity.get_signals(c[1], c[2])
 end
 
+--- Hängt überhaupt ein Kabel (rot oder grün) am Eingang? Für den Hinweis im Stationsfenster.
+function Input.wired(station)
+  local entity = station.entity
+  if not entity.valid then return false end
+  for _, connector in ipairs(CONNECTORS[station.kind]) do
+    if entity.get_circuit_network(connector) then return true end
+  end
+  return false
+end
+
 return Input

@@ -7,6 +7,7 @@ local Alerts = require("scripts.alerts.alerts")
 local PublicEvents = require("scripts.api.public-events")
 local Depot = require("scripts.trains.depot")
 local Log = require("scripts.lib.log")
+local Why = require("scripts.dispatcher.why")
 
 local Warn = {}
 
@@ -28,6 +29,7 @@ function Warn.waiting_since(unit, key, reset)
   local by_key = waiting[unit]
   if reset then
     if by_key then by_key[key] = nil end
+    Why.clear(unit, key) -- bedient: Grund fürs Stationsfenster verwerfen
     return nil
   end
   if not by_key then
@@ -185,6 +187,7 @@ end
 --- wurden (Anfrage bedient/weg), fallen heraus.
 function Warn.starving_alerts()
   local now = game.tick
+  Why.sweep()
   -- Sperre für on_request_unserved: alte Einträge wegräumen (Anfrage bedient oder weg)
   for id, tick in pairs(storage.dispatch.unserved) do
     if now - tick > 7200 then storage.dispatch.unserved[id] = nil end

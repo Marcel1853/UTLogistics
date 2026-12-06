@@ -1,6 +1,7 @@
 --- Remote-Schnittstelle „utl“ für andere Mods, Tests und die Konsole.
 --- Beispiel: /c game.print(serpent.line(remote.call("utl", "get_station", 123)))
 local Registry = require("scripts.stations.registry")
+local Why = require("scripts.dispatcher.why")
 local C = require("scripts.core.constants")
 local Networks = require("scripts.stations.networks")
 local Unlocks = require("scripts.core.unlocks")
@@ -170,6 +171,12 @@ local interface = {
   end,
 
   --- Kopie der Stationsdaten (ohne Entity-Referenzen), nil wenn unbekannt.
+  --- Gründe, warum Bedarfe dieses Abnehmers gerade warten (wie im Stationsfenster): { { key, reason, ... } }
+  get_waiting_reasons = function(unit)
+    local station = Registry.get(unit)
+    return station and Why.list(station) or {}
+  end,
+
   get_station = function(unit)
     local station = Registry.get(unit)
     if not station then return nil end
