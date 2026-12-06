@@ -65,7 +65,9 @@ local function try_request(request)
       Warn.waiting_since(unit, key, true)
       return false
     end
-    Why.set(unit, key, "no_train", request.station.config.network)
+    -- bietet die Ware überhaupt jemand an? Sonst ist „kein Anbieter“ der richtige Grund, nicht „kein Zug“
+    local offered = storage.dispatch.providers[key]
+    Why.set(unit, key, (offered and next(offered)) and "no_train" or "no_provider", request.station.config.network)
     if game.tick - Warn.waiting_since(unit, key) < storage.cfg.alert_no_train_minutes * 3600 then return false end
     local providers = Select.providers(request)
     if providers and #providers > 0 then Warn.no_train(request, providers[1], false) end

@@ -58,9 +58,9 @@ function Text.build(options, force)
   if options.counters then
     local free = 0
     for _, pool in pairs(storage.trains.idle) do free = free + table_size(pool) end
-    lines[#lines + 1] = ("- Stations %d, trains %d, free trains %d, deliveries %d, heartbeats %d"):format(
-      storage.stations.count or 0, storage.trains.count or 0, free, storage.deliveries.count or 0,
-      storage.heartbeat.count or 0)
+    lines[#lines + 1] = ("- Stations %d, UTL trains %d, in depot %d, free %d, deliveries %d, heartbeats %d"):format(
+      storage.stations.count or 0, table_size(storage.trains.home or {}), storage.trains.count or 0, free,
+      storage.deliveries.count or 0, storage.heartbeat.count or 0)
   end
   if options.waiting then
     local count = 0

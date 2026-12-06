@@ -100,6 +100,9 @@ end
 
 function Report.open(player)
   Report.close(player.index)
+  -- Reste eines nicht fertig gebauten Fensters wegräumen (sonst: „Name schon vorhanden“)
+  local old = player.gui.screen[NAME]
+  if old then old.destroy() end
   local frame = player.gui.screen.add({ type = "frame", name = NAME, direction = "vertical" })
   frame.auto_center = true
   local bar = frame.add({ type = "flow", style = "flib_titlebar_flow" })
@@ -109,8 +112,10 @@ function Report.open(player)
   bar.add({ type = "sprite-button", style = "frame_action_button", sprite = "utility/close",
     tooltip = { "utl-manager.close" }, mouse_button_filter = { "left" }, tags = { [TAG] = "close" } })
 
-  local body = frame.add({ type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical" })
-  body.style.width = WIDTH
+  local inside = frame.add({ type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical" })
+  inside.style.width = WIDTH
+  -- Abstände nur in einem Flow erlaubt, nicht im Rahmen selbst
+  local body = inside.add({ type = "flow", direction = "vertical" })
   body.style.vertical_spacing = 4
 
   -- 1. Erst prüfen

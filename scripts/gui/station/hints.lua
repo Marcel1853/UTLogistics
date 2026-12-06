@@ -56,6 +56,14 @@ local function depot_in_network(station, stop)
   return false
 end
 
+--- Gehört überhaupt ein Zug zu diesem Depot (auch wenn er gerade unterwegs ist)?
+local function has_home_train(stop)
+  for _, home in pairs(storage.trains.home) do
+    if home.stop == stop and home.train and home.train.valid then return true end
+  end
+  return false
+end
+
 --- Erster passender „nächster Schritt“ oder nil.
 local function next_step(station)
   local stop, cfg = station.stop, station.config
@@ -67,7 +75,7 @@ local function next_step(station)
   if (roles.provider or roles.requester) and not depot_in_network(station, stop) then
     return { "utl-gui.hint-no-depot", cfg.network }
   end
-  if roles.depot and stop.trains_count == 0 and not stop.get_stopped_train() then
+  if roles.depot and stop.trains_count == 0 and not stop.get_stopped_train() and not has_home_train(stop) then
     return { "utl-gui.hint-depot-train" }
   end
   return nil
