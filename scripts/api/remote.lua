@@ -2,6 +2,7 @@
 --- Beispiel: /c game.print(serpent.line(remote.call("utl", "get_station", 123)))
 local Registry = require("scripts.stations.registry")
 local Why = require("scripts.dispatcher.why")
+local Report = require("scripts.gui.report.window")
 local C = require("scripts.core.constants")
 local Networks = require("scripts.stations.networks")
 local Unlocks = require("scripts.core.unlocks")
@@ -362,6 +363,19 @@ local interface = {
     return true
   end,
 
+  --- Fenster „Fehler melden“ öffnen (Tipps-Szenen, Tests); `confirmed` = Häkchen „geprüft“ gleich setzen.
+  open_report = function(player_index, confirmed)
+    local player = game.get_player(player_index)
+    if not player then return false end
+    Report.open(player)
+    local w = Report.get(player_index)
+    if w and confirmed then
+      w.confirm.state = true
+      Report.refresh(player_index)
+    end
+    return true
+  end,
+
   --- UTL-Fenster eines Spielers schließen.
   close_windows = function(player_index)
     local player = game.get_player(player_index)
@@ -369,6 +383,7 @@ local interface = {
     Window.close(player_index)
     Manager.close(player_index)
     ReadoutWindow.close(player_index)
+    Report.close(player_index)
   end,
 }
 
