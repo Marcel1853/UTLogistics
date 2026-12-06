@@ -60,6 +60,9 @@ Per station you can set train length, max. trains, thresholds, priorities and a 
 (for example “only leave with at least 70 % of the train filled”). Number fields accept
 math like `4000*2`.
 
+The station window tells you what's still missing (a “next step”, e.g. a wire to the chests) and why a good is
+waiting (e.g. “provider only has 1200, request threshold 10000”). The hints can be turned off per player.
+
 ## Networks
 
 Every station has a network name. Stations only work with others of the same name, so you can run
@@ -98,8 +101,10 @@ Open it with the locomotive button in the shortcut bar or Ctrl + Shift + U. It s
 networks, what is in stock, the last 100 deliveries, statistics and alerts. Click a station to see it
 on the map, click a train to follow it.
 
-The Filter button next to the magnifier filters everything by one item or fluid. Right-click it to
-clear. You can set the window size yourself: Settings → Mod settings → Per player.
+The Filter button next to the magnifier filters everything by one item or fluid – or just click a good's
+icon. Right-click the button to clear. You can set the window size yourself: Settings → Mod settings → Per
+player. Something wrong? **Report a problem** in the Alerts tab (or `/utl-report`) checks the usual settings
+first and builds a report for a GitHub issue.
 
 ![UTL Manager filtered by copper plate: only the two stations with copper plates are listed](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 
