@@ -60,6 +60,10 @@ Je Station lassen sich Zuglänge, max. Züge, Schwellen, Prioritäten und eine M
 einstellen (zum Beispiel „erst mit mindestens 70 % vollem Zug losfahren“). In Zahlenfeldern
 geht auch Rechnen wie `4000*2`.
 
+Das Stationsfenster sagt dir, was noch fehlt (ein „nächster Schritt“, zum Beispiel ein Kabel zu den Kisten), und
+warum eine Ware wartet (zum Beispiel „Anbieter hat nur 1200, Bedarfs-Schwelle 10000“). Die Hilfen lassen sich je
+Spieler abschalten.
+
 ## Netzwerke
 
 Jede Station hat einen Netzwerk-Namen. Stationen arbeiten nur mit anderen gleichen Namens zusammen,
@@ -99,8 +103,10 @@ Lampen.
 Netze, was auf Lager ist, die letzten 100 Lieferungen, Statistik und Warnungen. Klick auf eine Station
 zeigt sie auf der Karte, Klick auf einen Zug verfolgt ihn.
 
-Der Filter-Knopf neben der Lupe filtert alles nach einem Gegenstand oder einer Flüssigkeit. Rechtsklick
-hebt den Filter auf. Die Fenstergröße stellst du selbst ein: Einstellungen → Mod-Einstellungen → Spieler.
+Der Filter-Knopf neben der Lupe filtert alles nach einem Gegenstand oder einer Flüssigkeit – oder du klickst
+einfach auf ein Waren-Symbol. Rechtsklick auf den Knopf hebt den Filter auf. Die Fenstergröße stellst du selbst
+ein: Einstellungen → Mod-Einstellungen → Spieler. Stimmt etwas nicht? **Fehler melden** im Reiter Alarme (oder
+`/utl-report`) prüft erst die üblichen Einstellungen und baut dann einen Bericht für ein GitHub-Issue.
 
 ![UTL-Manager gefiltert nach Kupferplatte: Nur die zwei Stationen mit Kupferplatten stehen in der Liste](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 

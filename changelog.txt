@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.32
+Date: 2026-12-06
+  Features:
+    - Hints (on by default, can be turned off per player: "Show hints"): the station window shows a "next step" while something basic is missing – no role, chests not wired, nothing requested, no depot in the network, depot without a train. The manager's Networks tab marks networks without a depot, without trains or with requested goods nobody offers.
+    - Station window: "Why doesn't a train come?" – for each waiting good the reason (no provider, offer below the request threshold, no path, no free train, minimum load not reached, trains don't fit, max. trains on their way). Always shown.
+    - Window "Report a problem" (button in the Alerts tab, /utl-report): first lists what is often just a setting, then builds a report to copy, with a link to a GitHub issue template and what to attach (log, after a crash factorio-previous.log, save).
+    - UTL Manager: clicking a good's icon filters by that good; tab, filter and search are remembered; stations show their coordinates (wish from GitHub issue #7).
+  Bugfixes:
+    - Without a free train, a request was shown as "no free train" even when nobody offers the good at all.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.31
 Date: 2026-12-05
   Changes:
