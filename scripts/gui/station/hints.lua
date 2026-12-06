@@ -81,6 +81,11 @@ local function reason_text(entry)
   return { "utl-gui.why-" .. r }
 end
 
+-- auch für das Fenster „Fehler melden“ (scripts/gui/report/checks.lua)
+Hints.icon = icon
+Hints.reason_text = reason_text
+Hints.next_step = next_step
+
 function Hints.refresh(refs, station, player)
   local show = not player or player.mod_settings["utl-show-hints"].value
   local step = show and next_step(station) or nil

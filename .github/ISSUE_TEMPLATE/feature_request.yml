@@ -1,0 +1,16 @@
+name: Feature request
+description: An idea that would make UTL better or easier to use.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: What is hard or annoying today?

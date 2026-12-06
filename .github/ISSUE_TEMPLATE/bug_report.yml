@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in UTL doesn't work as it should.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! Many problems are settings, not bugs. In the game, the UTL Manager → Alerts → **Report a problem** window lists the usual suspects first and builds the report for you.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Checked first
+      options:
+        - label: I checked the hints in the "Report a problem" window and the [FAQ](https://github.com/Marcel1853/UTLogistics/wiki/FAQ-and-troubleshooting).
+          required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: Steps, or which station/train it is about.
+  - type: textarea
+    id: report
+    attributes:
+      label: UTL report
+      description: Paste the report from the "Report a problem" window here (select, Ctrl + C, Ctrl + V).
+      render: markdown
+  - type: markdown
+    attributes:
+      value: |
+        **Please attach** (drag the files into the field above):
+        - `factorio-current.log` – or `factorio-previous.log` if the game crashed and you restarted it
+        - your save (the .zip from the `saves` folder) – without it the problem often can't be reproduced
+
+        Folders: Windows `%APPDATA%\Factorio` · Linux `~/.factorio` · macOS `~/Library/Application Support/factorio`

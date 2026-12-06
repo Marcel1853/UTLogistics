@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: FAQ and troubleshooting
+    url: https://github.com/Marcel1853/UTLogistics/wiki/FAQ-and-troubleshooting
+    about: Most problems are settings – the answers are often here.
+  - name: Discussion on the mod portal
+    url: https://mods.factorio.com/mod/UTLogistics/discussion
+    about: Questions and ideas without a GitHub account.
