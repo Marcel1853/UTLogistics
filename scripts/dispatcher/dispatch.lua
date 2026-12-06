@@ -21,6 +21,7 @@ local TopUp = require("scripts.dispatcher.top-up")
 local Held = require("scripts.trains.held")
 local Log = require("scripts.lib.log")
 local TrainFilter = require("scripts.api.train-filter")
+local Why = require("scripts.dispatcher.why")
 
 local Dispatch = {}
 
@@ -64,13 +65,17 @@ local function try_request(request)
       Warn.waiting_since(unit, key, true)
       return false
     end
+    Why.set(unit, key, "no_train", request.station.config.network)
     if game.tick - Warn.waiting_since(unit, key) < storage.cfg.alert_no_train_minutes * 3600 then return false end
     local providers = Select.providers(request)
     if providers and #providers > 0 then Warn.no_train(request, providers[1], false) end
     return false
   end
   local providers = Select.providers(request)
-  if not providers or #providers == 0 then return false end
+  if not providers or #providers == 0 then
+    if not request.only_active then Why.set(request.station.unit, request.key, "no_provider", request.station.config.network) end
+    return false
+  end
   local below, unreachable = 0, nil -- Gründe ohne Zug, für eine genauere Warnung
   local tried = math.min(#providers, Select.PROVIDER_TRIES)
   for i = 1, tried do
@@ -103,7 +108,10 @@ local function try_request(request)
     if record then
       local manifest = Select.manifest(request, provider, record, amount)
       -- Mindestladung (Kartenwert und die eigenen Werte von Anbieter und Abnehmer): zu wenig → noch warten
-      if not Select.full_enough(record, manifest, provider.station.config, request.station.config) then return false end
+      if not Select.full_enough(record, manifest, provider.station.config, request.station.config) then
+        if not request.only_active then Why.set(request.station.unit, request.key, "min_load") end
+        return false
+      end
       local created = Deliveries.create(record, provider.station, request.station, manifest, fuel_stop, provider.via,
         pickup) ~= nil
       if created and not request.only_active then Warn.waiting_since(request.station.unit, request.key, true) end
@@ -111,12 +119,16 @@ local function try_request(request)
     end
   end
   if not request.only_active then
+    local unit, key, best = request.station.unit, request.key, providers[1]
     if unreachable then
+      Why.set(unit, key, "unreachable", unreachable.valid and unreachable.backer_name or "?")
       Warn.unreachable(request, unreachable)        -- passende Züge da, aber kein Weg
     elseif below == tried then
-      Warn.below_threshold(request, providers[1])   -- Züge da, aber zu wenig Ware für eine Fahrt
+      Why.set(unit, key, "below", best.station.stop.backer_name, math.floor(best.amount), request.minimum)
+      Warn.below_threshold(request, best)           -- Züge da, aber zu wenig Ware für eine Fahrt
     else
-      Warn.no_train(request, providers[1], true)
+      Why.set(unit, key, "no_fit")
+      Warn.no_train(request, best, true)
     end
   end
   return false
@@ -216,7 +228,10 @@ function Dispatch.run()
     if not busy[unit] and not request.only_active and TopUp.try(request) then
       busy[unit] = true
       created = created + 1
-    elseif not busy[unit] and Select.has_room(request.station) then
+      Why.clear(unit, request.key) -- über das Nachladen bedient
+    elseif not busy[unit] and not Select.has_room(request.station) then
+      if not request.only_active then Why.set(unit, request.key, "requester_full") end
+    elseif not busy[unit] then
       local ok, later = try_request(request)
       if ok then
         busy[unit] = true

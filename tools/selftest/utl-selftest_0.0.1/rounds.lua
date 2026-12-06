@@ -256,6 +256,8 @@ function Rounds.watch(r, check)
         r.r37.done = true
         remote.call("utl", "set_map_config", "utl-min-load-percent", 0)
         check("R37 mindestladung (karte 30 %, abnehmer 50 %): 400 und 1600 warten, 3000 fahren", not r.r37.early, serpent.line(d.manifest))
+        check("R37 grund nach der lieferung weg", #remote.call("utl", "get_waiting_reasons", r.r37.req) == 0,
+          serpent.line(remote.call("utl", "get_waiting_reasons", r.r37.req)))
       end
     end
     if d.to == "R38-Lager" and not r.r38.fill then
@@ -372,6 +374,16 @@ function Rounds.watch(r, check)
   if not r.r37.middle and game.tick - r.start > 1800 then
     r.r37.middle = true
     remote.call("utl", "set_request", r.r37.req, 1, { type = "item", name = "iron-plate" }, 1600)
+  end
+  -- R37: kurz vor dem Heben auf 3000 muss das Stationsfenster den Grund „Mindestladung“ kennen
+  if r.r37.middle and not r.r37.why and game.tick - r.start > 3300 then
+    r.r37.why = true
+    local found = false
+    for _, entry in ipairs(remote.call("utl", "get_waiting_reasons", r.r37.req)) do
+      if entry.key == "item|iron-plate|normal" and entry.reason == "min_load" then found = true end
+    end
+    check("R37 grund im stationsfenster: mindestladung", found,
+      serpent.line(remote.call("utl", "get_waiting_reasons", r.r37.req)))
   end
   if not r.r37.raised and game.tick - r.start > 3600 then
     r.r37.raised = true

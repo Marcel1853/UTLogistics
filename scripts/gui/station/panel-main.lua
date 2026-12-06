@@ -4,6 +4,7 @@ local Roles = require("scripts.stations.roles")
 local Nets = require("scripts.gui.station.section-networks")
 local Unlocks = require("scripts.core.unlocks")
 local Addons = require("scripts.api.addons")
+local Hints = require("scripts.gui.station.hints")
 
 local Main = {}
 
@@ -31,6 +32,7 @@ function Main.build(parent, station, with_preview)
   local refs = {}
 
   refs.status = Builder.status(parent)
+  refs.hints = Hints.build(parent) -- „nächster Schritt“ und „Warum kommt kein Zug?“
 
   if with_preview then
     local frame = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame" })
@@ -117,7 +119,7 @@ function Main.apply_role(cfg, role, state)
 end
 
 --- Status: grün = bereit, gelb = Halt fehlt, grau = Station ohne Aufgabe.
-function Main.refresh(refs, station)
+function Main.refresh(refs, station, player)
   local stop = station.stop
   local cfg = station.config
   if not (stop and stop.valid) then
@@ -127,6 +129,7 @@ function Main.refresh(refs, station)
   else
     Builder.set_status(refs.status, "green", { "utl-gui.status-ok", stop.backer_name })
   end
+  if refs.hints then Hints.refresh(refs.hints, station, player) end
 end
 
 return Main
