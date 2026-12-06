@@ -59,7 +59,7 @@ local function fill(row, entry)
   local grid = Widgets.slot_grid(row, 4)
   -- ältere Einträge (vor den Ladelisten) haben key/amount
   local manifest = entry.manifest or (entry.key and { [entry.key] = entry.amount }) or {}
-  Widgets.add_slots(grid, manifest, entry.canceled and "request" or "cargo")
+  Widgets.add_slots(grid, manifest, entry.canceled and "request" or "cargo", nil, true)
 end
 
 function Tab.refresh(refs, manager)

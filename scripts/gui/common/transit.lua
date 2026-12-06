@@ -86,14 +86,15 @@ local function train_lines(list)
 end
 
 --- Slots „kommt per Zug“ (blau) und „für Züge reserviert“ (gelb), im Tooltip mit Zug-Nummern.
-function Transit.add_slots(grid, unit)
+function Transit.add_slots(grid, unit, pick)
   local deliveries = storage.deliveries
   local entry = index()[unit]
   for _, side in ipairs({ { "incoming", "utl-gui.transit-incoming" }, { "outgoing", "utl-gui.transit-outgoing" } }) do
     local name, key_text = side[1], side[2]
     for key, count in pairs(deliveries[name][unit] or {}) do
       local trains = entry and entry[name][key]
-      Widgets.add_slot(grid, key, count, name, { "", { key_text, flib_format.number(count) }, train_lines(trains) })
+      Widgets.add_slot(grid, key, count, name, { "", { key_text, flib_format.number(count) }, train_lines(trains) },
+        pick and Widgets.pick_tags(key) or nil)
     end
   end
 end

@@ -55,6 +55,7 @@ local function prefs(player_index)
   storage.manager_prefs[player_index] = storage.manager_prefs[player_index] or { surface = AUTO }
   return storage.manager_prefs[player_index]
 end
+Filter.prefs = prefs -- auch für Reiter, Waren-Filter und Suche (window.lua)
 
 --- Gewählte Oberfläche für diesen Durchlauf festlegen: `manager.surface` (nil = alle) und
 --- `manager.several` (Planet in der Liste mit anzeigen). Gleicht die Auswahlliste ab.
