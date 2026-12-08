@@ -35,6 +35,20 @@ end
 
 Events.on(defines.events.on_lua_shortcut, function(event)
   if event.prototype_name == SHORTCUT then toggle(event) end
+  if event.prototype_name == "utl-pause-all" then
+    local player = game.get_player(event.player_index)
+    local paused = not Pause.all()
+    Pause.set_all(paused)
+    for _, p in pairs(game.players) do p.set_shortcut_toggled("utl-pause-all", paused) end
+    game.print({ paused and "utl-manager.pause-all-on" or "utl-manager.pause-all-off", player and player.name or "?" })
+    Manager.refresh_all()
+  end
+end)
+
+-- neue/zurückkehrende Spieler: Knopf „Alles pausieren“ im richtigen Zustand zeigen
+Events.on(defines.events.on_player_joined_game, function(event)
+  local player = game.get_player(event.player_index)
+  if player then player.set_shortcut_toggled("utl-pause-all", Pause.all()) end
 end)
 Events.on("utl-toggle-manager", toggle)
 
@@ -122,6 +136,13 @@ Events.on(defines.events.on_gui_click, function(event)
     local train = game.train_manager.get_train_by_id(tags.train_id)
     local locomotive = train and train.front_stock
     if locomotive then remote_view(player, manager, locomotive.surface_index, locomotive.position, locomotive) end
+  elseif action == "network_pause" then
+    local net = Manager.tab("networks").selected(manager)
+    if net then
+      local place = Networks.place(net.surface, player.force_index)
+      Pause.set_network(place, net.name, not Pause.network_only(place, net.name))
+    end
+    Manager.refresh(event.player_index)
   elseif action == "open_report" then
     Report.open(player)
   elseif action == "ware_pick" then
@@ -243,12 +264,6 @@ end)
 Events.on(defines.events.on_gui_checked_state_changed, function(event)
   local action, tags, manager = context(event)
   local player = game.get_player(event.player_index)
-  if manager and player and action == "network_pause" then
-    local net = Manager.tab("networks").selected(manager)
-    if net then Pause.set_network(Networks.place(net.surface, player.force_index), net.name, event.element.state) end
-    Manager.refresh(event.player_index)
-    return
-  end
   if manager and player and action == "elevator_network" then
     local net = Manager.tab("networks").selected(manager)
     if net then Elevators.set_enabled(player.force_index, net.name, event.element.state) end

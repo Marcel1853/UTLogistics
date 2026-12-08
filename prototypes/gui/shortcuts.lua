@@ -13,4 +13,17 @@ data:extend({
     small_icon_size = 64,
     order = "u[utl]-a[manager]",
   },
+  -- Alles pausieren (GitHub #10): keine neuen Lieferungen in allen Netzen, Züge bleiben nach der letzten Fahrt im
+  -- Depot; noch ein Klick, und alles läuft weiter.
+  {
+    type = "shortcut",
+    name = "utl-pause-all",
+    action = "lua",
+    toggleable = true,
+    icon = "__base__/graphics/icons/signal/signal-deny.png",
+    icon_size = 64,
+    small_icon = "__base__/graphics/icons/signal/signal-deny.png",
+    small_icon_size = 64,
+    order = "u[utl]-b[pause-all]",
+  },
 })

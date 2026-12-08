@@ -20,7 +20,7 @@ local Manager = {}
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
 -- Bei jedem Umbau des Fensters erhöhen (alte Fenster werden dann geschlossen statt aufgefrischt).
-local GUI_VERSION = 20 -- 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
+local GUI_VERSION = 21 -- 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
 -- 12: Aufzug-Häkchen im Reiter „Netzwerke“ · 13: Reiter von Add-ons (register_manager_tab) · 14: Waren-Filter
 -- 15: Waren-Filter größer und mit Beschriftung „Filter“ · 16: Fenster größer und einstellbar
 -- 17: Einstellungen und Inventar mit Kästen
@@ -138,6 +138,7 @@ function Manager.refresh(player_index, auto)
     if not auto then refresh_addon(manager.refs[name], manager, name) end
     return
   end
+  if manager.paused_label and manager.paused_label.valid then manager.paused_label.visible = storage.paused_all == true end
   Filter.apply(manager, manager.surface_pick) -- gewählte Oberfläche für diesen Durchlauf
   List.scale = manager.scale or 1
   Tabs[name].refresh(manager.refs[name], manager)
@@ -160,6 +161,12 @@ function Manager.open(player)
   bar.drag_target = frame
   bar.add({ type = "label", style = "frame_title", caption = { "utl-manager.title" }, ignored_by_interaction = true })
   bar.add({ type = "empty-widget", style = "flib_titlebar_drag_handle", ignored_by_interaction = true })
+  -- alles pausiert (Shortcut-Leiste): deutlich in der Titelleiste
+  local paused_label = bar.add({ type = "label", caption = { "utl-manager.paused-all-title" }, visible = false,
+    tooltip = { "utl-manager.paused-all-tooltip" } })
+  paused_label.style.font = "default-bold"
+  paused_label.style.font_color = { 1, 0.35, 0.3 }
+  paused_label.style.right_margin = 8
   local search = bar.add({
     type = "textfield",
     style = "flib_titlebar_search_textfield",
@@ -225,6 +232,7 @@ function Manager.open(player)
     search_field = search,
     surface_pick = surface_pick,
     ware_button = ware_button,
+    paused_label = paused_label,
     scale = width / BASE_WIDTH,
     search = "",
     refs = refs,

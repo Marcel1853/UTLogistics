@@ -12,8 +12,22 @@ local function map()
   return storage.network_paused
 end
 
---- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert?
+--- Alles pausiert (Knopf in der Shortcut-Leiste, gilt für alle Netze)?
+function Pause.all()
+  return storage.paused_all == true
+end
+
+function Pause.set_all(paused)
+  storage.paused_all = paused and true or nil
+end
+
+--- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert – selbst oder weil alles pausiert ist?
 function Pause.network(place, name)
+  return storage.paused_all == true or map()[place .. "|" .. name] == true
+end
+
+--- Nur das Netz selbst (ohne „alles pausiert“), für den Knopf im Reiter Netzwerke.
+function Pause.network_only(place, name)
   return map()[place .. "|" .. name] == true
 end
 

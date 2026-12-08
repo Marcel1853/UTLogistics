@@ -63,6 +63,14 @@ function Tab.build(parent)
     check_labels[i] = label
   end
 
+  -- Netz pausieren: gut sichtbarer Knopf oben (GitHub #10, Marcel: Häkchen war zu versteckt)
+  local pause_row = right.add({ type = "flow", direction = "horizontal" })
+  pause_row.style.vertical_align = "center"
+  local pause = pause_row.add({ type = "button", caption = { "utl-manager.network-pause" },
+    tooltip = { "utl-manager.network-pause-tooltip" }, tags = { utl_mgr = "network_pause" } })
+  local pause_note = pause_row.add({ type = "label" })
+  pause_note.style.font_color = { 1, 0.6, 0.4 }
+
   -- Verbindungsleiste: verbundene Netze als Knöpfe, dahinter Auswahl, Feld für einen neuen Namen
   local bar = right.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   bar.style.horizontally_stretchable = true
@@ -87,14 +95,10 @@ function Tab.build(parent)
   local elevator = bar.add({ type = "checkbox", state = false, caption = { "utl-gui.elevator-network" },
     visible = Elevators.available(), tags = { utl_mgr = "elevator_network" } })
   elevator.style.top_margin = 4
-  -- Netz pausieren: keine neuen Lieferungen, Züge bleiben nach der letzten Fahrt im Depot (GitHub #10)
-  local pause = bar.add({ type = "checkbox", state = false, caption = { "utl-manager.network-pause" },
-    tooltip = { "utl-manager.network-pause-tooltip" }, tags = { utl_mgr = "network_pause" } })
-  pause.style.top_margin = 4
 
   return {
     list = list, keys = {}, rows = List.build(right, COLUMNS),
-    caption = caption, chips = chips, add = add, field = field, confirm = confirm, elevator = elevator, pause = pause,
+    caption = caption, chips = chips, add = add, field = field, confirm = confirm, elevator = elevator, pause = pause, pause_note = pause_note,
     checks = checks, check_labels = check_labels,
   }
 end
@@ -195,8 +199,11 @@ local function refresh_links(refs, net, force)
   local limit = Unlocks.networks_limit(force)
   local place = Networks.place(net.surface, force.index)
   if refs.pause and refs.pause.valid then
+    local own = Pause.network_only(place, net.name)
     refs.pause.enabled = true
-    refs.pause.state = Pause.network(place, net.name)
+    refs.pause.caption = { own and "utl-manager.network-resume" or "utl-manager.network-pause" }
+    refs.pause.style = own and "red_button" or "button"
+    refs.pause_note.caption = Pause.all() and { "utl-manager.pause-all-note" } or ""
   end
   local elevator = refs.elevator
   if elevator and elevator.valid and elevator.visible then
