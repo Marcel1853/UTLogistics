@@ -21,6 +21,7 @@ local TrainChange = require("scripts.trains.train-change")
 local TrainEvents = require("scripts.trains.train-events")
 local PublicEvents = require("scripts.api.public-events")
 local Jobs = require("scripts.trains.jobs")
+local RefuelTarget = require("scripts.trains.refuel-target")
 
 local S = defines.train_state
 
@@ -122,6 +123,7 @@ local function on_state_and_events(event)
   on_state(event)
   -- Ereignisse an andere Mods: Ein Empfänger darf den Zug dabei umbauen (an-/abkuppeln) – danach ist
   -- `train` ungültig, also vor jedem weiteren Zugriff prüfen.
+  if train.valid then RefuelTarget.state_changed(train) end -- „Tanken bis (%)“
   if train.valid then TrainEvents.state_changed(event, delivery) end -- Ankunft/Abfahrt für andere Mods
   if train.valid and storage.jobs.by_train[id] then Jobs.state_changed(train) end -- Auftrag eines Add-ons
 end
@@ -198,6 +200,8 @@ Heartbeat.add_task("stuck", 30, Stuck.check, 7)
 -- Freie Züge, die knapp an Treibstoff sind, alle 60 Heartbeats (Standard 10 s) zum Tanken
 -- schicken – z. B. wenn beim Einparken gerade keine Tankstelle frei war.
 Heartbeat.add_task("refuel-idle", 60, function() Depot.refuel_idle(3) end, 23)
+-- „Tanken bis (%)“: Züge an Tankstellen losschicken, sobald das Ziel erreicht ist (nur wartende Züge)
+Heartbeat.add_task("refuel-target", 1, RefuelTarget.check)
 
 -- Vorgemerkte Fahrten aufräumen, die nie angekommen sind (Ziel abgerissen, Zug zerstört, kein
 -- Weg): alle 600 Heartbeats (Standard 100 s), Vormerkungen älter als 10 Minuten fallen weg.

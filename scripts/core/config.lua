@@ -15,6 +15,7 @@ Config.KEYS = {
   ["utl-max-deliveries-per-cycle"] = "max_deliveries",
   ["utl-fuel-threshold"] = "fuel_threshold",
   ["utl-fuel-minimum"] = "fuel_minimum",
+  ["utl-fuel-target"] = "fuel_target",
   ["utl-chaining"] = "chaining",
   ["utl-wagon-filters"] = "wagon_filters",
   ["utl-station-output"] = "station_output",

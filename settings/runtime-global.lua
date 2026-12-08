@@ -65,6 +65,16 @@ data:extend({
     order = "c-a",
   },
   {
+    -- Tanken bis (%): an der UTL-Tankstelle weiterfahren, sobald die leerste Lok das erreicht (100 = voll)
+    type = "int-setting",
+    name = "utl-fuel-target",
+    setting_type = "runtime-global",
+    default_value = 100,
+    minimum_value = 1,
+    maximum_value = 100,
+    order = "c-aa",
+  },
+  {
     -- Mindest-Treibstoff: darunter bleibt ein Zug im Depot (Warnung), sofern er nicht tanken kann
     type = "int-setting",
     name = "utl-fuel-minimum",

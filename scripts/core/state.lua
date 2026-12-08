@@ -26,6 +26,7 @@ function State.init()
   -- Dienstfahrt bzw. zu einem passenden Depot geschickt (verhindert Pendeln)
   trains.service = trains.service or {} -- (früher „refueling“: migrations/0.0.10-altlasten.lua)
   trains.pending = trains.pending or {} -- [train_id] = { [Haltestelle] = true }: per Wegpunkt unterwegs dorthin
+  trains.refueling = trains.refueling or {} -- [train_id] = Zug an einer UTL-Tankstelle („Tanken bis“)
   trains.visiting = trains.visiting or {} -- [train_id] = Tank-/Cleanup-Haltestelle, an der er steht
   trains.cargo_waiting = trains.cargo_waiting or {} -- [train_id] = { train, stop, network }: Restladung, kein Cleanup frei
   trains.home = trains.home or {} -- [train_id] = { train, depot = Name, stop = Haltestelle } (für den Manager)

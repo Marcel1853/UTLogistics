@@ -669,6 +669,8 @@ function train_test_step()
     if delivery_round("R2 ", true) then
       st.round = 3
       set_fuel(5)
+      -- R3b: „Tanken bis 60 %“ – der Zug soll ohne volle Loks und vor den 30 s Inaktivität weiterfahren
+      remote.call("utl", "set_map_config", "utl-fuel-target", 60)
       remote.call("utl","copy_settings", st.d.unit_number, st.d2.unit_number) -- löst Depot-Prüfung aus
       remote.call("utl","configure_station", st.d.unit_number, {mode="depot"})
     end
@@ -676,7 +678,13 @@ function train_test_step()
     if st.train.station == st.f and not st.seen.r3fuel then
       st.seen.r3fuel = true
       check("R3 depot-zug ohne auftrag zur tankstelle", remote.call("utl","delivery_count") == 0 and remote.call("utl","idle_train_count") == 0)
-      set_fuel(150)
+      set_fuel(100) -- 100 von 150 ≈ 67 %: über dem Ziel 60 %, aber nicht voll
+      st.r3fuel_tick = tick
+    elseif st.seen.r3fuel and not st.seen.r3left and st.train.station ~= st.f then
+      st.seen.r3left = true
+      local waited = tick - st.r3fuel_tick
+      check("R3b tanken bis 60 %: weiter ohne volle loks", waited < 900, waited .. " ticks")
+      remote.call("utl", "set_map_config", "utl-fuel-target", 100)
     elseif st.seen.r3fuel and remote.call("utl","idle_train_count") == 1 then
       check("R3 nach dem tanken zurück im depot", st.train.station == st.d)
       st.round = 4
