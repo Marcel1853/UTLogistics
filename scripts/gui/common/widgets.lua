@@ -31,13 +31,13 @@ end
 
 --- Ein Waren-Slot. `tooltip` = zusätzliche Zeile unter dem Namen; `tags` optional (klickbar).
 function Widgets.add_slot(grid, key, count, color, tooltip, tags)
-  local kind, name = Util.split_key(key)
+  local kind, name, quality = Util.split_key(key)
   local sprite = kind .. "/" .. name
   if not helpers.is_valid_sprite_path(sprite) then return nil end
   local full_tooltip = tooltip and { "", Widgets.ware_name(key), "\n", tooltip } or Widgets.ware_name(key)
   -- im Manager: Klick setzt den Waren-Filter (Wunsch 06.12.: „Ware anklicken = filtern“)
   if tags and tags.utl_mgr == "ware_pick" then full_tooltip = { "", full_tooltip, "\n", { "utl-manager.pick-ware" } } end
-  return grid.add({
+  local button = grid.add({
     type = "sprite-button",
     style = Widgets.colors[color] or color,
     sprite = sprite,
@@ -45,6 +45,9 @@ function Widgets.add_slot(grid, key, count, color, tooltip, tags)
     tooltip = full_tooltip,
     tags = tags,
   })
+  -- Qualität unten links wie im Spiel (GitHub #8: sonst sah man sie nur im Tooltip)
+  if kind == "item" and quality and quality ~= "normal" and prototypes.quality[quality] then button.quality = quality end
+  return button
 end
 
 --- Tags für einen Slot im Manager, der beim Anklicken nach seiner Ware filtert.

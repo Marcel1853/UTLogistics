@@ -92,6 +92,10 @@ function Depot.arrive(train, stop, station)
   end
   if storage.trains.by_id[id] or storage.deliveries.by_train[id] then return end
   storage.trains.home[id] = { train = train, depot = stop.backer_name, stop = stop }
+  local removed = Schedule.depot_only(train, stop.backer_name)
+  if removed > 0 then
+    Log.info("Zug " .. id .. ": " .. removed .. " Halt(e) außer dem Depot aus dem Fahrplan entfernt.")
+  end
   local network = station.config.network
   -- Dienstfahrt nötig (knapp an Treibstoff und/oder Restladung)? Danach kommt der Zug von
   -- selbst zurück ins Depot. Kam er gerade von einer Dienstfahrt, nicht endlos pendeln.

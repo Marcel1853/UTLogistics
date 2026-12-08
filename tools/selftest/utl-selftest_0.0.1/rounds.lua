@@ -207,14 +207,16 @@ function Rounds.build(check)
   cfg10(prov10, { mode = "station", provide = true, request = false })
   cfg10(fuel10, { mode = "fuel", fuel_request = true })
   remote.call("utl", "set_request", fuel10.unit_number, 1, { type = "item", name = "coal" }, 2000)
-  train(s, force, 4, "R39-Depot")
+  local r39_train = train(s, force, 4, "R39-Depot")
+  -- R39b (GitHub #12): ein von Hand gesetzter Halt muss bei der Ankunft im Depot verschwinden
+  r39_train.get_schedule().add_record({ station = "R39-von-Hand", wait_conditions = { { type = "time", ticks = 60 } } })
   LINE = 1
   Param.run(check) -- R40: Blaupausen-Parameter (sofort, eigene Oberfläche)
   check("R31/R32 strecken gebaut", r31_train ~= nil and r32_train ~= nil)
   return { start = game.tick, train = r31_train, wagon = r31_wagon, train2 = r32_train, wagon2 = r32_wagon,
     train3 = r33_train, wagon3 = r33_wagon, loco3 = r33_train and r33_train.front_stock,
     train4 = r34_train, wagon4 = r34_wagon, r34 = {},
-    train5 = r35_train, surface = s, r35 = {}, r37 = { req = req7.unit_number }, r38 = {},
+    train5 = r35_train, surface = s, r35 = {}, r37 = { req = req7.unit_number }, r38 = {}, train39 = r39_train,
     r41 = Api.build(check), -- R41: Schnittstelle für Add-ons (eigene Oberfläche)
     r42 = NoRail.build(check), -- R42: Haltestelle ohne Gleis (eigene Oberfläche)
     r43 = Api2.build(check), -- R43: Add-on-Schnittstelle, Meilenstein 2
@@ -369,6 +371,18 @@ function Rounds.watch(r, check)
     check("R36 ereignisse", (ev.on_delivery_created or 0) > 0 and (ev.on_delivery_state_changed or 0) > 0
       and (ev.on_delivery_completed or 0) > 0 and (ev["on_delivery_canceled-remote"] or 0) >= 1 and not ev.bad,
       serpent.line(ev))
+  end
+  -- R39b: nach 15 s darf im Fahrplan nur noch das Depot als fester Halt stehen
+  if not r.r39b and game.tick - r.start > 900 and r.train39 and r.train39.valid then
+    r.r39b = true
+    local fixed, names = 0, {}
+    for _, record in ipairs(r.train39.get_schedule().get_records() or {}) do
+      if not record.temporary then
+        fixed = fixed + 1
+        names[#names + 1] = tostring(record.station)
+      end
+    end
+    check("R39b von hand gesetzter halt im depot entfernt", fixed == 1 and names[1] == "R39-Depot", table.concat(names, ", "))
   end
   -- R37: nach 30 s den Bedarf auf 1600 heben (40 %: Kartenwert erfüllt, Stationswert nicht), nach 60 s auf 3000
   if not r.r37.middle and game.tick - r.start > 1800 then

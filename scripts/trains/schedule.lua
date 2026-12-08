@@ -249,6 +249,23 @@ function Schedule.waypoint_before(train, stop, index)
   return true
 end
 
+--- Im Depot angekommen: alle festen Halte außer dem Depot entfernen (GitHub #12: von Hand gesetzte Halte ließen
+--- den Zug sonst zwischen Depot und Ziel pendeln, ohne je wieder ein UTL-Zug zu werden). Interrupts und
+--- temporäre Halte bleiben. Liefert die Zahl der entfernten Halte.
+function Schedule.depot_only(train, depot_name)
+  local schedule = train.get_schedule()
+  if not schedule then return 0 end
+  local removed = 0
+  for i = schedule.get_record_count() or 0, 1, -1 do
+    local record = schedule.get_record({ schedule_index = i })
+    if record and not record.temporary and record.station ~= depot_name then
+      schedule.remove_record({ schedule_index = i })
+      removed = removed + 1
+    end
+  end
+  return removed
+end
+
 --- Alle von UTL angelegten temporären Halte entfernen (nicht die eines Add-ons oder einer
 --- Unterbrechung, siehe own-records.lua).
 function Schedule.clear(train)
