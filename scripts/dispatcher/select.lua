@@ -356,6 +356,7 @@ local function find_train(request, provider, wanted)
       if not record then
         pool[id] = nil
       elseif not paused_depot(record) -- Zug eines pausierten Depots oder Netzes bleibt stehen
+        and (record.cargo_key == nil or record.cargo_key == request.key) -- Restladung: nur diese Ware (#13)
         and record.surface_index == surface and record.force_index == force -- gleiches Team
         and length_ok(p_cfg, record.length) and length_ok(r_cfg, record.length) then
         local capacity = capacity_of(record, request.key, locked)

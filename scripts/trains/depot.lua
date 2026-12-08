@@ -4,6 +4,7 @@
 local Log = require("scripts.lib.log")
 local Fuel = require("scripts.trains.fuel")
 local Schedule = require("scripts.trains.schedule")
+local CargoReuse = require("scripts.trains.cargo-reuse")
 local CleanupRoute = require("scripts.trains.cleanup-route")
 local Alerts = require("scripts.alerts.alerts")
 local Networks = require("scripts.stations.networks")
@@ -104,12 +105,14 @@ function Depot.arrive(train, stop, station)
   -- Nach einer Umsetzung („relocate“) darf getankt/aufgeräumt werden, nach einer Dienstfahrt
   -- (auch „relocate-serviced“) nicht gleich wieder.
   local missing = nil
+  -- Restladung, die gerade jemand braucht: behalten und damit liefern (cargo-reuse.lua, GitHub #13)
+  local reuse = CargoReuse.applies(train)
   if not serviced or serviced == "relocate" then
     local sent
-    sent, missing = Depot.send_service(train, network)
+    sent, missing = Depot.send_service(train, network, reuse ~= nil)
     if sent then return end
   end
-  if Depot.has_cargo(train) then
+  if Depot.has_cargo(train) and not reuse then
     if missing then
       -- kein passendes, freies Cleanup: später erneut versuchen (Depot.retry_cargo)
       Log.info("Zug " .. id .. " hat Restladung " .. missing.name .. ", aber kein passendes Cleanup ist frei/erreichbar.")
@@ -153,6 +156,7 @@ function Depot.arrive(train, stop, station)
     slots = slots,
     wagons = wagons,
     fluid = fluid,
+    cargo_key = reuse, -- nur Lieferungen dieser Ware (Restladung, GitHub #13)
   }
   trains.count = trains.count + 1
   -- Pool des Heimatnetzes an diesem Ort (Oberfläche + Team); verbundene Netze (Stern) liest der
@@ -176,8 +180,9 @@ function Depot.is_ready(record)
   local station = train.station
   return train.state == defines.train_state.wait_station
     and station ~= nil and station.unit_number == record.stop_unit
-    -- von Hand beladen, während er wartete: erst leeren, dann wieder Aufträge fahren
-    and not Depot.has_cargo(train)
+    -- von Hand beladen, während er wartete: erst leeren, dann wieder Aufträge fahren – außer die Restladung ist
+    -- noch genau die Ware, für die er frei wurde (GitHub #13)
+    and (record.cargo_key and CargoReuse.still(train, record.cargo_key) or not Depot.has_cargo(train))
 end
 
 --- Zug an einer Depot-Haltestelle (neu) erfassen, z. B. nachdem seine Restladung von Hand weg ist.
@@ -202,11 +207,12 @@ end
 --- Dienstfahrt: tanken, falls knapp; Restladung über die Cleanup-Route. Liefert true, wenn der
 --- Zug losgeschickt wurde, sonst false und ggf. die Ware ohne passendes Cleanup. Der Zug fährt
 --- danach mit seinem Fahrplan weiter (ins Depot).
-function Depot.send_service(train, network)
+function Depot.send_service(train, network, keep_cargo)
   if Held.is(train.id) then return false, nil end
   local fuel_stop = Fuel.stop_if_low(train, network)
   local route, missing = nil, nil
-  if Depot.has_cargo(train) then route, missing = CleanupRoute.plan(train, network) end
+  if Depot.has_cargo(train) and not keep_cargo then route, missing = CleanupRoute.plan(train, network) end
+  if not (fuel_stop or route) then return false, missing end -- nichts zu tun (behaltene Restladung, voll getankt)
   -- Restladung ohne passendes Cleanup: nicht nur zum Tanken losschicken (sonst pendelt er)
   if missing then return false, missing end
   if not Schedule.send_service(train, fuel_stop, route) then return false, nil end
@@ -282,7 +288,9 @@ function Depot.cleanup_idle(limit, scan)
   for _, id in ipairs(ids) do
     local record = by_id[id]
     local train = record and record.train
-    if train and train.valid and Depot.has_cargo(train) then
+    -- behaltene Restladung (GitHub #13) nur aufräumen, wenn die Ware niemand mehr braucht
+    if train and train.valid and Depot.has_cargo(train)
+      and not (record.cargo_key and CargoReuse.still(train, record.cargo_key) and CargoReuse.wanted(record.cargo_key)) then
       if limit and tries >= limit then return end
       tries = tries + 1
       local sent, missing = Depot.send_service(train, record.network)
@@ -314,6 +322,9 @@ function Depot.retry_cargo(limit)
       waiting[id] = nil
     elseif not Depot.has_cargo(train) then
       waiting[id] = nil
+      Depot.scan_stop(entry.stop)
+    elseif CargoReuse.applies(train) then
+      waiting[id] = nil -- die Ware wird inzwischen gebraucht: neu erfassen, dann liefert er sie (GitHub #13)
       Depot.scan_stop(entry.stop)
     else
       if tries >= limit then return end
