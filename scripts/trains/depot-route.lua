@@ -14,6 +14,7 @@ local Log = require("scripts.lib.log")
 local DepotRoute = {}
 
 local MAX_DEPOT_CANDIDATES = 20
+local NO_LIMIT = 4294967295 -- trains_limit bei abgeschaltetem Zuglimit (höchster uint32)
 local DEPOT_DEFAULT = 1 -- ohne „max. Züge“ und Zuglimit: ein Zug je Depot-Haltestelle (wie bisher)
 
 local function length_ok(cfg, length)
@@ -71,7 +72,24 @@ function DepotRoute.relocate(train, current, network, after_service)
   return true
 end
 
+--- Hat eins der Depots namens `name` (gleiche Oberfläche, gleiches Team) ein Factorio-Zuglimit?
+local function vanilla_limited(name, surface, force)
+  for _, station in pairs(storage.stations.by_unit) do
+    local stop = station.stop
+    if station.config.roles.depot and stop and stop.valid and stop.backer_name == name
+      and stop.surface_index == surface and stop.force_index == force
+      and stop.trains_limit and stop.trains_limit < NO_LIMIT then
+      return true
+    end
+  end
+  return false
+end
+
 --- Zug ist gerade ohne Anschlussauftrag abgefahren: zu einem Depot seines Namens mit Platz lenken.
+--- Haben die Depots ein Factorio-Zuglimit, fährt er nach Namen und das Spiel wählt das Depot (GitHub #9): Züge auf
+--- einem UTL-Wegpunkt sieht das Zuglimit nicht; schickte UTL hier Züge per Wegpunkt und das Spiel andere nach Namen,
+--- landeten zu viele an einem Depot, und der überzählige Zug blieb mit „Ziel voll“ auf der Strecke stehen. Nach Namen
+--- zählt das Spiel alle mit und lässt einen Zug bei vollem Depot an seiner letzten Station warten.
 --- Nur wenn sein nächster Halt wirklich dieses Depot ist (kein Interrupt, keine weitere
 --- Dienststation dazwischen). Findet sich kein Platz, fährt er wie bisher nach Fahrplan.
 function DepotRoute.send_home(train)
@@ -82,6 +100,8 @@ function DepotRoute.send_home(train)
   local current = schedule and schedule.current
   local record = current and schedule.get_record({ schedule_index = current })
   if not (record and record.station == home.depot and not record.temporary) then return false end
+  local front = train.front_stock
+  if front and vanilla_limited(home.depot, home.stop.surface_index, front.force_index) then return false end
   local unit = storage.stations.by_stop[home.stop.unit_number]
   local station = unit and storage.stations.by_unit[unit]
   local network = station and station.config.network or nil
