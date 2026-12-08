@@ -7,6 +7,13 @@ local Networks = require("scripts.stations.networks")
 
 local Pause = {}
 
+--- Pause geändert: alle Auftrags-Ausgaben neu schreiben (Signal utl-paused), abgearbeitet im Heartbeat mit Budget.
+local function mark_outputs()
+  local dirty = storage.deliveries and storage.deliveries.output_dirty
+  if not dirty then return end
+  for unit in pairs(storage.stations.by_unit) do dirty[unit] = true end
+end
+
 local function map()
   storage.network_paused = storage.network_paused or {}
   return storage.network_paused
@@ -19,6 +26,7 @@ end
 
 function Pause.set_all(paused)
   storage.paused_all = paused and true or nil
+  mark_outputs()
 end
 
 --- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert – selbst oder weil alles pausiert ist?
@@ -33,6 +41,7 @@ end
 
 function Pause.set_network(place, name, paused)
   map()[place .. "|" .. name] = paused and true or nil
+  mark_outputs()
 end
 
 --- Pausiert – selbst oder über ihr Netz?

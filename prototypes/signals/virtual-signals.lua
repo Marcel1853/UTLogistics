@@ -1,6 +1,8 @@
 -- Eigene Signale für die Stationswerte (wie bei LTN). Sie dienen als Symbole im Fenster
 -- und können später auch per Schaltung gesetzt werden.
 local ICONS = "__base__/graphics/icons/"
+-- eigenes Pause-Abzeichen (rot-orange mit zwei Balken, auch im Shortcut „Alle Lieferungen pausieren“)
+local PAUSE = "__UTLogistics__/graphics/icons/badges/pause.png"
 
 --- Eigene Zeichnung aus graphics/icons/signals (selbst gezeichnet, siehe
 --- tools/make_signal_icons.py).
@@ -45,7 +47,8 @@ local SIGNALS = {
   -- Rolle als Zahl (Einstellungs-Kombinator, Blaupausen-Parameter): 1 Anbieter … 9 aktiver Anbieter + Abnehmer
   { "utl-role", icon("train-stop.png", "signal_R.png") },
   { "utl-station-output", icon("constant-combinator.png", "signal-lightning.png") },
-  { "utl-station-paused", icon("train-stop.png", "signal-deny.png") },
+  { "utl-station-paused", { { icon = ICONS .. "train-stop.png", icon_size = 64 },
+    { icon = PAUSE, icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
   -- Depot-Ausgabe: Garage mit Blitz
   { "utl-depot-output", { { icon = "__UTLogistics__/graphics/icons/signals/depot-garage.png", icon_size = 64 },
     { icon = ICONS .. "signal/signal-lightning.png", icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
@@ -60,6 +63,8 @@ local SIGNALS = {
   { "utl-unloading", arrow("cargo-wagon.png", "signal-output.png") },
   -- Auftrags-Ausgabe: so viele Lieferzüge fahren gerade zu dieser Station
   { "utl-trains-incoming", icon("locomotive.png", "signal-map-marker.png") },
+  -- Auftrags-/Depot-Ausgabe: 1, solange die Station pausiert ist (selbst, über ihr Netz oder „alles pausiert“)
+  { "utl-paused", { { icon = PAUSE, icon_size = 64 } } },
   -- Netz-Kombinator, Modus „Züge“
   { "utl-trains-total", icon("locomotive.png", "signal_everything.png") },
   { "utl-trains-free", own("depot-garage") }, -- Garage aus „Train Control Signals“ (MIT, siehe LICENSE-…)
@@ -104,7 +109,8 @@ local FLAT = {
   ["utl-network"] = flat("network"),
   ["utl-role"] = flat("train-stop", "signal", "signal_R"),
   ["utl-station-output"] = flat("output", "signal", "signal-lightning"),
-  ["utl-station-paused"] = flat("train-stop", "signal", "signal-deny"),
+  ["utl-station-paused"] = { { icon = "__UTLogistics__/graphics/icons/signals/flat/train-stop.png", icon_size = 64 },
+    { icon = PAUSE, icon_size = 64, scale = 0.25, shift = { 8, 8 } } },
   ["utl-depot-output"] = flat("depot-garage-flat", "signal", "signal-lightning"),
   ["utl-train-id"] = flat("train-id"),
   ["utl-train-length"] = flat("train-length"),

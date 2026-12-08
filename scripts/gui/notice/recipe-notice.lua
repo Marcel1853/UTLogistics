@@ -40,7 +40,13 @@ function Notice.show(player)
     local line = recipe_line(name)
     if line then inner.add({ type = "label", caption = line }).style.top_margin = 6 end
   end
+  -- Link auf „Neu in UTL“ (Tipps & Tricks); Mods können die Tipps nicht selbst öffnen, daher Rich-Text-Link
+  local news = inner.add({ type = "label", caption = { "utl-notice.news-link", "[tip=utl-news]" } })
+  news.style.single_line = false
+  news.style.top_margin = 10
   local bar = frame.add({ type = "flow", style = "dialog_buttons_horizontal_flow" })
+  bar.add({ type = "button", caption = { "utl-notice.news-button" }, tooltip = { "utl-notice.news-button-tooltip" },
+    tags = { utl_notice = "news" } })
   bar.add({ type = "empty-widget", style = "flib_horizontal_pusher" })
   bar.add({ type = "button", style = "confirm_button", caption = { "utl-notice.ok" }, tags = { utl_notice = "close" } })
   player.opened = frame
@@ -79,7 +85,14 @@ end)
 
 Events.on(defines.events.on_gui_click, function(event)
   local tags = event.element.valid and event.element.tags
-  if tags and tags.utl_notice == "close" then close(game.get_player(event.player_index)) end
+  if not tags then return end
+  local player = game.get_player(event.player_index)
+  if tags.utl_notice == "close" then close(player)
+  elseif tags.utl_notice == "news" and player then
+    -- Link in den Chat: dort lässt er sich anklicken und öffnet die Seite „Neu in UTL“
+    player.print({ "utl-news.chat", script.active_mods[script.mod_name], { "utl-news.highlights" }, "[tip=utl-news]" })
+    close(player)
+  end
 end)
 
 Events.on(defines.events.on_gui_closed, function(event)

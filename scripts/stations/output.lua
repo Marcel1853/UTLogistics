@@ -15,6 +15,7 @@ local Registry = require("scripts.stations.registry")
 local Util = require("scripts.lib.util")
 local Unlocks = require("scripts.core.unlocks")
 local DepotOutput = require("scripts.stations.depot-output")
+local Pause = require("scripts.dispatcher.pause")
 
 local Output = {}
 
@@ -159,6 +160,9 @@ function Output.write(station, heading, depots)
       put_signal("utl-unloading", train.mode == "unload" and 1 or 0)
     end
   end
+
+  -- pausiert (Station, Netz oder alles): zum Schalten eigener Anzeigen, Lampen, Greifarme
+  put_signal("utl-paused", Pause.station(station) and 1 or 0)
 
   local sig = output.unit_number .. "|" .. table.concat(parts, ";")
   if station.output_sig == sig then return end

@@ -20,9 +20,10 @@ data:extend({
     name = "utl-pause-all",
     action = "lua",
     toggleable = true,
-    icon = "__base__/graphics/icons/signal/signal-deny.png",
+    -- UTL-Logo mit kleinem Pause-Abzeichen (graphics/icons/badges/pause.png), fertig zusammengesetzt
+    icon = "__UTLogistics__/graphics/icons/utl-pause-all.png",
     icon_size = 64,
-    small_icon = "__base__/graphics/icons/signal/signal-deny.png",
+    small_icon = "__UTLogistics__/graphics/icons/utl-pause-all.png",
     small_icon_size = 64,
     order = "u[utl]-b[pause-all]",
   },
