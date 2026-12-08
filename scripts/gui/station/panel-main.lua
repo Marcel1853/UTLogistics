@@ -5,6 +5,7 @@ local Nets = require("scripts.gui.station.section-networks")
 local Unlocks = require("scripts.core.unlocks")
 local Addons = require("scripts.api.addons")
 local Hints = require("scripts.gui.station.hints")
+local Pause = require("scripts.dispatcher.pause")
 
 local Main = {}
 
@@ -124,6 +125,9 @@ function Main.refresh(refs, station, player)
   local cfg = station.config
   if not (stop and stop.valid) then
     Builder.set_status(refs.status, "yellow", { "utl-gui.status-no-stop" })
+  elseif Pause.station(station) then
+    Builder.set_status(refs.status, "yellow", { cfg.paused and "utl-gui.status-paused" or "utl-gui.status-network-paused",
+      stop.backer_name, cfg.network })
   elseif cfg.mode == "station" and not (cfg.provide or cfg.request) then
     Builder.set_status(refs.status, "white", { "utl-gui.status-idle", stop.backer_name })
   else

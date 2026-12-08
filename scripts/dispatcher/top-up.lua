@@ -6,6 +6,7 @@
 --- Bedingungen: dieselbe Lieferung (also derselbe Anbieter), der Anbieter hat die Ware noch frei,
 --- im Zug ist Platz, und die Menge lohnt sich (Schwelle des Abnehmers). Items dürfen dazukommen,
 --- Flüssigkeiten nur dieselbe Sorte – ein Flüssigkeitswagen fasst nur eine.
+local Pause = require("scripts.dispatcher.pause")
 local Deliveries = require("scripts.deliveries.deliveries")
 local Registry = require("scripts.stations.registry")
 local Depot = require("scripts.trains.depot")
@@ -58,7 +59,7 @@ local function candidate(delivery, request)
   if not (train and train.valid) then return nil end
   local provider = Registry.get(delivery.provider)
   local stop = provider and provider.stop
-  if not (provider and stop and stop.valid and provider.config.roles.provider) then return nil end
+  if not (provider and stop and stop.valid and provider.config.roles.provider) or Pause.station(provider) then return nil end
   local available = (provider.provide[request.key] or 0) - Deliveries.outgoing(delivery.provider, request.key)
   if available <= 0 then return nil end
   return provider, available

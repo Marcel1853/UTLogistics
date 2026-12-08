@@ -13,6 +13,7 @@ local Teams = require("scripts.core.teams")
 local Config = require("scripts.core.config")
 local Elevators = require("scripts.compat.se-elevators")
 local Report = require("scripts.gui.report.window")
+local Pause = require("scripts.dispatcher.pause")
 
 -- Spieler, der gerade im Reiter „Einstellungen“ etwas ändert: sein Feld nicht neu schreiben
 local changing = nil
@@ -242,6 +243,12 @@ end)
 Events.on(defines.events.on_gui_checked_state_changed, function(event)
   local action, tags, manager = context(event)
   local player = game.get_player(event.player_index)
+  if manager and player and action == "network_pause" then
+    local net = Manager.tab("networks").selected(manager)
+    if net then Pause.set_network(Networks.place(net.surface, player.force_index), net.name, event.element.state) end
+    Manager.refresh(event.player_index)
+    return
+  end
   if manager and player and action == "elevator_network" then
     local net = Manager.tab("networks").selected(manager)
     if net then Elevators.set_enabled(player.force_index, net.name, event.element.state) end

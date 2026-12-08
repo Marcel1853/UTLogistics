@@ -45,6 +45,7 @@ local SIGNALS = {
   -- Rolle als Zahl (Einstellungs-Kombinator, Blaupausen-Parameter): 1 Anbieter … 9 aktiver Anbieter + Abnehmer
   { "utl-role", icon("train-stop.png", "signal_R.png") },
   { "utl-station-output", icon("constant-combinator.png", "signal-lightning.png") },
+  { "utl-station-paused", icon("train-stop.png", "signal-deny.png") },
   -- Depot-Ausgabe: Garage mit Blitz
   { "utl-depot-output", { { icon = "__UTLogistics__/graphics/icons/signals/depot-garage.png", icon_size = 64 },
     { icon = ICONS .. "signal/signal-lightning.png", icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
@@ -103,6 +104,7 @@ local FLAT = {
   ["utl-network"] = flat("network"),
   ["utl-role"] = flat("train-stop", "signal", "signal_R"),
   ["utl-station-output"] = flat("output", "signal", "signal-lightning"),
+  ["utl-station-paused"] = flat("train-stop", "signal", "signal-deny"),
   ["utl-depot-output"] = flat("depot-garage-flat", "signal", "signal-lightning"),
   ["utl-train-id"] = flat("train-id"),
   ["utl-train-length"] = flat("train-length"),

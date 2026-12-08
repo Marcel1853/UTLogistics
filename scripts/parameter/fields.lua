@@ -45,6 +45,7 @@ Ask.list = {
   { key = "storage_limits", kind = "limits", roles = STORAGE, tab = "goods" },
   { key = "storage_leftover", kind = "toggle", roles = STORAGE, tab = "goods" },
   { key = "output", kind = "toggle", tab = "general" },
+  { key = "paused", kind = "toggle", tab = "general" },
 }
 Ask.TABS = { "general", "goods", "values" }
 Ask.by_key = {}

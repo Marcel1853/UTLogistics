@@ -5,6 +5,7 @@
 ---   3. Cleanup-Stationen, die die Ware annehmen (diese Datei)
 --- Die Anfragen tragen `only_active` – dann kommen nur aktive Anbieter in Frage (select.lua).
 --- Gedeckelt (UPS): je Lauf höchstens ACTIVE_SCAN aktive Anbieter, reihum.
+local Pause = require("scripts.dispatcher.pause")
 local Registry = require("scripts.stations.registry")
 local Networks = require("scripts.stations.networks")
 local Deliveries = require("scripts.deliveries.deliveries")
@@ -56,6 +57,8 @@ function ActivePush.collect(list, peek)
     local provider = Registry.get(unit)
     if not (provider and provider.stop and provider.stop.valid and Fields.is_active(provider.config)) then
       active[unit] = nil
+    elseif Pause.station(provider) then
+      -- pausiert: nichts ins Cleanup schieben (GitHub #10)
     else
       for key, amount in pairs(provider.provide) do
         local available = amount - Deliveries.outgoing(unit, key)

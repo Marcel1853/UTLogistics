@@ -258,6 +258,8 @@ function Rounds.watch(r, check)
         r.r37.done = true
         remote.call("utl", "set_map_config", "utl-min-load-percent", 0)
         check("R37 mindestladung (karte 30 %, abnehmer 50 %): 400 und 1600 warten, 3000 fahren", not r.r37.early, serpent.line(d.manifest))
+        check("R37b pausiert: keine lieferung, erst nach dem einschalten", r.r37.unpaused ~= nil,
+          "lieferung bei tick " .. game.tick .. ", eingeschaltet " .. tostring(r.r37.unpaused))
         check("R37 grund nach der lieferung weg", #remote.call("utl", "get_waiting_reasons", r.r37.req) == 0,
           serpent.line(remote.call("utl", "get_waiting_reasons", r.r37.req)))
       end
@@ -398,6 +400,16 @@ function Rounds.watch(r, check)
     end
     check("R37 grund im stationsfenster: mindestladung", found,
       serpent.line(remote.call("utl", "get_waiting_reasons", r.r37.req)))
+  end
+  -- R37b (GitHub #10): Abnehmer kurz vor dem Heben pausieren, 10 s später wieder einschalten –
+  -- dazwischen darf keine Lieferung entstehen
+  if not r.r37.paused and game.tick - r.start > 3550 then
+    r.r37.paused = true
+    remote.call("utl", "configure_station", r.r37.req, { paused = true })
+  end
+  if r.r37.paused and not r.r37.unpaused and game.tick - r.start > 4200 then
+    r.r37.unpaused = game.tick
+    remote.call("utl", "configure_station", r.r37.req, { paused = false })
   end
   if not r.r37.raised and game.tick - r.start > 3600 then
     r.r37.raised = true

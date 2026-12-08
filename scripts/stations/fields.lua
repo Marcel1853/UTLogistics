@@ -19,6 +19,8 @@ Fields.groups = {
       -- am Depot heißt derselbe Schalter „Depot-Ausgabe“ (eigenes Bauteil, eigene Signale)
       { key = "output", signal = "utl-station-output", setting = "station_output", research = "utl-loading-control",
         depot = { label = "depot-output", signal = "utl-depot-output" } },
+      -- pausiert: keine neuen Lieferungen von/zu dieser Station, Züge eines pausierten Depots bleiben stehen (GitHub #10)
+      { key = "paused", signal = "utl-station-paused" },
     },
   },
   {

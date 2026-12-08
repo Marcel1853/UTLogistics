@@ -8,6 +8,7 @@ local Deliveries = require("scripts.deliveries.deliveries")
 local Networks = require("scripts.stations.networks")
 local Depot = require("scripts.trains.depot")
 local Util = require("scripts.lib.util")
+local Pause = require("scripts.dispatcher.pause")
 local Index = require("scripts.dispatcher.index")
 local Reach = require("scripts.dispatcher.reach")
 local Fuel = require("scripts.trains.fuel")
@@ -40,7 +41,8 @@ end
 
 local function usable(station)
   local stop = station and station.stop
-  return stop and stop.valid and station.entity.valid
+  -- pausierte Stationen und Stationen pausierter Netze bekommen keine neuen Lieferungen (GitHub #10)
+  return stop and stop.valid and station.entity.valid and not Pause.station(station)
 end
 
 local function length_ok(cfg, length)
@@ -321,6 +323,14 @@ local function pools_for(station)
   return pools
 end
 
+--- Steht der Zug in einem pausierten Depot oder Netz? Dann bekommt er keine neuen Aufträge.
+local function paused_depot(record)
+  if Pause.network(record.place, record.network) then return true end
+  local unit = storage.stations.by_stop[record.stop_unit]
+  local depot = unit and storage.stations.by_unit[unit]
+  return depot ~= nil and depot.config.paused == true
+end
+
 --- Freier Zug für Anbieter → Abnehmer. Liefert Zug-Eintrag und Menge.
 --- Ohne Zug als fünften Wert den Grund, falls eindeutig (für eine genauere Warnung als „kein Zug“):
 ---   "below_threshold" – freie Züge passen, aber die Menge erreicht weder die Bedarfs-Schwelle noch einen vollen Zug,
@@ -345,7 +355,8 @@ local function find_train(request, provider, wanted)
       local record = by_id[id]
       if not record then
         pool[id] = nil
-      elseif record.surface_index == surface and record.force_index == force -- gleiches Team
+      elseif not paused_depot(record) -- Zug eines pausierten Depots oder Netzes bleibt stehen
+        and record.surface_index == surface and record.force_index == force -- gleiches Team
         and length_ok(p_cfg, record.length) and length_ok(r_cfg, record.length) then
         local capacity = capacity_of(record, request.key, locked)
         if capacity > 0 then

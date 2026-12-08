@@ -22,6 +22,7 @@ local Held = require("scripts.trains.held")
 local Log = require("scripts.lib.log")
 local TrainFilter = require("scripts.api.train-filter")
 local Why = require("scripts.dispatcher.why")
+local Pause = require("scripts.dispatcher.pause")
 
 local Dispatch = {}
 
@@ -159,6 +160,8 @@ function Dispatch.chain(train, network, from_stop, depot_name)
   if Depot.has_cargo(train) or Fuel.needs_station(train, network, from_stop) or Fuel.is_empty(train) then return nil end
   local front = train.front_stock
   if not front then return nil end
+  -- Netz pausiert: keine Anschlussfahrt, der Zug fährt heim (GitHub #10)
+  if Pause.network(Networks.place(front.surface_index, front.force_index), network) then return nil end
   local slots, wagons, fluid = Depot.measure(train)
   local record = {
     train = train, id = train.id, network = network, surface_index = front.surface_index,

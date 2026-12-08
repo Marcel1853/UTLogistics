@@ -7,6 +7,7 @@ local Elevators = require("scripts.compat.se-elevators")
 local Unlocks = require("scripts.core.unlocks")
 local Filter = require("scripts.gui.manager.surface-filter")
 local NetCheck = require("scripts.gui.manager.network-check")
+local Pause = require("scripts.dispatcher.pause")
 
 local Tab = {}
 
@@ -86,10 +87,14 @@ function Tab.build(parent)
   local elevator = bar.add({ type = "checkbox", state = false, caption = { "utl-gui.elevator-network" },
     visible = Elevators.available(), tags = { utl_mgr = "elevator_network" } })
   elevator.style.top_margin = 4
+  -- Netz pausieren: keine neuen Lieferungen, Züge bleiben nach der letzten Fahrt im Depot (GitHub #10)
+  local pause = bar.add({ type = "checkbox", state = false, caption = { "utl-manager.network-pause" },
+    tooltip = { "utl-manager.network-pause-tooltip" }, tags = { utl_mgr = "network_pause" } })
+  pause.style.top_margin = 4
 
   return {
     list = list, keys = {}, rows = List.build(right, COLUMNS),
-    caption = caption, chips = chips, add = add, field = field, confirm = confirm, elevator = elevator,
+    caption = caption, chips = chips, add = add, field = field, confirm = confirm, elevator = elevator, pause = pause,
     checks = checks, check_labels = check_labels,
   }
 end
@@ -184,10 +189,15 @@ local function refresh_links(refs, net, force)
     refs.caption.caption = { "utl-gui.links" }
     refs.add.items, refs.add.enabled, refs.field.enabled, refs.confirm.enabled = {}, false, false, false
     if refs.elevator and refs.elevator.valid then refs.elevator.enabled = false end
+    if refs.pause and refs.pause.valid then refs.pause.enabled = false end
     return
   end
   local limit = Unlocks.networks_limit(force)
   local place = Networks.place(net.surface, force.index)
+  if refs.pause and refs.pause.valid then
+    refs.pause.enabled = true
+    refs.pause.state = Pause.network(place, net.name)
+  end
   local elevator = refs.elevator
   if elevator and elevator.valid and elevator.visible then
     elevator.enabled = true
@@ -239,6 +249,9 @@ function Tab.refresh(refs, manager)
     local net = nets[key]
     items[i] = { "utl-manager.network-entry", Filter.name(manager, net.name, net.surface), #net.stations,
       net.idle, net.deliveries }
+    if Pause.network(Networks.place(net.surface, manager.force or 1), net.name) then
+      items[i] = { "", items[i], " ", { "utl-manager.network-paused" } }
+    end
     -- Warnzeichen vor Netzen, denen etwas Grundlegendes fehlt
     if check_of and NetCheck.has_warning(check_of(net.surface, net.name)) then
       items[i] = { "", "[img=utility/warning_icon] ", items[i] }
