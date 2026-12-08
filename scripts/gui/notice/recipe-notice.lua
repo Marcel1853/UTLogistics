@@ -8,7 +8,8 @@ local News = require("scripts.core.news")
 local Notice = {}
 
 local NAME = "utl_recipe_notice"
-local SINCE = "0.0.9"
+-- Versionen mit geänderten Rezepten, neueste zuerst (0.0.33: Haltestelle = Zughalt + Stations-Kombinator, GitHub #11)
+local STEPS = { "0.0.33", "0.0.9" }
 -- nur, was es vor 0.0.9 schon gab (Netz-Kombinator und UTL-Hafen sind neu)
 local RECIPES = { "utl-train-stop", "utl-station-combinator" }
 
@@ -28,7 +29,8 @@ function Notice.show(player)
   if not (player and player.valid) then return end
   local screen = player.gui.screen
   if screen[NAME] then screen[NAME].destroy() end
-  local frame = screen.add({ type = "frame", name = NAME, direction = "vertical", caption = { "utl-notice.recipes-title", SINCE } })
+  local frame = screen.add({ type = "frame", name = NAME, direction = "vertical", caption = { "utl-notice.recipes-title",
+    storage.recipe_notice and storage.recipe_notice.since or STEPS[1] } })
   frame.auto_center = true
   local inner = frame.add({ type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical" })
   inner.style.maximal_width = 620
@@ -60,9 +62,13 @@ end
 Events.on_configuration_changed(function(data)
   local change = data.mod_changes and data.mod_changes[script.mod_name]
   if not (change and change.old_version and change.new_version) then return end -- neu hinzugefügt: kein Hinweis
-  -- nur beim Sprung über 0.0.9 (alte Version davor, neue ab 0.0.9)
-  if not (News.newer(SINCE, change.old_version) and not News.newer(SINCE, change.new_version)) then return end
-  storage.recipe_notice = { seen = {} }
+  -- nur beim Sprung über eine Version mit neuen Rezepten (alte Version davor, neue ab da)
+  local since
+  for _, step in ipairs(STEPS) do
+    if News.newer(step, change.old_version) and not News.newer(step, change.new_version) then since = step; break end
+  end
+  if not since then return end
+  storage.recipe_notice = { seen = {}, since = since }
   log(("UTL: Update %s -> %s, Hinweis „Rezepte geändert“ vorgemerkt"):format(change.old_version, change.new_version))
   for _, player in pairs(game.connected_players) do show_pending(player) end
 end)
