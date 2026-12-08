@@ -149,6 +149,11 @@ Alle Einstellungen: [Wiki – Einstellungen](https://github.com/Marcel1853/UTLog
 
 ## Andere Mods
 
+- **Registerkarte „Züge“ im Crafting-Menü:** UTL sammelt Schienen, Signale, Haltestellen, Loks, Wagen und
+  Zug-Kombinatoren – auch aus anderen Mods – in einer eigenen Registerkarte „Züge“. Hat eine andere Mod schon
+  eine Zug-Registerkarte, kommen die UTL-Sachen dort hinein. **Willst du das nicht?** Einstellungen →
+  Mod-Einstellungen → Start → **Registerkarte „Züge“** → *Aus*: Dann wird nichts umsortiert, nur die UTL-Sachen
+  bleiben in der UTL-Registerkarte.
 - **[Cargo Ships](https://mods.factorio.com/mod/cargo-ships):** Häfen werden UTL-Stationen, Schiffe
   liefern wie Züge. Ein Knopf in der Shortcut-Leiste macht aus einer Schienen-Blaupause eine für
   Wasserwege.

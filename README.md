@@ -148,6 +148,10 @@ All settings: [Wiki – Settings](https://github.com/Marcel1853/UTLogistics/wiki
 
 ## Other mods
 
+- **“Trains” tab in the crafting menu:** UTL collects rails, signals, train stops, locomotives, wagons and
+  train combinators – also from other mods – in its own “Trains” tab. If another mod already has a train
+  tab, the UTL items go there instead. **Don't want it?** Settings → Mod settings → Startup → **“Trains”
+  tab** → *Off*: nothing is re-sorted, only the UTL items stay in the UTL tab.
 - **[Cargo Ships](https://mods.factorio.com/mod/cargo-ships):** ports become UTL stations and ships
   deliver like trains. A shortcut button turns a rail blueprint into a waterway blueprint.
 - **[Space Exploration](https://mods.factorio.com/mod/space-exploration):** trains can deliver
