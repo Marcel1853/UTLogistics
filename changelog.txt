@@ -2,11 +2,11 @@
 Version: 0.0.33
 Date: 2026-12-08
   Features:
-    - Pause deliveries (GitHub issue #10): "Pause all deliveries" button in the shortcut bar, "Pause network" button in the manager's Networks tab and a "Paused" switch per station. Running deliveries finish, then the trains wait in the depot.
+    - Pause deliveries (GitHub issue #10): "Pause all deliveries" button in the shortcut bar, "Pause network" button in the manager's Networks tab and a "Station paused" switch per station. Running deliveries finish, then the trains wait in the depot. New signal "UTL: Paused" (1) at the job and depot output while a station is paused.
     - A train with leftover cargo delivers it when exactly this good is requested, instead of going to cleanup first (GitHub issue #13).
     - Goods icons in the manager and station window show their quality (GitHub issue #8).
   Changes:
-    - Recipe: the UTL train stop is now made from a train stop and a station combinator (GitHub issue #11). Machines that make it need the new ingredients.
+    - Recipe: the UTL train stop is now made from a train stop and a station combinator (GitHub issue #11). Machines that make it need the new ingredients; the "recipes changed" window shows up once after the update and links to "New in UTL" in Tips and tricks.
     - A depot removes manual stops from a train's schedule when it arrives (GitHub issue #12).
     - Depots with a train limit set in Factorio: the trains drive home by station name so the game picks a free depot (GitHub issue #9).
 ---------------------------------------------------------------------------------------------------
