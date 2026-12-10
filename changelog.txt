@@ -1,4 +1,17 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.34
+Date: 2026-12-10
+  Features:
+    - New tab "Rights" in the UTL Manager (only admins and team leaders): manage team leaders and give other members extra rights – pause networks, pause everything, link networks, change team values. Network rights can be limited to certain networks.
+    - New map setting "Refuel up to (%)": at a UTL fuel station the train drives on as soon as its emptiest locomotive reaches this level (at least "Refuel below" + 10). 100 = fill up, as before.
+  Changes:
+    - "Pause all deliveries" now applies per team. Pausing a network or everything is only for admins, team leaders and members with the right.
+    - Linking and unlinking networks now needs the right as well (before, every player could do it).
+  Bugfixes:
+    - Train stops that a scenario script built before UTL started were not known to UTL, and configure_station did nothing for them.
+  Scripting:
+    - New remote functions get_rights and set_rights; api_version is now 2.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.33
 Date: 2026-12-08
   Features:

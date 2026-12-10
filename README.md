@@ -72,7 +72,8 @@ network.
 With research you can link networks so they share trains, depots, fuel and cleanup stations.
 
 Rebuilding? Pause everything with the pause button in the shortcut bar, one network in the UTL Manager or a
-single station in its window. Running deliveries finish, then the trains wait in the depot.
+single station in its window. Running deliveries finish, then the trains wait in the depot. Pausing networks or
+everything is for admins and team leaders; they can give other players that right in the manager's **Rights** tab.
 [Wiki – Networks](https://github.com/Marcel1853/UTLogistics/wiki/Networks)
 
 ## How trains run

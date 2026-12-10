@@ -73,7 +73,8 @@ dann ist alles ein Netz.
 Mit Forschung lassen sich Netze verbinden, dann teilen sie Züge, Depots, Tank- und Cleanup-Stationen.
 
 Umbau geplant? Pausiere alles mit dem Pause-Knopf in der Shortcut-Leiste, ein Netz im UTL-Manager oder eine
-einzelne Station in ihrem Fenster. Laufende Lieferungen fahren zu Ende, danach warten die Züge im Depot.
+einzelne Station in ihrem Fenster. Laufende Lieferungen fahren zu Ende, danach warten die Züge im Depot. Netze oder
+alles pausieren dürfen Admins und Team-Leiter; anderen Spielern geben sie das Recht im Reiter **Rechte** des Managers.
 [Wiki – Netzwerke](https://github.com/Marcel1853/UTLogistics/wiki/Netzwerke)
 
 ## Wie die Züge fahren
