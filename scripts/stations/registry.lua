@@ -153,6 +153,24 @@ function Registry.on_built(entity)
   return nil
 end
 
+--- Schon gebaute UTL-Haltestellen und Kombinatoren erfassen, die UTL nicht kennt. Ein Szenario-Script
+--- läuft vor UTLs on_init; Bau-Events, die es dabei auslöst, erreichen UTL noch nicht.
+function Registry.scan()
+  State.ensure()
+  local names = { C.station_combinator }
+  for name in pairs(C.utl_stops) do
+    if prototypes.entity[name] then names[#names + 1] = name end -- utl-port nur mit Cargo Ships
+  end
+  for _, surface in pairs(game.surfaces) do
+    for _, entity in pairs(surface.find_entities_filtered({ name = names })) do
+      if not Registry.get(entity.unit_number) then Registry.on_built(entity) end
+    end
+  end
+end
+
+--- false, solange UTLs on_init/on_load noch nicht gelaufen ist (Szenario-Script startet zuerst).
+Registry.started = false
+
 --- Ein registriertes Objekt ist weg. `unit` ist die unit_number (useful_id).
 function Registry.on_destroyed(unit)
   local stations = storage.stations

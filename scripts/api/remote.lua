@@ -392,11 +392,11 @@ for name, fn in pairs(require("scripts.api.remote-more")) do interface[name] = f
 -- Für Add-ons (API-Beta): Umbau, Festhalten, zusätzliche Halte, Züge an einer Station
 for name, fn in pairs(require("scripts.api.remote-addons")) do interface[name] = fn end
 
--- Jede Funktion kann vor UTLs on_init aufgerufen werden (Szenario-Script startet zuerst).
-local State = require("scripts.core.state")
+-- Jede Funktion kann vor UTLs on_init aufgerufen werden (Szenario-Script startet zuerst):
+-- dann erst Speicher anlegen und schon gebaute Haltestellen erfassen.
 for name, fn in pairs(interface) do
   interface[name] = function(...)
-    State.ensure()
+    if not Registry.started then Registry.scan() end
     return fn(...)
   end
 end

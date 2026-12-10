@@ -10,6 +10,7 @@ local handlers = {} -- [event_id] = { fn, ... }
 local config_changed = {} -- zusätzliche Handler für on_configuration_changed
 local filters = {}  -- [event_id] = Filter-Liste (optional)
 local starters = {} -- laufen am Ende von on_init und on_load (z. B. Ereignisse anderer Mods anmelden)
+local initers = {} -- laufen nur in on_init (nach State/Config)
 
 --- Meldet einen Handler an. Filter werden zusammengeführt.
 function Events.on(event_id, fn, filter)
@@ -32,6 +33,11 @@ function Events.on_start(fn)
   starters[#starters + 1] = fn
 end
 
+--- Modul-Handler nur für on_init (nach State/Config), z. B. schon vorhandene Entities erfassen.
+function Events.on_init(fn)
+  initers[#initers + 1] = fn
+end
+
 --- Modul-Handler für on_configuration_changed (laufen nach State/Config).
 function Events.on_configuration_changed(fn)
   config_changed[#config_changed + 1] = fn
@@ -40,6 +46,7 @@ end
 local function on_init()
   State.init()
   Config.refresh()
+  for i = 1, #initers do initers[i]() end
   Heartbeat.update_registration()
   for i = 1, #starters do starters[i]() end
 end

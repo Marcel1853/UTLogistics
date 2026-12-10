@@ -45,6 +45,15 @@ local function on_built(event)
 end
 
 Events.on(defines.events.on_built_entity, on_built, build_filter)
+-- UTL neu im Spielstand oder Szenario: Was schon steht, nacherfassen und Ausgaben setzen.
+Events.on_init(function()
+  Registry.scan()
+  for _, station in pairs(storage.stations.by_unit) do
+    Output.refresh(station)
+    if Settings.refresh(station) then settings_taken(station) end
+  end
+end)
+Events.on_start(function() Registry.started = true end)
 Events.on(defines.events.on_robot_built_entity, on_built, build_filter)
 Events.on(defines.events.script_raised_built, on_built, build_filter)
 Events.on(defines.events.script_raised_revive, on_built, build_filter)

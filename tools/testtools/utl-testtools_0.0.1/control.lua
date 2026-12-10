@@ -289,9 +289,106 @@ local function schiffe(surface)
   return list
 end
 
+--- Erstes GUI-Element unter `root` mit dem Tag utl_mgr = action (Tiefensuche).
+local function find_tagged(root, action)
+  if not (root and root.valid) then return nil end
+  if root.tags and root.tags.utl_mgr == action then return root end
+  for _, child in pairs(root.children) do
+    local hit = find_tagged(child, action)
+    if hit then return hit end
+  end
+  return nil
+end
+
+--- Reiter-Schlüssel des offenen Managers („tab-depots“ …).
+local function manager_tabs()
+  local frame = player().gui.screen["utl_manager"]
+  local pane = frame and find_tagged(frame, "tabs")
+  local names = {}
+  for _, t in pairs(pane and pane.tabs or {}) do
+    local caption = t.tab.caption
+    names[#names + 1] = type(caption) == "table" and tostring(caption[1]) or tostring(caption)
+  end
+  return table.concat(names, " ")
+end
+
+local function open(tab, select)
+  close()
+  remote.call("utl", "open_manager", 1, tab, select)
+end
+
+-- Szenario „UTL-Rechte“: Reiter „Rechte“ als Admin, ohne Admin (Reiter weg, Knöpfe gesperrt) und mit Recht
+local function rechte()
+  local list = {}
+  list[#list + 1] = step(function()
+    local count = remote.call("utl", "station_count")
+    local stops = #game.surfaces["nauvis"].find_entities_filtered({ name = "utl-train-stop" })
+    check("utl kennt die 3 test-stationen", count == 3, ("utl: %s, haltestellen: %d, spieler auf %s"):format(
+      tostring(count), stops, player().surface.name))
+    open("rights")
+  end)
+  list[#list + 1] = step(function()
+    check("admin sieht reiter rechte", manager_tabs():find("utl-manager.tab-rights", 1, true) ~= nil, manager_tabs())
+    local frame = player().gui.screen["utl_manager"]
+    check("mitgliederliste da", find_tagged(frame, "rights_player") ~= nil)
+    shot("rechte-admin")
+  end)
+  list[#list + 1] = step(function() open("networks", { network = "1|Nord" }) end)
+  list[#list + 1] = step(function()
+    local pause = find_tagged(player().gui.screen["utl_manager"], "network_pause")
+    check("admin: netz pausieren bedienbar", pause ~= nil and pause.enabled)
+    shot("netze-admin")
+    local ok, err = pcall(function() player().admin = false end)
+    check("admin-status weg (für den test)", ok and not player().admin, err)
+    open("networks", { network = "1|Nord" })
+  end)
+  list[#list + 1] = step(function()
+    local frame = player().gui.screen["utl_manager"]
+    check("ohne admin: kein reiter rechte", manager_tabs():find("utl-manager.tab-rights", 1, true) == nil, manager_tabs())
+    local pause = find_tagged(frame, "network_pause")
+    check("ohne recht: netz pausieren gesperrt", pause ~= nil and not pause.enabled)
+    local field = find_tagged(frame, "link_name")
+    check("ohne recht: verbinden gesperrt", field == nil or not field.enabled)
+    shot("netze-ohne-recht")
+    remote.call("utl", "set_rights", "player", 1, "pause", { "Nord" })
+    remote.call("utl", "set_rights", "player", 1, "links", true)
+    open("networks", { network = "1|Nord" })
+  end)
+  list[#list + 1] = step(function()
+    local frame = player().gui.screen["utl_manager"]
+    local pause = find_tagged(frame, "network_pause")
+    check("mit recht für nord: netz pausieren bedienbar", pause ~= nil and pause.enabled)
+    local field = find_tagged(frame, "link_name")
+    check("mit recht: verbinden bedienbar", field ~= nil and field.enabled)
+    shot("netze-mit-recht")
+    open("networks", { network = "1|Süd" })
+  end)
+  list[#list + 1] = step(function()
+    local pause = find_tagged(player().gui.screen["utl_manager"], "network_pause")
+    check("recht nur für nord: süd gesperrt", pause ~= nil and not pause.enabled)
+    remote.call("utl", "set_rights", "player", 1, "pause", nil)
+    remote.call("utl", "set_rights", "player", 1, "links", nil)
+    player().admin = true
+    open("rights")
+  end)
+  list[#list + 1] = step(function()
+    check("admin zurück: reiter rechte wieder da", manager_tabs():find("utl-manager.tab-rights", 1, true) ~= nil)
+    close()
+  end)
+  return list
+end
+
 script.on_nth_tick(60, function(e)
   local p = player()
   if not p then return end
+  if not steps and #game.surfaces["nauvis"].find_entities_filtered({ name = "utl-train-stop", limit = 1 }) > 0
+    and not (game.surfaces["utl-schiffe"] or game.surfaces["utl-beispiele"]) then
+    prefix = "rechte"
+    steps = rechte()
+    next_tick = e.tick + 120
+    log("[TT] start rechte, " .. #steps .. " schritte")
+    return
+  end
   if not steps then
     local surface = game.surfaces["utl-schiffe"] or game.surfaces["utl-beispiele"]
     if not (surface and #surface.find_entities_filtered({ type = "train-stop" }) > 0) then return end
