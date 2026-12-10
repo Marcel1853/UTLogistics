@@ -199,6 +199,80 @@ local function depot_checks(list, surface, depot_name, alert)
   end)
 end
 
+--- Was hat der Spieler in der Hand? Ware (Stapel oder Geist) und Qualität als Namen.
+local function in_hand(p)
+  local stack = p.cursor_stack
+  if stack and stack.valid_for_read then return stack.name, stack.quality.name end
+  local ghost = p.cursor_ghost
+  if not ghost then return nil, nil end
+  local name = type(ghost.name) == "string" and ghost.name or ghost.name.name
+  local quality = ghost.quality and (type(ghost.quality) == "string" and ghost.quality or ghost.quality.name) or "normal"
+  return name, quality
+end
+
+--- Pipette (Q) auf gefüllten Anforderungs-Slots im Stationsfenster (gesperrte Knöpfe, UTL pipettiert selbst).
+--- Den Tastendruck kann ein Script nicht auslösen; pipette_request_slot ruft denselben Handler auf.
+local function pipette_checks(list, surface)
+  local st = {}
+  list[#list + 1] = step(function()
+    close()
+    for _, stop in pairs(surface.find_entities_filtered({ type = "train-stop" })) do
+      local info = remote.call("utl", "get_station", stop.unit_number) --[[@as table?]]
+      if info and info.kind == "stop" and info.config.mode ~= "storage" and info.config.mode ~= "fuel" then
+        st.unit, st.old = stop.unit_number, info.config.requests or {}
+        break
+      end
+    end
+    check("pipette: station mit anforderungs-slots gefunden", st.unit ~= nil)
+    if not st.unit then return end
+    st.quality = prototypes.quality["uncommon"] and "uncommon" or "normal"
+    remote.call("utl", "set_request", st.unit, 1, { type = "item", name = "iron-plate" }, 100)
+    remote.call("utl", "set_request", st.unit, 2, { type = "item", name = "copper-plate", quality = st.quality }, 100)
+    remote.call("utl", "set_request", st.unit, 3, nil)
+    remote.call("utl", "open_station", 1, st.unit, nil, true)
+  end)
+  list[#list + 1] = step(function()
+    if not st.unit then return end
+    local p = player()
+    storage.tt_pipettes = 0
+    p.clear_cursor()
+    check("pipette: slot 1 gibt etwas in die hand", remote.call("utl", "pipette_request_slot", 1, 1) == true)
+    local name, quality = in_hand(p)
+    check("pipette: slot 1 = eisenplatte, normal", name == "iron-plate" and quality == "normal", tostring(name) .. "/" .. tostring(quality))
+    check("pipette: on_player_pipette einmal ausgelöst", storage.tt_pipettes == 1, storage.tt_pipettes)
+    p.clear_cursor()
+    check("pipette: slot 2 gibt etwas in die hand", remote.call("utl", "pipette_request_slot", 1, 2) == true)
+    name, quality = in_hand(p)
+    check("pipette: slot 2 = kupferplatte, " .. st.quality, name == "copper-plate" and quality == st.quality, tostring(name) .. "/" .. tostring(quality))
+    p.clear_cursor()
+    check("pipette: leerer slot 3 gibt nichts", remote.call("utl", "pipette_request_slot", 1, 3) == false)
+    check("pipette: leerer slot 3, hand bleibt leer", in_hand(p) == nil)
+    shot("pipette-anforderungen")
+    -- gefüllter Slot bleibt gesperrt: Klick öffnet weiter den Mengen-Editor statt der Auswahl
+    local locked = nil
+    local function find(el)
+      if el.tags and el.tags.utl_action == "req_slot" and el.tags.slot == 1 then locked = el.locked return end
+      for _, c in pairs(el.children) do find(c) end
+    end
+    find(p.gui.screen)
+    find(p.gui.relative)
+    check("pipette: gefüllter slot bleibt gesperrt", locked == true, tostring(locked))
+  end)
+  list[#list + 1] = step(function()
+    if not st.unit then return end
+    close()
+    player().clear_cursor()
+    for slot = 1, 3 do
+      local old = st.old[slot]
+      remote.call("utl", "set_request", st.unit, slot, old and old.signal or nil, old and old.count or 0)
+    end
+  end)
+end
+
+script.on_event(defines.events.on_player_pipette, function()
+  storage.tt_pipettes = (storage.tt_pipettes or 0) + 1
+end)
+
 local function beispiele(surface)
   local list = { wait(90) }
   -- Netz-Kombinator am Startplatz (Modus Züge, Lampe) und Modus „Bedarf“
@@ -230,6 +304,7 @@ local function beispiele(surface)
   end)
   -- „Züge unterwegs hierher“: laufend beobachtet (watch), hier ausgewertet
   list[#list + 1] = step(function() check("auftrags-ausgabe: züge unterwegs hierher", watched.incoming) end)
+  pipette_checks(list, surface)
   depot_checks(list, surface, "Depot", false)
   common(list, surface)
   return list
