@@ -4,6 +4,7 @@
 local function build()
   local surface = game.surfaces["nauvis"]
   local force = game.forces["player"]
+  force.technologies["utl-networks-1"].researched = true -- Verbinden braucht ein Limit ≥ 1
   surface.request_to_generate_chunks({ 0, 0 }, 3)
   surface.force_generate_chunk_requests()
   local area = { { -20, -50 }, { 20, 50 } }
