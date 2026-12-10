@@ -14,6 +14,7 @@ local Config = require("scripts.core.config")
 local Elevators = require("scripts.compat.se-elevators")
 local Report = require("scripts.gui.report.window")
 local Pause = require("scripts.dispatcher.pause")
+local Rights = require("scripts.core.rights")
 
 -- Spieler, der gerade im Reiter „Einstellungen“ etwas ändert: sein Feld nicht neu schreiben
 local changing = nil
@@ -87,6 +88,10 @@ end
 local function link_selected(player, manager, partner)
   local net = Manager.tab("networks").selected(manager)
   if not (net and partner and partner ~= "") then return end
+  if not Rights.may(player, "links", net.name) then
+    player.print({ "utl-manager.links-not-allowed" })
+    return
+  end
   local ok = Networks.link(Networks.place(net.surface, player.force_index), net.name, partner,
     Unlocks.networks_limit(player.force))
   if ok ~= true then
@@ -110,7 +115,11 @@ Events.on(defines.events.on_gui_click, function(event)
     return
   elseif action == "link_chip" then
     local net = Manager.tab("networks").selected(manager)
-    if net then Networks.unlink(Networks.place(net.surface, player.force_index), net.name, tags.network) end
+    if net and not Rights.may(player, "links", net.name) then
+      player.print({ "utl-manager.links-not-allowed" })
+    elseif net then
+      Networks.unlink(Networks.place(net.surface, player.force_index), net.name, tags.network)
+    end
     Manager.refresh(event.player_index)
     return
   elseif action == "link_confirm" then
@@ -148,7 +157,7 @@ Events.on(defines.events.on_gui_click, function(event)
     if locomotive then remote_view(player, manager, locomotive.surface_index, locomotive.position, locomotive) end
   elseif action == "network_pause" then
     local net = Manager.tab("networks").selected(manager)
-    if not Pause.may(player) then
+    if net and not Pause.may(player, net.name) then
       player.print({ "utl-manager.pause-not-allowed" })
     elseif net then
       local place = Networks.place(net.surface, player.force_index)
@@ -220,12 +229,16 @@ Events.on(defines.events.on_gui_selection_state_changed, function(event)
   local action, tags, manager = context(event)
   if not manager then return end
   if action == "leader_add" then
-    local candidates = manager.refs.settings.team.candidates or {}
+    local candidates = manager.refs.rights and manager.refs.rights.team.candidates or {}
     local target = candidates[event.element.selected_index]
     local player = game.get_player(event.player_index)
     if target and player and Teams.add_leader(player, target) then
       Manager.refresh(event.player_index)
     end
+    return
+  elseif manager.refs.rights and Manager.tab("rights").handle(manager.refs.rights, manager,
+      game.get_player(event.player_index), action, tags, event.element) then
+    Manager.refresh(event.player_index)
     return
   elseif action == "team_choice" or action == "map_choice" then
     local player = game.get_player(event.player_index)
@@ -282,6 +295,11 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
     Manager.refresh(event.player_index)
     return
   end
+  if manager and player and manager.refs.rights
+    and Manager.tab("rights").handle(manager.refs.rights, manager, player, action, tags, event.element) then
+    Manager.refresh(event.player_index)
+    return
+  end
   if not (manager and (action == "team_bool" or action == "map_bool")) then return end
   if player and apply_setting(manager, player, action, tags, event.element) then
     Manager.refresh(event.player_index)
@@ -303,6 +321,9 @@ end)
 Events.on(defines.events.on_player_created, Teams.on_player_created)
 Events.on(defines.events.on_player_changed_force, Teams.on_player_changed_force)
 Events.on(defines.events.on_player_removed, Teams.on_player_removed)
+-- zugeteilte Rechte (Reiter „Rechte“) verfallen beim Teamwechsel, Verlassen des Spiels und Auflösen des Teams
+Events.on(defines.events.on_player_changed_force, function(event) Rights.forget_player(event.player_index, event.force.index) end)
+Events.on(defines.events.on_player_removed, function(event) Rights.forget_player(event.player_index) end)
 -- Entfernte Spieler: ihre Fenster-Einträge wegräumen (die Fenster selbst sind mit dem Spieler weg)
 Events.on(defines.events.on_player_removed, function(event)
   local index = event.player_index
@@ -314,6 +335,7 @@ end)
 Events.on(defines.events.on_player_joined_game, Teams.on_player_joined)
 Events.on(defines.events.on_forces_merged, function(event)
   TeamConfig.forget(event.source_index) -- Team-Werte der aufgelösten Force verwerfen
+  Rights.forget_force(event.source_index)
   Teams.on_forces_merged(event)
 end)
 Events.on_configuration_changed(Teams.rebuild)

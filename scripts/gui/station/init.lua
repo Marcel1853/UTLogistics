@@ -1,5 +1,6 @@
 --- Verdrahtet das Stationsfenster mit den GUI-Events.
 local C = require("scripts.core.constants")
+local Rights = require("scripts.core.rights")
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
 local Registry = require("scripts.stations.registry")
@@ -81,6 +82,11 @@ end)
 local function link_home(event, station, partner)
   local stop = station.stop
   if not (stop and stop.valid and partner and partner ~= "") then return false end
+  local player = game.get_player(event.player_index)
+  if player and not Rights.may(player, "links", station.config.network) then
+    player.create_local_flying_text({ text = { "utl-manager.links-not-allowed" }, create_at_cursor = true })
+    return false
+  end
   local limit = Unlocks.networks_limit(Unlocks.force_of(station))
   local ok = Networks.link(Networks.place_of(stop), station.config.network, partner, limit)
   if ok ~= true then
@@ -134,7 +140,10 @@ Events.on(defines.events.on_gui_click, function(event)
   elseif action == "network_chip" then
     -- Verbindung lösen (bei einem Partner: aus dem Stern seines Zentrums austreten)
     local stop = station.stop
-    if stop and stop.valid and Networks.unlink(Networks.place_of(stop), cfg.network, tags.network) then
+    local player = game.get_player(event.player_index)
+    if player and not Rights.may(player, "links", cfg.network) then
+      player.create_local_flying_text({ text = { "utl-manager.links-not-allowed" }, create_at_cursor = true })
+    elseif stop and stop.valid and Networks.unlink(Networks.place_of(stop), cfg.network, tags.network) then
       changed(event, station, true)
     end
   elseif action == "network_rename" then

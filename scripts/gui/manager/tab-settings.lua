@@ -9,6 +9,7 @@ local TeamPanel = require("scripts.gui.common.team-panel")
 local TeamConfig = require("scripts.core.team-config")
 local Config = require("scripts.core.config")
 local Teams = require("scripts.core.teams")
+local Rights = require("scripts.core.rights")
 local Section = require("scripts.gui.common.section")
 
 local Tab = {}
@@ -53,7 +54,7 @@ function Tab.build(parent)
   local _, header, loading = Section.add(box, "")
   refs.header = header
   refs.note = note(loading)
-  refs.team = TeamPanel.build(loading, TAG)
+  refs.team = TeamPanel.build(loading, TAG, { leaders = false }) -- Leiter: Reiter „Rechte“
 
   -- Karte / Server: nur für Admins
   local map_box, _, map_body = Section.add(box, { "utl-manager.settings-map" })
@@ -68,10 +69,11 @@ function Tab.build(parent)
   return refs
 end
 
---- Darf der Spieler die Lade-Werte ändern? Mit Teams: Leiter/Admin, ohne: nur Admin.
+--- Darf der Spieler die Lade-Werte ändern? Mit Teams: Leiter/Admin, ohne: nur Admin – dazu, wem sie das Recht
+--- „Team-Werte ändern“ geben (Reiter „Rechte“).
 local function can_edit(player)
-  if Teams.active() then return Teams.can_edit(player) end
-  return player.admin
+  if Teams.active() and Teams.can_edit(player) then return true end
+  return player.admin or Rights.may(player, "team_values")
 end
 
 function Tab.refresh(refs, manager)

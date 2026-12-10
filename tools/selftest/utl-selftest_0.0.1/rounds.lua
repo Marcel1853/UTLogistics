@@ -386,6 +386,20 @@ function Rounds.watch(r, check)
     end
     check("R39b von hand gesetzter halt im depot entfernt", fixed == 1 and names[1] == "R39-Depot", table.concat(names, ", "))
   end
+  -- R40: Rechte (Reiter „Rechte“) über die Schnittstelle setzen, lesen, entziehen
+  if not r.r40 then
+    r.r40 = true
+    local ok = remote.call("utl", "api_version") >= 2
+      and remote.call("utl", "set_rights", "player", 77, "pause", { "R40-A", "R40-B" })
+      and remote.call("utl", "set_rights", "player", 77, "pause_all", true)
+      and not remote.call("utl", "set_rights", "player", 77, "gibt-es-nicht", true)
+    local got = remote.call("utl", "get_rights", "player", 77) ---@type table
+    ok = ok and got.pause and got.pause["R40-A"] and got.pause["R40-B"] and got.pause_all == true
+    remote.call("utl", "set_rights", "player", 77, "pause", nil)
+    remote.call("utl", "set_rights", "player", 77, "pause_all", nil)
+    ok = ok and next(remote.call("utl", "get_rights", "player", 77)) == nil and storage ~= nil
+    check("R40 rechte setzen, lesen, entziehen", ok == true, serpent.line(got))
+  end
   -- R37: nach 30 s den Bedarf auf 1600 heben (40 %: Kartenwert erfüllt, Stationswert nicht), nach 60 s auf 3000
   if not r.r37.middle and game.tick - r.start > 1800 then
     r.r37.middle = true

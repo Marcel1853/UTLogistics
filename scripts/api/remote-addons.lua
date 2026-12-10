@@ -17,8 +17,8 @@ local Roles = require("scripts.stations.roles")
 local util = require("util")
 
 -- Stand der Schnittstelle: steigt, wenn Funktionen oder Ereignisse dazukommen.
--- 1: erste öffentliche Fassung (API-Beta 1, 10.10.2026)
-local API_VERSION = 1
+-- 1: erste öffentliche Fassung (API-Beta 1, 10.10.2026) · 2: get_rights/set_rights (Reiter „Rechte“, 10.12.2026)
+local API_VERSION = 2
 
 local Addons = {}
 

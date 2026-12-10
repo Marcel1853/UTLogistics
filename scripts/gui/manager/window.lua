@@ -11,7 +11,9 @@ local Tabs = {
   statistics = require("scripts.gui.manager.tab-statistics"),
   alerts = require("scripts.gui.manager.tab-alerts"),
   settings = require("scripts.gui.manager.tab-settings"),
+  rights = require("scripts.gui.manager.tab-rights"),
 }
+local Rights = require("scripts.core.rights")
 local Filter = require("scripts.gui.manager.surface-filter")
 local List = require("scripts.gui.common.list")
 local Addons = require("scripts.api.addons")
@@ -21,11 +23,13 @@ local Manager = {}
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
 -- Bei jedem Umbau des Fensters erhöhen (alte Fenster werden dann geschlossen statt aufgefrischt).
-local GUI_VERSION = 21 -- 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
+local GUI_VERSION = 22 -- 22: Reiter „Rechte“ · 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
 -- 12: Aufzug-Häkchen im Reiter „Netzwerke“ · 13: Reiter von Add-ons (register_manager_tab) · 14: Waren-Filter
 -- 15: Waren-Filter größer und mit Beschriftung „Filter“ · 16: Fenster größer und einstellbar
 -- 17: Einstellungen und Inventar mit Kästen
-local ORDER = { "depots", "stations", "networks", "inventory", "history", "statistics", "alerts", "settings" }
+local ORDER = { "depots", "stations", "networks", "inventory", "history", "statistics", "alerts", "settings", "rights" }
+-- Reiter nur für manche Spieler: „Rechte“ nur für Verwalter (Admins, Team-Leiter)
+local ONLY_FOR = { rights = Rights.is_manager }
 -- Reiter, die sich im Takt selbst auffrischen (Inventar nur auf Klick, sonst springt die Detailliste;
 -- Einstellungen nie, sonst überschriebe der Takt das Feld beim Tippen).
 local AUTO_REFRESH = { depots = true, stations = true, networks = true, history = true, statistics = true, alerts = true }
@@ -205,7 +209,9 @@ function Manager.open(player)
     tags = { utl_mgr = "tabs" } })
   local refs = {}
   local order = {}
-  for _, name in ipairs(ORDER) do order[#order + 1] = name end
+  for _, name in ipairs(ORDER) do
+    if not ONLY_FOR[name] or ONLY_FOR[name](player) then order[#order + 1] = name end
+  end
   -- Reiter von Add-ons hinten an (Inhalt baut das Add-on, wenn der Reiter gewählt wird)
   local captions = {}
   for _, entry in ipairs(Addons.list("tabs")) do

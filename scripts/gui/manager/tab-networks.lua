@@ -8,6 +8,7 @@ local Unlocks = require("scripts.core.unlocks")
 local Filter = require("scripts.gui.manager.surface-filter")
 local NetCheck = require("scripts.gui.manager.network-check")
 local Pause = require("scripts.dispatcher.pause")
+local Rights = require("scripts.core.rights")
 
 local Tab = {}
 
@@ -201,7 +202,7 @@ local function refresh_links(refs, net, force, manager_player)
   if refs.pause and refs.pause.valid then
     local own = Pause.network_only(place, net.name)
     local player = game.get_player(manager_player or 0)
-    local may = Pause.may(player)
+    local may = Pause.may(player, net.name)
     refs.pause.enabled = may
     refs.pause.tooltip = { may and "utl-manager.network-pause-tooltip" or "utl-manager.pause-not-allowed" }
     refs.pause.caption = { own and "utl-manager.network-resume" or "utl-manager.network-pause" }
@@ -224,7 +225,8 @@ local function refresh_links(refs, net, force, manager_player)
   end
   -- Nur bei Änderungen neu bauen: sonst klappt eine offene Auswahl bei jedem Auffrischen zu
   local sig = table.concat({ place, net.name, star.role or "", star.center or "", table.concat(star.partners, "\1"),
-    table.concat(items, "\1"), limit }, "\2")
+    table.concat(items, "\1"), limit, tostring(manager_player and game.get_player(manager_player)
+      and Rights.may(game.get_player(manager_player), "links", net.name)) }, "\2")
   if refs.links_sig == sig then return end
   refs.links_sig = sig
   refs.chips.clear()
@@ -244,7 +246,14 @@ local function refresh_links(refs, net, force, manager_player)
   end
   refs.add.items = items
   if #refs.add.items > 0 then refs.add.selected_index = 0 end
-  local open = star.role ~= "partner" and #star.partners < limit
+  -- verbinden/trennen nur mit Recht (Verwalter oder zugeteilt, core/rights.lua)
+  local player = game.get_player(manager_player or 0)
+  local may_link = player ~= nil and Rights.may(player, "links", net.name)
+  for _, chip in pairs(refs.chips.children) do
+    chip.enabled = may_link
+    if not may_link then chip.tooltip = { "utl-manager.links-not-allowed" } end
+  end
+  local open = may_link and star.role ~= "partner" and #star.partners < limit
   refs.add.enabled = open and #items > 0
   refs.field.enabled, refs.confirm.enabled = open, open
 end

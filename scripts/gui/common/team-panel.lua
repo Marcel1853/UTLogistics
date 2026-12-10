@@ -1,6 +1,8 @@
 --- Team-Bereich (Leiter + Lade-Werte) für den Manager-Reiter „Einstellungen“ und das
 --- Admin-Fenster. `tag` = Tag-Name der GUI („utl_mgr“ / „utl_admin“).
 --- Ohne Teams („solo“) zeigt er dieselben Werte als Kartenwerte (Config), ohne Leiter-Zeile.
+--- `opts.leaders = false`: ohne Leiter-Zeile (Manager-Reiter „Einstellungen“ – die Leiter stehen im Reiter „Rechte“);
+--- `opts.values = false`: nur die Leiter-Zeile (Reiter „Rechte“).
 local Row = require("scripts.gui.common.setting-row")
 local TeamConfig = require("scripts.core.team-config")
 local Teams = require("scripts.core.teams")
@@ -8,20 +10,11 @@ local Config = require("scripts.core.config")
 
 local Panel = {}
 
-function Panel.build(parent, tag)
+function Panel.build(parent, tag, opts)
+  opts = opts or {}
   local refs = { tag = tag, rows = {} }
-  local leader_row = parent.add({ type = "flow", direction = "horizontal" })
-  refs.leader_row = leader_row
-  leader_row.style.vertical_align = "center"
-  leader_row.style.horizontal_spacing = 4
-  leader_row.add({ type = "label", caption = { "utl-manager.settings-leaders" },
-    tooltip = { "utl-manager.settings-leaders-tooltip" } })
-  refs.leaders = leader_row.add({ type = "flow", direction = "horizontal" })
-  refs.leaders.style.horizontal_spacing = 4
-  refs.leader_add = leader_row.add({ type = "drop-down", tooltip = { "utl-manager.settings-leader-add" },
-    tags = { [tag] = "leader_add" } })
-  refs.leader_add.style.width = 200
-
+  if opts.leaders ~= false then Panel.build_leaders(parent, refs) end
+  if opts.values == false then return refs end
   local t = parent.add({ type = "table", column_count = 4 })
   t.style.horizontal_spacing = 8
   t.style.vertical_spacing = 4
@@ -35,9 +28,25 @@ function Panel.build(parent, tag)
   return refs
 end
 
+--- Leiter-Zeile: Leiter als Knöpfe (× entfernt), dahinter Auswahl für einen neuen Leiter.
+function Panel.build_leaders(parent, refs)
+  local tag = refs.tag
+  local leader_row = parent.add({ type = "flow", direction = "horizontal" })
+  refs.leader_row = leader_row
+  leader_row.style.vertical_align = "center"
+  leader_row.style.horizontal_spacing = 4
+  leader_row.add({ type = "label", caption = { "utl-manager.settings-leaders" },
+    tooltip = { "utl-manager.settings-leaders-tooltip" } })
+  refs.leaders = leader_row.add({ type = "flow", direction = "horizontal" })
+  refs.leaders.style.horizontal_spacing = 4
+  refs.leader_add = leader_row.add({ type = "drop-down", tooltip = { "utl-manager.settings-leader-add" },
+    tags = { [tag] = "leader_add" } })
+  refs.leader_add.style.width = 200
+end
+
 --- Ohne Teams: die Lade-Werte als Kartenwerte zeigen (nur Admins dürfen ändern).
 local function refresh_solo(refs, can_edit)
-  refs.leader_row.visible = false
+  if refs.leader_row then refs.leader_row.visible = false end
   for _, r in pairs(refs.rows) do
     local name = r.proto.name
     local value, own = Config.value(name), Config.is_own(name)
@@ -54,6 +63,19 @@ end
 --- `solo` = es gibt keine Teams (siehe refresh_solo).
 function Panel.refresh(refs, force_index, can_edit, keep_last, solo)
   if solo then return refresh_solo(refs, can_edit) end
+  if refs.leader_row then Panel.refresh_leaders(refs, force_index, can_edit, keep_last) end
+  for key, r in pairs(refs.rows) do
+    Row.show(r, TeamConfig.get(force_index, key))
+    local own = TeamConfig.is_own(force_index, key)
+    r.input.enabled = can_edit
+    r.reset.enabled = own and can_edit
+    r.hint.caption = own and { "utl-manager.settings-team-own", Row.text_of(r.proto, Config.value(r.proto.name)) }
+      or { "utl-manager.settings-team-map" }
+  end
+end
+
+--- Leiter-Zeile auffrischen; `can_edit` = Knöpfe bedienbar.
+function Panel.refresh_leaders(refs, force_index, can_edit, keep_last)
   refs.leader_row.visible = true
   local leaders, others = Teams.members(force_index)
   refs.leaders.clear()
@@ -71,15 +93,6 @@ function Panel.refresh(refs, force_index, can_edit, keep_last, solo)
   if #refs.leader_add.items > 0 then refs.leader_add.selected_index = 0 end
   refs.leader_add.enabled = can_edit and #items > 0
   refs.candidates = candidates
-
-  for key, r in pairs(refs.rows) do
-    Row.show(r, TeamConfig.get(force_index, key))
-    local own = TeamConfig.is_own(force_index, key)
-    r.input.enabled = can_edit
-    r.reset.enabled = own and can_edit
-    r.hint.caption = own and { "utl-manager.settings-team-own", Row.text_of(r.proto, Config.value(r.proto.name)) }
-      or { "utl-manager.settings-team-map" }
-  end
 end
 
 --- Team-Wert aus einer Aktion übernehmen (Rechte prüft der Aufrufer). Ohne Teams (`solo`) wird

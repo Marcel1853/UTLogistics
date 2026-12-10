@@ -6,6 +6,7 @@ local Networks = require("scripts.stations.networks")
 local Deliveries = require("scripts.deliveries.deliveries")
 local PublicEvents = require("scripts.api.public-events")
 local Stuck = require("scripts.deliveries.stuck")
+local Rights = require("scripts.core.rights")
 local util = require("util")
 
 local function force_index(name)
@@ -151,6 +152,29 @@ function More.get_networks(surface_index, force)
   for name in pairs(set) do list[#list + 1] = name end
   table.sort(list)
   return list
+end
+
+--- Zugeteilte Rechte eines Spielers im Team `force` (Name): { pause = true | { [netz] = true }, pause_all = true,
+--- links = …, team_values = true } – leer, wenn er keine hat. Verwalter (Admins, Leiter) dürfen ohnehin alles.
+function More.get_rights(force, player_index)
+  local index = force_index(force)
+  local own = index and Rights.get(index, player_index)
+  return own and util.table.deepcopy(own) or {}
+end
+
+--- Recht setzen: `key` = "pause" | "pause_all" | "links" | "team_values"; `value` = nil (entziehen), true (ja bzw.
+--- alle Netze) oder bei pause/links eine Liste von Netznamen { "A", "B" }. Liefert true bei Erfolg.
+function More.set_rights(force, player_index, key, value)
+  local index = force_index(force)
+  if not (index and type(player_index) == "number") then return false end
+  if type(value) == "table" then
+    local set = {}
+    for _, name in pairs(value) do if type(name) == "string" then set[name] = true end end
+    value = set
+  elseif value ~= nil and value ~= true then
+    return false
+  end
+  return Rights.set(index, player_index, key, value)
 end
 
 return More

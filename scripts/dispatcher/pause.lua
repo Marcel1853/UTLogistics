@@ -4,10 +4,10 @@
 ---   Station: Schalter `paused` im Stationsfenster (stations/fields.lua).
 ---   Netz:    storage.network_paused["<ort>|<netz>"] = true (Knopf im Manager, Reiter Netzwerke).
 ---   Alles:   storage.paused_all[force_index] = true (Shortcut) – je Team, nicht für die ganze Karte.
---- Netz und „alles“ pausieren dürfen nur Admins und Team-Leiter (Pause.may), damit nicht jeder Mitspieler die
---- Züge anhält; Stationen pausiert, wer das Stationsfenster bedienen darf.
+--- Netz und „alles“ pausieren dürfen Admins, Team-Leiter und wem sie das Recht geben (Pause.may, core/rights.lua),
+--- damit nicht jeder Mitspieler die Züge anhält; Stationen pausiert, wer das Stationsfenster bedienen darf.
 local Networks = require("scripts.stations.networks")
-local Teams = require("scripts.core.teams")
+local Rights = require("scripts.core.rights")
 
 local Pause = {}
 
@@ -23,11 +23,10 @@ local function map()
   return storage.network_paused
 end
 
---- Darf dieser Spieler Netze bzw. alles pausieren? Admins immer; gibt es Teams, auch die Team-Leiter.
-function Pause.may(player)
+--- Darf dieser Spieler das Netz `network` pausieren (ohne `network`: alles)? Verwalter immer, sonst mit Recht.
+function Pause.may(player, network)
   if not (player and player.valid) then return false end
-  if player.admin then return true end
-  return Teams.active() and Teams.is_leader(player) or false
+  return Rights.may(player, network and "pause" or "pause_all", network)
 end
 
 --- Hat dieses Team alles pausiert (Shortcut)? (0.0.33 speicherte einen Wert für alle: true gilt dann für jedes Team.)
