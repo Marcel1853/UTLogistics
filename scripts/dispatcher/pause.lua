@@ -2,8 +2,12 @@
 --- Lieferungen fahren zu Ende, danach kommen die Züge ins Depot und bleiben dort, bis wieder eingeschaltet wird –
 --- so lässt sich ein Netz leerfahren oder eine Station in Ruhe umbauen.
 ---   Station: Schalter `paused` im Stationsfenster (stations/fields.lua).
----   Netz:    storage.network_paused["<ort>|<netz>"] = true (Häkchen im Manager, Reiter Netzwerke).
+---   Netz:    storage.network_paused["<ort>|<netz>"] = true (Knopf im Manager, Reiter Netzwerke).
+---   Alles:   storage.paused_all[force_index] = true (Shortcut) – je Team, nicht für die ganze Karte.
+--- Netz und „alles“ pausieren dürfen nur Admins und Team-Leiter (Pause.may), damit nicht jeder Mitspieler die
+--- Züge anhält; Stationen pausiert, wer das Stationsfenster bedienen darf.
 local Networks = require("scripts.stations.networks")
+local Teams = require("scripts.core.teams")
 
 local Pause = {}
 
@@ -19,19 +23,30 @@ local function map()
   return storage.network_paused
 end
 
---- Alles pausiert (Knopf in der Shortcut-Leiste, gilt für alle Netze)?
-function Pause.all()
-  return storage.paused_all == true
+--- Darf dieser Spieler Netze bzw. alles pausieren? Admins immer; gibt es Teams, auch die Team-Leiter.
+function Pause.may(player)
+  if not (player and player.valid) then return false end
+  if player.admin then return true end
+  return Teams.active() and Teams.is_leader(player) or false
 end
 
-function Pause.set_all(paused)
-  storage.paused_all = paused and true or nil
+--- Hat dieses Team alles pausiert (Shortcut)? (0.0.33 speicherte einen Wert für alle: true gilt dann für jedes Team.)
+function Pause.all(force_index)
+  local all = storage.paused_all
+  if all == true then return true end
+  return type(all) == "table" and force_index ~= nil and all[force_index] == true
+end
+
+function Pause.set_all(force_index, paused)
+  if type(storage.paused_all) ~= "table" then storage.paused_all = {} end
+  storage.paused_all[force_index] = paused and true or nil
   mark_outputs()
 end
 
---- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert – selbst oder weil alles pausiert ist?
+--- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert – selbst oder weil das Team alles pausiert hat?
 function Pause.network(place, name)
-  return storage.paused_all == true or map()[place .. "|" .. name] == true
+  local _, force_index = Networks.split_place(place)
+  return Pause.all(force_index) or map()[place .. "|" .. name] == true
 end
 
 --- Nur das Netz selbst (ohne „alles pausiert“), für den Knopf im Reiter Netzwerke.

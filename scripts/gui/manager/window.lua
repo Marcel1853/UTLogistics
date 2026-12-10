@@ -1,6 +1,7 @@
 --- UTL-Manager (Vorbild LTN Manager): Reiter Depots, Stationen, Netzwerke, Inventar, Verlauf, Alarme.
 --- Öffnen über den Shortcut-Knopf oder Strg + Umschalt + U.
 --- Aufgefrischt wird nur, solange das Fenster offen ist, und nur der sichtbare Reiter.
+local Pause = require("scripts.dispatcher.pause")
 local Tabs = {
   depots = require("scripts.gui.manager.tab-depots"),
   stations = require("scripts.gui.manager.tab-stations"),
@@ -138,7 +139,7 @@ function Manager.refresh(player_index, auto)
     if not auto then refresh_addon(manager.refs[name], manager, name) end
     return
   end
-  if manager.paused_label and manager.paused_label.valid then manager.paused_label.visible = storage.paused_all == true end
+  if manager.paused_label and manager.paused_label.valid then manager.paused_label.visible = Pause.all(manager.force) end
   Filter.apply(manager, manager.surface_pick) -- gewählte Oberfläche für diesen Durchlauf
   List.scale = manager.scale or 1
   Tabs[name].refresh(manager.refs[name], manager)

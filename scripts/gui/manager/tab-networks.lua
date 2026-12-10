@@ -186,7 +186,7 @@ local function fill(row, entry)
 end
 
 --- Verbindungsleiste für das gewählte Netz auffrischen.
-local function refresh_links(refs, net, force)
+local function refresh_links(refs, net, force, manager_player)
   if not (net and force) then
     refs.chips.clear()
     refs.links_sig = nil
@@ -200,10 +200,13 @@ local function refresh_links(refs, net, force)
   local place = Networks.place(net.surface, force.index)
   if refs.pause and refs.pause.valid then
     local own = Pause.network_only(place, net.name)
-    refs.pause.enabled = true
+    local player = game.get_player(manager_player or 0)
+    local may = Pause.may(player)
+    refs.pause.enabled = may
+    refs.pause.tooltip = { may and "utl-manager.network-pause-tooltip" or "utl-manager.pause-not-allowed" }
     refs.pause.caption = { own and "utl-manager.network-resume" or "utl-manager.network-pause" }
     refs.pause.style = own and "red_button" or "button"
-    refs.pause_note.caption = Pause.all() and { "utl-manager.pause-all-note" } or ""
+    refs.pause_note.caption = Pause.all(force.index) and { "utl-manager.pause-all-note" } or ""
   end
   local elevator = refs.elevator
   if elevator and elevator.valid and elevator.visible then
@@ -276,7 +279,7 @@ function Tab.refresh(refs, manager)
   end
 
   local net = manager.network and nets[manager.network] or nil
-  refresh_links(refs, net, player and player.force)
+  refresh_links(refs, net, player and player.force, player and player.index)
 
   -- Hinweise zum gewählten Netz
   local list = (check_of and net) and check_of(net.surface, net.name) or {}

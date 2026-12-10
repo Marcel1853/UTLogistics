@@ -37,19 +37,29 @@ Events.on(defines.events.on_lua_shortcut, function(event)
   if event.prototype_name == SHORTCUT then toggle(event) end
   if event.prototype_name == "utl-pause-all" then
     local player = game.get_player(event.player_index)
-    local paused = not Pause.all()
-    Pause.set_all(paused)
-    for _, p in pairs(game.players) do p.set_shortcut_toggled("utl-pause-all", paused) end
-    game.print({ paused and "utl-manager.pause-all-on" or "utl-manager.pause-all-off", player and player.name or "?" })
+    if not player then return end
+    local force = player.force
+    if not Pause.may(player) then
+      -- Knopf bleibt, wie er war; nur Admins und Team-Leiter dürfen
+      player.set_shortcut_toggled("utl-pause-all", Pause.all(force.index))
+      player.print({ "utl-manager.pause-not-allowed" })
+      return
+    end
+    local paused = not Pause.all(force.index)
+    Pause.set_all(force.index, paused)
+    for _, p in pairs(force.players) do p.set_shortcut_toggled("utl-pause-all", paused) end
+    force.print({ paused and "utl-manager.pause-all-on" or "utl-manager.pause-all-off", player.name })
     Manager.refresh_all()
   end
 end)
 
--- neue/zurückkehrende Spieler: Knopf „Alles pausieren“ im richtigen Zustand zeigen
-Events.on(defines.events.on_player_joined_game, function(event)
+-- neue/zurückkehrende Spieler und Teamwechsel: Knopf „Alles pausieren“ im Zustand des eigenen Teams zeigen
+local function sync_pause_shortcut(event)
   local player = game.get_player(event.player_index)
-  if player then player.set_shortcut_toggled("utl-pause-all", Pause.all()) end
-end)
+  if player then player.set_shortcut_toggled("utl-pause-all", Pause.all(player.force_index)) end
+end
+Events.on(defines.events.on_player_joined_game, sync_pause_shortcut)
+Events.on(defines.events.on_player_changed_force, sync_pause_shortcut)
 Events.on("utl-toggle-manager", toggle)
 
 --- tags + Manager eines Events aus unserem Fenster.
@@ -138,7 +148,9 @@ Events.on(defines.events.on_gui_click, function(event)
     if locomotive then remote_view(player, manager, locomotive.surface_index, locomotive.position, locomotive) end
   elseif action == "network_pause" then
     local net = Manager.tab("networks").selected(manager)
-    if net then
+    if not Pause.may(player) then
+      player.print({ "utl-manager.pause-not-allowed" })
+    elseif net then
       local place = Networks.place(net.surface, player.force_index)
       Pause.set_network(place, net.name, not Pause.network_only(place, net.name))
     end

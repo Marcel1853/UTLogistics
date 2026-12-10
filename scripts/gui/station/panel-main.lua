@@ -127,7 +127,7 @@ function Main.refresh(refs, station, player)
     Builder.set_status(refs.status, "yellow", { "utl-gui.status-no-stop" })
   elseif Pause.station(station) then
     Builder.set_status(refs.status, "yellow", { cfg.paused and "utl-gui.status-paused"
-      or (Pause.all() and "utl-gui.status-all-paused") or "utl-gui.status-network-paused", stop.backer_name, cfg.network })
+      or (Pause.all(stop.force_index) and "utl-gui.status-all-paused") or "utl-gui.status-network-paused", stop.backer_name, cfg.network })
   elseif cfg.mode == "station" and not (cfg.provide or cfg.request) then
     Builder.set_status(refs.status, "white", { "utl-gui.status-idle", stop.backer_name })
   else
