@@ -57,9 +57,8 @@ function Job.build()
   local prov, req = stop(s, force, "R48-Anbieter", 100, true), stop(s, force, "R48-Abnehmer", -100, false)
   local c = s.create_entity({ name = "constant-combinator", position = { 103.5, LINE + 5.5 }, force = force }) --[[@as LuaEntity]]
   local behavior = c.get_or_create_control_behavior() --[[@as LuaConstantCombinatorControlBehavior]]
-  local section = behavior.get_section(1)
   for i, item in ipairs({ "iron-plate", "copper-plate" }) do
-    section.set_slot(i, { value = { type = "item", name = item, quality = "normal", comparator = "=" }, min = 20000 })
+    behavior.get_section(1).set_slot(i, { value = { type = "item", name = item, quality = "normal", comparator = "=" }, min = 20000 })
   end
   c.get_wire_connector(W.circuit_green, true).connect_to(prov.get_wire_connector(W.circuit_green, true))
   local function cfg(e, changes) changes.network = "R48"; remote.call("utl", "configure_station", e.unit_number, changes) end

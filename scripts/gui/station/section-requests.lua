@@ -3,6 +3,7 @@
 --- Rechtsklick auf einen Slot leert ihn.
 local Requests = require("scripts.stations.requests")
 local Util = require("scripts.lib.util")
+local Pipette = require("scripts.gui.common.pipette")
 local flib_format = require("__flib__.format")
 
 local Section = {}
@@ -153,12 +154,7 @@ end
 --- Liefert true, wenn etwas in die Hand kam.
 function Section.pipette(player, cfg, slot)
   local request = cfg.requests[slot]
-  local signal = request and request.signal
-  if not signal then return false end
-  local kind = signal.type or "item" -- Factorio lässt type bei Waren weg
-  local proto = (kind == "item" and prototypes.item[signal.name]) or (kind == "fluid" and prototypes.fluid[signal.name]) or nil
-  if not proto or (kind == "item" and proto.parameter) then return false end -- Platzhalter sind keine Ware
-  return player.pipette(proto, signal.quality or "normal", true)
+  return Pipette.signal(player, request and request.signal)
 end
 
 function Section.refresh_slot(refs, cfg, slot)
