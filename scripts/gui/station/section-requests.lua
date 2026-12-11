@@ -15,6 +15,16 @@ local function count_caption(count)
   return count and flib_format.number(count, true) or ""
 end
 
+--- Slot für die Pipette (Q) markieren: nur gefüllte, die sind gesperrt und die übergeht das Spiel.
+local function mark_ware(button, request)
+  local key = request and Util.signal_key(request.signal) or nil
+  local tags = button.tags
+  tags.utl_ware = key
+  button.tags = tags
+  local tooltip = { button.elem_type == "item-with-quality" and "utl-gui.request-slot-fuel-tooltip" or "utl-gui.request-slot-tooltip" }
+  button.tooltip = key and { "", tooltip, "\n", Pipette.hint } or tooltip
+end
+
 function Section.build(parent, station)
   local cfg = station.config
   local refs = { slots = {} }
@@ -62,13 +72,13 @@ function Section.build(parent, station)
       elem_type = fuel_only and "item-with-quality" or "signal",
       signal = not fuel_only and request and request.signal or nil,
       elem_filters = fuel_only and Util.locomotive_fuel_filters() or nil,
-      tooltip = { fuel_only and "utl-gui.request-slot-fuel-tooltip" or "utl-gui.request-slot-tooltip" },
       tags = { utl_action = "req_slot", slot = slot },
     })
     if fuel_only and request and request.signal and request.signal.type ~= "fluid" then
       button.elem_value = { name = request.signal.name, quality = request.signal.quality or "normal" }
     end
     button.locked = request ~= nil -- gefüllte Slots: Klick wählt zum Bearbeiten statt Auswahlfenster
+    mark_ware(button, request)
     button.add({ type = "label", style = "utl_slot_count", ignored_by_interaction = true,
       caption = count_caption(request and request.count) })
     refs.slots[slot] = button
@@ -150,13 +160,6 @@ function Section.clear(refs, cfg, slot)
   if refs.edit_slot == slot then Section.select(refs, cfg, nil) end
 end
 
---- Pipette auf einen gefüllten Slot: Ware (mit Qualität) in die Hand, wie die Pipette des Spiels.
---- Liefert true, wenn etwas in die Hand kam.
-function Section.pipette(player, cfg, slot)
-  local request = cfg.requests[slot]
-  return Pipette.signal(player, request and request.signal)
-end
-
 function Section.refresh_slot(refs, cfg, slot)
   local button = refs.slots[slot]
   local request = cfg.requests[slot]
@@ -168,6 +171,7 @@ function Section.refresh_slot(refs, cfg, slot)
     button.elem_value = signal or nil
   end
   button.locked = request ~= nil
+  mark_ware(button, request)
   button.children[1].caption = count_caption(request and request.count)
 end
 

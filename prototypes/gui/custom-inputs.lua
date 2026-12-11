@@ -16,8 +16,8 @@ data:extend({
     alternative_key_sequence = "CONTROL + ALT + U",
     order = "a",
   },
-  -- Pipette (Q) auf gefüllten Anforderungs-Slots: die sind gesperrt (Klick öffnet den Mengen-Editor),
-  -- und gesperrte Auswahlknöpfe übergeht die Pipette des Spiels – UTL macht sie dort selbst.
+  -- Pipette (Q) auf Waren-Feldern in UTL-Fenstern (scripts/gui/common/pipette.lua): gesperrte
+  -- Auswahlknöpfe und Symbol-Knöpfe übergeht die Pipette des Spiels – UTL macht sie dort selbst.
   {
     type = "custom-input",
     name = "utl-pipette",

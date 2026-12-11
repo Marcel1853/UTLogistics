@@ -1,5 +1,6 @@
 --- Gemeinsame GUI-Bausteine: Slot-Raster mit Waren (wie LTN Manager) und Zeitangaben.
 local Util = require("scripts.lib.util")
+local Pipette = require("scripts.gui.common.pipette")
 local flib_format = require("__flib__.format")
 
 local Widgets = {}
@@ -29,7 +30,8 @@ function Widgets.slot_grid(parent, columns, rows)
   return frame.add({ type = "table", style = "slot_table", column_count = columns })
 end
 
---- Ein Waren-Slot. `tooltip` = zusätzliche Zeile unter dem Namen; `tags` optional (klickbar).
+--- Ein Waren-Slot. `tooltip` = zusätzliche Zeile unter dem Namen; `tags` optional (klickbar). Q nimmt die
+--- Ware in die Hand (Tag `utl_ware`, gui/common/pipette.lua).
 function Widgets.add_slot(grid, key, count, color, tooltip, tags)
   local kind, name, quality = Util.split_key(key)
   local sprite = kind .. "/" .. name
@@ -37,12 +39,14 @@ function Widgets.add_slot(grid, key, count, color, tooltip, tags)
   local full_tooltip = tooltip and { "", Widgets.ware_name(key), "\n", tooltip } or Widgets.ware_name(key)
   -- im Manager: Klick setzt den Waren-Filter (Wunsch 06.12.: „Ware anklicken = filtern“)
   if tags and tags.utl_mgr == "ware_pick" then full_tooltip = { "", full_tooltip, "\n", { "utl-manager.pick-ware" } } end
+  tags = tags or {}
+  tags.utl_ware = key
   local button = grid.add({
     type = "sprite-button",
     style = Widgets.colors[color] or color,
     sprite = sprite,
     number = count,
-    tooltip = full_tooltip,
+    tooltip = { "", full_tooltip, "\n", Pipette.hint },
     tags = tags,
   })
   -- Qualität unten links wie im Spiel (GitHub #8: sonst sah man sie nur im Tooltip)

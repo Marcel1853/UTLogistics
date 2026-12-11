@@ -265,21 +265,7 @@ Events.on(defines.events.on_entity_settings_pasted, function(event)
   end
 end)
 
---- Pipette (Q) über einem gefüllten Anforderungs-Slot. Nur gesperrte Slots: die übergeht die Pipette
---- des Spiels; bei allen anderen Knöpfen pipettiert das Spiel selbst (sonst doppelt).
-local function on_pipette(event)
-  local element = event.element
-  if not (element and element.valid and element.type == "choose-elem-button" and element.locked) then return false end
-  local tags, _, station = context(event)
-  if not (tags and station and tags.utl_action == "req_slot") then return false end
-  local player = game.get_player(event.player_index)
-  return player ~= nil and RequestsSection.pipette(player, station.config, tags.slot)
-end
-Events.on("utl-pipette", on_pipette)
-
 -- Nach einem Mod-Update alle Fenster schließen; sie werden beim nächsten Klick neu gebaut.
 Events.on_configuration_changed(Window.close_all)
 
 Heartbeat.add_task("station-gui-refresh", C.gui_refresh_every, Window.refresh_all)
-
-return { on_pipette = on_pipette } -- für den Test-Aufruf pipette_request_slot (remote.lua)
