@@ -114,6 +114,11 @@ ein: Einstellungen → Mod-Einstellungen → Spieler. Stimmt etwas nicht? **Fehl
 
 ![UTL-Manager gefiltert nach Kupferplatte: Nur die zwei Stationen mit Kupferplatten stehen in der Liste](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 
+Die **Pipette (Q)** geht auf jedem Waren-Symbol in den UTL-Fenstern: Du hast die Ware dann in der Hand. Klick
+damit auf den Filter-Knopf oder einen leeren Anforderungs-Slot, und sie ist dort eingetragen.
+
+![Pipette im Stationsfenster: Maus auf die Ware, Q drücken, und sie ist in der Hand](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-pipette.png)
+
 UTL nutzt außerdem normale Factorio-Warnungen: kein Zug frei, Restladung, Zug steckt fest und so
 weiter. Jede lässt sich abschalten.
 [Wiki – UTL-Manager und Warnungen](https://github.com/Marcel1853/UTLogistics/wiki/UTL-Manager-und-Warnungen)

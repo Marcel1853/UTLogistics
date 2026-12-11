@@ -112,6 +112,11 @@ first and builds a report for a GitHub issue.
 
 ![UTL Manager filtered by copper plate: only the two stations with copper plates are listed](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 
+**Pipette (Q)** works on every goods icon in the UTL windows: you get that good in your hand. Click the
+Filter button or an empty request slot with it, and it's entered there.
+
+![Pipette in the station window: hover over a good, press Q, and it's in your hand](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-pipette.png)
+
 UTL also uses normal Factorio alerts: no train available, leftover cargo, train stuck and so on. Each
 can be turned off.
 [Wiki – UTL Manager and alerts](https://github.com/Marcel1853/UTLogistics/wiki/UTL-Manager-and-alerts)

@@ -1,10 +1,14 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.35
-Date: 2026-12-10
+Date: 2026-12-11
   Features:
     - Pipette (Q) works on every goods icon in the UTL windows (manager, station window, network combinator). With the good in hand, click the manager's goods filter or an empty request slot to enter it there.
+    - The UTL station combinator and network combinator open with a click from any distance, like a train stop.
+  Changes:
+    - The job output only shows the job of the train that is at the stop right now, no longer the sum of all trains on their way (GitHub issue #14). Without a train at the stop it shows no goods.
+    - "Locked slots" now stay free per wagon and per good, so a mixed train has room for the inserter's hand for each good (GitHub issue #16). Mixed trains therefore order a little less.
   Bugfixes:
-    - Pipette (Q) now works on filled request slots in the station window (it did nothing there before).
+    - Pipette (Q) now works on filled request slots in the station window (it did nothing there before). Thanks to takacshello for the pull request (#15).
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.34
 Date: 2026-12-10
