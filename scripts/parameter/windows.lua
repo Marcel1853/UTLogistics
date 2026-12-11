@@ -30,6 +30,21 @@ local function label_of(key)
   return LABELS[key] or { "utl-gui.value-" .. key }
 end
 
+--- Zahlenfeld des Abfrage-Fensters. Nicht `numeric`, damit „16k“ geht; der vorbelegte Wert steht in
+--- den Tags und gilt weiter, wenn die Eingabe ungültig ist.
+local function number_field(parent, name, value, width)
+  local field = parent.add({ type = "textfield", name = name, text = tostring(value), tags = { value = value },
+    style = "utl_entry_text" })
+  if width then field.style.width = width end
+end
+
+--- `ware` = Auswahlknopf derselben Zeile: dann gilt auch „2*s“ (Stapelgröße), wie im Stationsfenster.
+local function number_of(element, negative, ware)
+  local v = ware and ware.elem_value --[[@as table?]]
+  local key = v and v.name and Util.signal_key({ type = v.type or "item", name = v.name, quality = v.quality })
+  return Util.parse_integer(element.text, element.tags.value or 0, negative, Util.variables(key or nil))
+end
+
 --- Lager: je Zeile Ware | Mindest | Höchst.
 local function add_limits(grid, key, limits, player, empty)
   local StorageSlots = Unlocks.storage_slots(player.force)
@@ -49,8 +64,8 @@ local function add_limits(grid, key, limits, player, empty)
     local limit = filled[slot] or {}
     t.add({ type = "choose-elem-button", name = "s" .. slot, style = "slot_button", elem_type = "signal",
       signal = limit.signal, elem_filters = { { filter = "type", type = "item" }, { filter = "type", type = "fluid" } } })
-    t.add({ type = "textfield", name = "min" .. slot, text = tostring(limit.min or 0), numeric = true, style = "utl_entry_text" }).style.width = 70
-    t.add({ type = "textfield", name = "max" .. slot, text = tostring(limit.max or 0), numeric = true, style = "utl_entry_text" }).style.width = 70
+    number_field(t, "min" .. slot, limit.min or 0, 70)
+    number_field(t, "max" .. slot, limit.max or 0, 70)
   end
 end
 
@@ -176,7 +191,7 @@ local function add_input(grid, player, key, cfg, extra)
       elseif signal then
         pick.elem_value = { type = signal.type or "item", name = signal.name, quality = signal.quality }
       end
-      t.add({ type = "textfield", name = "c" .. i, text = tostring(row.count or 0), numeric = true, style = "utl_entry_text" }).style.width = 80
+      number_field(t, "c" .. i, row.count or 0, 80)
     end
   elseif entry.kind == "toggle" then
     grid.add({ type = "checkbox", name = key, state = current })
@@ -192,8 +207,7 @@ local function add_input(grid, player, key, cfg, extra)
   elseif entry.kind == "limits" then
     add_limits(grid, key, current --[[@as table]], player, extra.storage_limits or 0)
   else
-    grid.add({ type = "textfield", name = key, text = tostring(current), numeric = true, style = "utl_entry_text",
-      allow_negative = key:find("priority") ~= nil })
+    number_field(grid, key, current)
   end
 end
 
@@ -269,11 +283,12 @@ end
 function Windows.ware_chosen(element)
   local row = element.tags.row
   local count = row and element.parent["c" .. row]
-  if not (count and (tonumber(count.text) or 0) == 0) then return end
   local v = element.elem_value --[[@as table?]]
-  if not (v and v.name) then return end
+  if not (count and v and v.name) then return end
   local key = Util.signal_key({ type = v.type or "item", name = v.name, quality = v.quality })
-  count.text = tostring(key and Util.stack_size(key) or 1000)
+  if Util.parse_integer(count.text, 0, false, Util.variables(key)) ~= 0 then return end
+  local amount = key and Util.stack_size(key) or 1000
+  count.text, count.tags = tostring(amount), { value = amount }
 end
 
 --- Gewählter Reiter des Abfrage-Fensters (oder nil).
@@ -317,7 +332,7 @@ function Windows.answers(player)
           signal = { type = v.type or "item", name = v.name, quality = v.quality }
           if not Util.signal_key(signal) then signal = nil end
         end
-        rows[#rows + 1] = { signal = signal, count = Util.clamp_signal(tonumber(el["c" .. i].text) or 0) }
+        rows[#rows + 1] = { signal = signal, count = number_of(el["c" .. i], false, el["w" .. i]) }
         i = i + 1
       end
       answers.request = rows
@@ -343,14 +358,15 @@ function Windows.answers(player)
         local v = el["s" .. slot].elem_value --[[@as SignalID?]]
         if v and v.name and (v.type == "item" or v.type == "fluid" or v.type == nil) then
           limits[#limits + 1] = { signal = { type = v.type or "item", name = v.name, quality = v.quality },
-            min = Util.clamp_signal(math.max(0, tonumber(el["min" .. slot].text) or 0)),
-            max = Util.clamp_signal(math.max(0, tonumber(el["max" .. slot].text) or 0)) }
+            min = number_of(el["min" .. slot], false, el["s" .. slot]),
+            max = number_of(el["max" .. slot], false, el["s" .. slot]) }
         end
       end
       answers[el.name] = limits
       answers.storage_rows = shown -- für „+“: wie viele Zeilen gerade stehen
     elseif entry and el.type == "textfield" then
-      answers[el.name] = Util.clamp_signal(tonumber(el.text) or 0) -- landet als Signal im Kombinator
+      -- landet als Signal im Kombinator (parse_integer begrenzt auf den Signalbereich)
+      answers[el.name] = number_of(el, el.name:find("priority") ~= nil)
     end
   end
   return answers

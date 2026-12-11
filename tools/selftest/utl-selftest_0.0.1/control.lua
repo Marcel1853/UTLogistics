@@ -1,6 +1,7 @@
 local W = defines.wire_connector_id
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Rounds = require("rounds")
+local Util = require("__UTLogistics__/scripts/lib/util")
 script.on_init(Rounds.listen) -- R36: UTL-Ereignisse
 script.on_load(Rounds.listen)
 local results = {}
@@ -91,6 +92,30 @@ script.on_nth_tick(10, function(e)
     -- M4: Rechnen mit „s“ (Stapelgröße) – die Spiel-Funktion nimmt Variablen an
     local ok_s, value_s = pcall(helpers.evaluate_expression, "2*s", { s = 50 })
     check("rechnen: 2*s mit s = 50 ergibt 100", ok_s and value_s == 100, tostring(value_s))
+    -- M5: Kürzel k, M, G in allen Zahlenfeldern (Util.parse_number / parse_integer)
+    for _, case in ipairs({
+      { "16k", 16000 }, { "16K", 16000 }, { "2m", 2000000 }, { "2M", 2000000 }, { "1g", 1000000000 }, { "1G", 1000000000 },
+      { "1.5k", 1500 }, { ".5k", 500 }, { "1.k", 1000 }, { "1.001k", 1001 }, { "4.1M", 4100000 }, { "-2k", -2000 },
+      { " 16k ", 16000 }, { "2*16k", 32000 }, { "(1k+500)/2", 750 }, { "2k*s", 100000 }, { "3G", Util.SIGNAL_MAX },
+      { "-3G", Util.SIGNAL_MIN }, { "16000", 16000 }, { "4000*2", 8000 }, { "1e3", 1000 }, { "0x1f", 31 },
+      -- ungültig
+      { "" }, { "k" }, { ".k" }, { "1kk" }, { "1ks" }, { "1T" }, { "1,5k" }, { "1e3k" }, { "1e-3k" }, { "1E-3k" }, { "0x1fk" }, { "(2)k" },
+    }) do
+      local value = Util.parse_number(case[1], { s = 50 })
+      check("zahl '" .. case[1] .. "'", value == case[2], tostring(value))
+    end
+    for _, case in ipairs({
+      { "", false, 0 }, { "  ", false, 0 }, { "abc", false, 7 }, { "1.5k", false, 1500 }, { "2.9", false, 2 },
+      { "-5", false, 0 }, { "-5k", true, -5000 }, { "-", true, 7 }, { "9G", false, Util.SIGNAL_MAX },
+    }) do
+      local value = Util.parse_integer(case[1], 7, case[2])
+      check("ganzzahl '" .. case[1] .. "'", value == case[3], tostring(value))
+    end
+    check("ganzzahl '0.29*100'", Util.parse_integer("0.29*100", 7) == 29)
+    -- ohne Variablen (Stationswerte, Einstellungen, Flüssigkeiten)
+    check("rechnen ohne variablen: 4000*2", Util.parse_number("4000*2") == 8000)
+    check("rechnen ohne variablen: 2*16k", Util.parse_number("2*16k") == 32000)
+    check("ganzzahl '2*s' mit s = 50", Util.parse_integer("2*s", 7, false, { s = 50 }) == 100)
     check("R26 netz-kombinator gebaut", st.readout ~= nil and remote.call("utl","get_readout", st.readout.unit_number) ~= nil)
   elseif e.tick == 180 then
     -- R26: Bestand, Lagerbestand und Fehlmenge im Netz „default“ (Stationen oben: Eisen 2000 und
