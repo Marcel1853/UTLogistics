@@ -907,8 +907,8 @@ function train_test_step()
         serpent.line(inv.get_filter(1)) .. " bar " .. inv.get_bar())
       remote.call("utl","set_request", st.r.unit_number, 1, nil)
       st.train.manual_mode = false
-      -- Runde 15: Auftrags-Ausgabe. Am Anbieter muss die Lieferung positiv anliegen,
-      -- am Abnehmer negativ; danach ist die Ausgabe wieder leer.
+      -- Runde 15: Auftrags-Ausgabe. Am Anbieter muss der Auftrag beim Laden positiv anliegen, am
+      -- Abnehmer beim Entladen negativ; ohne Zug am Bahnsteig keine Waren (GitHub #14).
       st.round = 15
       st.r15_start = tick
     end
@@ -939,8 +939,11 @@ function train_test_step()
         check("R15 zug am bahnsteig: nummer, länge, loks und wagen",
           p and p["utl-train-id"] == st.train.id and p["utl-train-length"] == 3
           and p["utl-train-locos"] == 2 and p["utl-train-wagons"] == 1, serpent.line(p))
+        check("R15 anbieter zeigt den auftrag positiv", p and p["iron-plate"] == 1000, serpent.line(p))
         st.wagon.get_inventory(CARGO).insert{ name = "iron-plate", count = 1000 }
       elseif d.state == "unloading" then
+        local r = output_signals(st.r)
+        check("R15 abnehmer zeigt den auftrag negativ", r and r["iron-plate"] == -1000, serpent.line(r))
         remote.call("utl","set_request", st.r.unit_number, 1, nil)
         st.wagon.get_inventory(CARGO).clear()
       end
@@ -948,8 +951,8 @@ function train_test_step()
     if st.r15_sent and not st.seen.r15_checked and tick > st.r15_sent + 60 then
       st.seen.r15_checked = true
       local p, r = output_signals(st.p), output_signals(st.r)
-      check("R15 anbieter zeigt den auftrag positiv", p and p["iron-plate"] == 1000, serpent.line(p))
-      check("R15 abnehmer zeigt den auftrag negativ", r and r["iron-plate"] == -1000, serpent.line(r))
+      check("R15 unterwegs: noch keine waren an den ausgaben", p and not p["iron-plate"] and r and not r["iron-plate"],
+        serpent.line(p) .. " " .. serpent.line(r))
     end
     if st.seen["R15 unloading"] and not d and not st.seen.r15_done then
       st.seen.r15_done = true

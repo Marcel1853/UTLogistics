@@ -1,7 +1,8 @@
 --- Auftrags-Ausgabe: Neben jeder Station steht ein kleiner Konstant-Kombinator
---- (`utl-station-output`), an dem die laufenden Aufträge anliegen:
----   * beim Anbieter positiv – so viel soll hier geladen werden,
----   * beim Abnehmer negativ – so viel kommt hier an,
+--- (`utl-station-output`), an dem der Auftrag des Zugs anliegt, der gerade hier steht:
+---   * beim Anbieter positiv – so viel soll er hier laden,
+---   * beim Abnehmer negativ – so viel lädt er hier ab,
+---     (nur dieser Zug: die Summe mehrerer Züge passt nicht zu seiner Wartebedingung, GitHub #14)
 ---   * „Züge unterwegs hierher“: Lieferzüge auf dem Weg zu dieser Station,
 ---   * am Depot steht stattdessen die Depot-Ausgabe (`utl-depot-output`, stations/depot-output.lua).
 --- Damit lassen sich Filter-Greifarme, Pumpen und Anzeigen schalten. Bei Flüssigkeiten ist das
@@ -16,6 +17,7 @@ local Util = require("scripts.lib.util")
 local Unlocks = require("scripts.core.unlocks")
 local DepotOutput = require("scripts.stations.depot-output")
 local Pause = require("scripts.dispatcher.pause")
+local Shares = require("scripts.deliveries.shares")
 
 local Output = {}
 
@@ -119,7 +121,18 @@ local function heading_counts()
   return counts
 end
 
---- Aufträge einer Station als Signale schreiben. `heading` = heading_counts(), `depots` =
+--- Auftrag des Lieferzugs, der gerade an der Station steht: Waren und Vorzeichen (+ laden, − entladen).
+local function job_here(unit)
+  local deliveries = storage.deliveries
+  local at = deliveries.at_station[unit]
+  local id = at and deliveries.by_train[at.id]
+  local delivery = id and deliveries.active[id]
+  if not delivery then return {}, 1 end
+  if at.mode == "unload" then return delivery.manifest, -1 end
+  return Shares.current(delivery), 1
+end
+
+--- Auftrag einer Station als Signale schreiben. `heading` = heading_counts(), `depots` =
 --- DepotOutput.cache() (sonst neu gezählt).
 function Output.write(station, heading, depots)
   local output = Output.ensure(station)
@@ -141,8 +154,8 @@ function Output.write(station, heading, depots)
   end
 
   local deliveries = storage.deliveries
-  for key, amount in pairs(deliveries.outgoing[station.unit] or {}) do put(key, amount) end
-  for key, amount in pairs(deliveries.incoming[station.unit] or {}) do put(key, -amount) end
+  local goods, sign = job_here(station.unit)
+  for key, amount in pairs(goods) do put(key, sign * amount) end
   if station.config.roles.depot then
     DepotOutput.write(station, put_signal, depots)
   else

@@ -15,6 +15,7 @@ local Filters = require("scripts.trains.wagon-filters")
 local TeamConfig = require("scripts.core.team-config")
 local Unlocks = require("scripts.core.unlocks")
 local Util = require("scripts.lib.util")
+local Space = require("scripts.dispatcher.load-space")
 local Log = require("scripts.lib.log")
 
 local TopUp = {}
@@ -26,28 +27,21 @@ local function open_state(delivery)
     and not delivery.second
 end
 
---- Belegter Platz der bisherigen Ladeliste: Slots für Items, Menge für Flüssigkeiten.
-local function used_space(manifest)
-  local slots, fluid = 0, 0
-  for key, amount in pairs(manifest) do
-    local size = Util.stack_size(key)
-    if size then slots = slots + math.ceil(amount / size) else fluid = fluid + amount end
-  end
-  return slots, fluid
-end
-
 --- Wie viel von `key` passt noch zusätzlich in den Zug?
 local function free_for(train, manifest, key, locked)
   local slots, wagons, fluid = Depot.measure(train)
-  local used_slots, used_fluid = used_space(manifest)
   local size = Util.stack_size(key)
   if size then
-    local free = (slots - wagons * (locked or 0)) - used_slots
+    local free = Space.free_slots(slots, wagons, manifest, key, locked)
     return free > 0 and free * size or 0
   end
   -- Flüssigkeit: nur dieselbe Sorte, und nur was in die Tanks passt
-  for other in pairs(manifest) do
-    if other ~= key and not Util.stack_size(other) then return 0 end
+  local used_fluid = 0
+  for other, amount in pairs(manifest) do
+    if not Util.stack_size(other) then
+      if other ~= key then return 0 end
+      used_fluid = used_fluid + amount
+    end
   end
   return math.max(0, fluid - used_fluid)
 end

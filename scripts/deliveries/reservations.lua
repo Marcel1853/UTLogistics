@@ -6,6 +6,7 @@
 --- Anbieter ist nur sein Anteil reserviert (Gesamtmenge minus Anteil des zweiten).
 local Output = require("scripts.stations.output")
 local Lamps = require("scripts.stations.lamps")
+local Shares = require("scripts.deliveries.shares")
 
 local Reservations = {}
 
@@ -52,16 +53,7 @@ function Reservations.trains_at(unit)
 end
 
 --- Anteil des ersten Anbieters: Gesamtmenge minus Anteil des zweiten.
-function Reservations.first_share(delivery)
-  local second = delivery.second
-  if not second then return delivery.manifest end
-  local share = {}
-  for key, amount in pairs(delivery.manifest) do
-    local rest = amount - (second.manifest[key] or 0)
-    if rest > 0 then share[key] = rest end
-  end
-  return share
-end
+Reservations.first_share = Shares.first
 
 --- Station, bei der gerade geladen wird bzw. die der Zug als Nächstes zum Laden anfährt.
 function Reservations.pickup_unit(delivery)

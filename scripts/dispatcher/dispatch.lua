@@ -109,9 +109,9 @@ local function try_request(request)
       end
     end
     if record then
-      local manifest = Select.manifest(request, provider, record, amount)
+      local manifest, packed = Select.manifest(request, provider, record, amount)
       -- Mindestladung (Kartenwert und die eigenen Werte von Anbieter und Abnehmer): zu wenig → noch warten
-      if not Select.full_enough(record, manifest, provider.station.config, request.station.config) then
+      if not Select.full_enough(record, manifest, provider.station.config, request.station.config, packed) then
         if not request.only_active then Why.set(request.station.unit, request.key, "min_load") end
         return false
       end
@@ -199,8 +199,8 @@ function Dispatch.chain(train, network, from_stop, depot_name)
   end
   if not (Reach.check(train, from_stop, best.provider.station.stop, true)
       and Reach.check(train, from_stop, best.request.station.stop, true)) then return nil end
-  local manifest = Select.manifest(best.request, best.provider, record, best.amount)
-  if not Select.full_enough(record, manifest, best.provider.station.config, best.request.station.config) then
+  local manifest, packed = Select.manifest(best.request, best.provider, record, best.amount)
+  if not Select.full_enough(record, manifest, best.provider.station.config, best.request.station.config, packed) then
     return nil
   end
   local delivery = Deliveries.create(record, best.provider.station, best.request.station, manifest, nil)
