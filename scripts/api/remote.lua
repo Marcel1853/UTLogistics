@@ -17,6 +17,7 @@ local Paste = require("scripts.stations.settings-paste")
 local Blueprint = require("scripts.stations.blueprint")
 local Perf = require("scripts.core.perf")
 local Window = require("scripts.gui.station.window")
+local StationGui = require("scripts.gui.station.init")
 local Manager = require("scripts.gui.manager.window")
 local Readouts = require("scripts.readout.readouts")
 local ReadoutOutput = require("scripts.readout.output")
@@ -374,6 +375,15 @@ local interface = {
       Report.refresh(player_index)
     end
     return true
+  end,
+
+  --- Test: Pipette (Q) über einem Anforderungs-Slot des offenen Stationsfensters, wie der Tastendruck
+  --- (derselbe Handler). Liefert true, wenn etwas in die Hand kam.
+  pipette_request_slot = function(player_index, slot)
+    local gui = Window.get(player_index)
+    local button = gui and gui.requests and gui.requests.slots[slot]
+    if not button then return false end
+    return StationGui.on_pipette({ player_index = player_index, element = button }) == true
   end,
 
   --- UTL-Fenster eines Spielers schließen.

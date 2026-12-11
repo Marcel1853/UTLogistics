@@ -149,6 +149,18 @@ function Section.clear(refs, cfg, slot)
   if refs.edit_slot == slot then Section.select(refs, cfg, nil) end
 end
 
+--- Pipette auf einen gefüllten Slot: Ware (mit Qualität) in die Hand, wie die Pipette des Spiels.
+--- Liefert true, wenn etwas in die Hand kam.
+function Section.pipette(player, cfg, slot)
+  local request = cfg.requests[slot]
+  local signal = request and request.signal
+  if not signal then return false end
+  local kind = signal.type or "item" -- Factorio lässt type bei Waren weg
+  local proto = (kind == "item" and prototypes.item[signal.name]) or (kind == "fluid" and prototypes.fluid[signal.name]) or nil
+  if not proto or (kind == "item" and proto.parameter) then return false end -- Platzhalter sind keine Ware
+  return player.pipette(proto, signal.quality or "normal", true)
+end
+
 function Section.refresh_slot(refs, cfg, slot)
   local button = refs.slots[slot]
   local request = cfg.requests[slot]
