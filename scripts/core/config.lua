@@ -28,6 +28,7 @@ Config.KEYS = {
   ["utl-unload-timeout"] = "unload_timeout",
   ["utl-timeout-mode"] = "timeout_mode",
   ["utl-top-up"] = "top_up",
+  ["utl-trim-load"] = "trim_load",
   ["utl-multi-pickup"] = "multi_pickup",
   ["utl-min-load-percent"] = "min_load_percent",
   ["utl-multi-pickup-detour"] = "multi_pickup_detour",

@@ -75,6 +75,16 @@ function Reservations.book(delivery)
   end
 end
 
+--- Ladeliste auf `manifest` senken und die Reservierungen mitziehen (dispatcher/trim.lua).
+function Reservations.lower(delivery, manifest)
+  for key, amount in pairs(delivery.manifest) do
+    local less = amount - (manifest[key] or 0)
+    add(storage.deliveries.outgoing, delivery.provider, key, -less)
+    add(storage.deliveries.incoming, delivery.requester, key, -less)
+  end
+  delivery.manifest = manifest
+end
+
 --- Reservierung beim (ersten) Anbieter freigeben (einmalig).
 function Reservations.release_provider(delivery)
   if delivery.provider_released then return end

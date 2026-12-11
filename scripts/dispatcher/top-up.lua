@@ -12,6 +12,7 @@ local Registry = require("scripts.stations.registry")
 local Depot = require("scripts.trains.depot")
 local Schedule = require("scripts.trains.schedule")
 local Filters = require("scripts.trains.wagon-filters")
+local Replan = require("scripts.trains.wagon-replan")
 local TeamConfig = require("scripts.core.team-config")
 local Unlocks = require("scripts.core.unlocks")
 local Util = require("scripts.lib.util")
@@ -28,10 +29,13 @@ local function open_state(delivery)
 end
 
 --- Wie viel von `key` passt noch zusätzlich in den Zug?
-local function free_for(train, manifest, key, locked)
+local function free_for(delivery, key, locked)
+  local train, manifest = delivery.train, delivery.manifest
   local slots, wagons, fluid = Depot.measure(train)
   local size = Util.stack_size(key)
-  if size then
+  if size and delivery.state == "loading" and delivery.filters then
+    return Replan.room(delivery, key, locked) * size -- nach dem, was schon im Wagen liegt (GitHub #19)
+  elseif size then
     local free = Space.free_slots(slots, wagons, manifest, key, locked)
     return free > 0 and free * size or 0
   end
@@ -72,7 +76,7 @@ function TopUp.try(request)
       local provider, available = candidate(delivery, request)
       if provider then
         local locked = provider.config.locked_slots
-        local room = free_for(delivery.train, delivery.manifest, request.key, locked)
+        local room = free_for(delivery, request.key, locked)
         local take = math.min(request.need, available, room)
         -- Keine Kleinstmengen: entweder lohnt es sich oder der Zug wird damit voll.
         if take > 0 and (take >= request.minimum or take == room) then
@@ -86,10 +90,12 @@ function TopUp.try(request)
             return false
           end
           -- Ladefilter auf die neue Ladeliste bringen
-          if provider.config.filter_load and Unlocks.loading(Unlocks.force_of(provider)) then
+          if delivery.state == "loading" then
+            Replan.apply(delivery, locked)
+            Replan.check(delivery)
+          elseif provider.config.filter_load and Unlocks.loading(Unlocks.force_of(provider)) then
             Filters.clear(delivery)
             Filters.apply(delivery, locked)
-            if delivery.state == "loading" then Filters.repair(delivery) end
           end
           Log.debug("Nachgeladen: Lieferung " .. delivery.id .. " + " .. take .. " " .. request.key)
           return true

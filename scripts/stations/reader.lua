@@ -113,6 +113,20 @@ function Reader.read(station)
   station.last_read = game.tick
 end
 
+--- Was die Station gerade abgeben kann, frisch gelesen und **ohne** Angebots-Schwelle: { [Ware] = Menge }.
+--- Beim Lager nur das über dem Mindestbestand.
+function Reader.stock(station)
+  if not station.entity.valid then return {} end
+  if station.config.mode == "storage" then
+    Reader.read(station)
+    return station.provide
+  end
+  collect(Input.read(station), station.config)
+  local stock = {}
+  for key, n in pairs(net) do stock[key] = n end
+  return stock
+end
+
 --- Heartbeat-Aufgabe: bis zu `station_batch_size` Stationen lesen.
 function Reader.step()
   local stations = storage.stations

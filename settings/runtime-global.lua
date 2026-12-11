@@ -159,6 +159,14 @@ data:extend({
     default_value = false,
     order = "e-d",
   },
+  -- Beim Einfahren am Anbieter die Ladeliste auf den vorhandenen Bestand senken (Standard aus)
+  {
+    type = "bool-setting",
+    name = "utl-trim-load",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "e-da",
+  },
   -- Mindestladung je Fahrt in Prozent des Laderaums (0 = aus): keine Fahrten für kleine Restmengen
   {
     type = "int-setting",

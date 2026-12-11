@@ -14,7 +14,7 @@ local Filters = {}
 local CARGO = defines.inventory.cargo_wagon
 
 --- Waren des Auftrags mit ihrem Slotbedarf, nach Menge sortiert (größter Posten zuerst).
-local function wanted_slots(manifest)
+function Filters.wanted_slots(manifest)
   local list = {}
   for key, amount in pairs(manifest) do
     local stack = Util.stack_size(key)
@@ -57,7 +57,7 @@ end
 ---   3. der Rest als Ausgleich bis zum Doppelten des Anteils (hat eine Kiste weniger, laden andere Wagen mehr).
 --- Die Menge begrenzt die Ladebedingung im Fahrplan, nicht die Zahl der Filter.
 local function apply_plan(train, manifest, locked)
-  local list = wanted_slots(manifest)
+  local list = Filters.wanted_slots(manifest)
   if #list == 0 then return nil end
 
   local wagons = {}

@@ -5,6 +5,8 @@ local Depot = require("scripts.trains.depot")
 local DepotRoute = require("scripts.trains.depot-route")
 local Deliveries = require("scripts.deliveries.deliveries")
 local Dispatch = require("scripts.dispatcher.dispatch")
+local Trim = require("scripts.dispatcher.trim")
+local Replan = require("scripts.trains.wagon-replan")
 local Pending = require("scripts.trains.pending")
 local ServiceStops = require("scripts.trains.service-stops")
 local Filters = require("scripts.trains.wagon-filters")
@@ -63,7 +65,12 @@ local function on_state(event)
     if not stop then return end
     if delivery then
       Pending.release(id, stop.unit_number) -- z. B. Tankhalt auf dem Weg: zählt jetzt das Vanilla-Zuglimit
+      local before = delivery.state
       Deliveries.on_arrive(delivery, stop)
+      if before == "to_provider" and delivery.state == "loading" then
+        Trim.on_arrival(delivery)
+        Replan.check(delivery)
+      end
     else
       local unit = storage.stations.by_stop[stop.unit_number]
       local station = unit and Registry.get(unit)

@@ -4,7 +4,10 @@ Date: 2026-12-11
   Features:
     - Number fields accept k, M and G like Factorio's own: "16k" = 16000, "1.5k" = 1500, also in calculations ("2*16k"). Thanks to takacshello (#18).
     - The number fields of the parameter planner take the same input, including calculations like "4000*2". Invalid input keeps the previous value.
+    - New map setting "Lower the order to the stock on arrival" (off by default): if the provider has less than ordered when the train arrives, the train takes what is there and the rest is ordered again (GitHub issue #20).
+    - Debug log: warns if the wagon filters and locked slots leave too little room for the ordered amount.
   Bugfixes:
+    - "Top up while loading" with locked slots or several goods: the wagon filters are now planned around the goods that are already in the wagons, and only as much is added as really fits. Before, the train could be overloaded with one good and wait for another one that no longer had enough slots (GitHub issue #19).
     - Calculations like "4000*2" did nothing in the station values, in the settings and admin windows and for fluid amounts.
     - The station window no longer grows taller than the screen: the goods list of a storage station scrolls after 6 rows, and the tabs scroll if needed. Before, a storage station with many goods pushed the train stop window down and out of view.
     - The amount in a filled request slot in the station window no longer turns black while the mouse is over the slot. Thanks to takacshello (#17).
