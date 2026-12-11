@@ -1,8 +1,12 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.35
-Date: 2026-12-10
+Date: 2026-12-11
+  Changes:
+    - Number fields accept k, M and G like Factorio's own: "16k" = 16000, "1.5k" = 1500, also in calculations ("2*16k").
+    - The number fields of the parameter planner now take the same input as the other number fields, including calculations like "4000*2". Invalid input keeps the previous value.
   Bugfixes:
     - Pipette (Q) now works on filled request slots in the station window (it did nothing there before).
+    - Calculations like "4000*2" did nothing in the station values, in the settings and admin windows and for fluid amounts.
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.34
 Date: 2026-12-10

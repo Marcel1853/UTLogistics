@@ -92,17 +92,46 @@ function Util.clamp_signal(value)
   return value
 end
 
+-- Kürzel wie in Factorios Zahlenfeldern, als Zehnerpotenz
+local SI_EXPONENT = { k = "e3", K = "e3", m = "e6", M = "e6", g = "e9", G = "e9" }
+
+--- „16k“ → „16000“, „1.5M“ → „1500000“, auch innerhalb von Rechenausdrücken („2*16k“) –
+--- helpers.evaluate_expression kennt die Kürzel nicht. Nur direkt hinter einer Dezimalzahl; Namen,
+--- Hex-Zahlen und Exponentialschreibweise („1e3k“) bleiben unverändert (und damit ungültig).
+local function expand_suffixes(text)
+  return (string.gsub(text, "()([%w_%.]+)", function(position, token)
+    local number, suffix = token:match("^(%d*%.?%d*)([kKmMgG])$")
+    if not number or text:sub(1, position - 1):match("[%d%.][eE][+-]$") then return nil end
+    -- über den Exponenten statt `* 1000`: sonst ergäbe „1.001k“ 1000.9999999999999
+    local value = tonumber(number .. SI_EXPONENT[suffix])
+    return value and (string.format("%.17g", value):gsub("e%+", "e")) or nil
+  end))
+end
+
 --- Zahl aus einem Eingabefeld: normale Zahl oder Rechenausdruck wie „100*2“, „8000/4“,
 --- „(1+2)*3“ (über helpers.evaluate_expression); mit `variables` auch „2*s“ (Stapelgröße, siehe
---- Util.variables). nil, wenn ungültig oder unvollständig; zu große Zahlen werden auf den Signalbereich begrenzt.
+--- Util.variables) und die Kürzel k, M, G („16k“ = 16000). nil, wenn ungültig oder unvollständig; zu große Zahlen werden auf den Signalbereich begrenzt.
 function Util.parse_number(text, variables)
+  text = expand_suffixes(text)
   local value = tonumber(text)
   if not value then
-    local ok, result = pcall(helpers.evaluate_expression, text, variables)
+    -- ohne Variablen eine leere Tabelle: mit nil bricht die Funktion ab
+    local ok, result = pcall(helpers.evaluate_expression, text, variables or {})
     value = ok and result or nil
   end
   if value and value == value and value ~= math.huge and value ~= -math.huge then return Util.clamp_signal(value) end
   return nil
+end
+
+--- Ganzzahl aus einem Eingabefeld: leer = 0, ungültig = `fallback` (der bisherige Wert),
+--- Nachkommastellen fallen weg; negativ nur mit `negative`. `variables` wie bei parse_number.
+function Util.parse_integer(text, fallback, negative, variables)
+  if text:match("^%s*$") then return 0 end
+  local value = Util.parse_number(text, variables)
+  if not value then return fallback end
+  value = math.floor(value + 1e-6) -- „0.29*100“ ist 28.999999999999996
+  if value < 0 and not negative then return 0 end
+  return value
 end
 
 --- Abstand zum Quadrat (spart die Wurzel).
