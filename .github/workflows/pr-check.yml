@@ -1,0 +1,45 @@
+# Prüft jeden Pull-Request und jeden Push auf feature/**. Das Ergebnis steht im Pull-Request unter „Checks“.
+# Geprüft wird: Lua-Syntax, JSON, Übersetzungen, Changelog, README-Länge, Version (tools/pr-check.py) und ob
+# sich der Mod packen lässt und unter der Grenze des Mod-Portals bleibt (tools/package.sh).
+#
+# Sicherheit: Hier läuft Code von Fremden. Deshalb „pull_request“ (nie „pull_request_target“), nur
+# Leserechte und keine Secrets – der Schlüssel fürs Mod-Portal ist von hier aus nicht erreichbar.
+name: Prüfung
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "feature/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # neuer Stand im selben Pull-Request: alten Lauf abbrechen
+  group: pruefung-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  grundpruefung:
+    name: Grundprüfungen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Werkzeuge installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.2 jq zip rsync
+
+      - name: Dateien prüfen
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: python3 tools/pr-check.py
+
+      - name: Mod packen und Größe prüfen
+        if: ${{ !cancelled() }}
+        run: tools/package.sh
