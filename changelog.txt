@@ -1,6 +1,8 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.35
 Date: 2026-12-10
+  Features:
+    - Pipette (Q) works on every goods icon in the UTL windows (manager, station window, network combinator). With the good in hand, click the manager's goods filter or an empty request slot to enter it there.
   Bugfixes:
     - Pipette (Q) now works on filled request slots in the station window (it did nothing there before).
 ---------------------------------------------------------------------------------------------------
