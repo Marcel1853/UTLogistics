@@ -58,10 +58,12 @@ styles.utl_cancel_button = {
   top_margin = 1,
 }
 
--- Zahl unten rechts in einem Slot.
+-- Zahl unten rechts in einem Slot. Das Label sitzt in einem Knopf: count_label erbt von "label"
+-- parent_hovered_font_color = schwarz, deshalb bleibt die Zahl hier beim Überfahren weiß.
 styles.utl_slot_count = {
   type = "label_style",
   parent = "count_label",
+  parent_hovered_font_color = { 1, 1, 1 },
   size = 36,
   horizontal_align = "right",
   vertical_align = "bottom",
