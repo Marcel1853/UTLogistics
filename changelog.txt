@@ -3,6 +3,7 @@ Version: 0.0.35
 Date: 2026-12-10
   Bugfixes:
     - Pipette (Q) now works on filled request slots in the station window (it did nothing there before).
+    - The amount in a filled request slot in the station window no longer turns black while the mouse is over the slot.
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.34
 Date: 2026-12-10
