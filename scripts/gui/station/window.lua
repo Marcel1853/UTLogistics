@@ -25,7 +25,7 @@ local NAME = "utl_station_window"
 local DOCK = "utl_station_dock"
 -- Bei jedem Umbau des Fensters erhöhen: offene Fenster aus alten Spielständen werden dann
 -- geschlossen statt mit falschem Aufbau aufgefrischt.
-local GUI_VERSION = 22 -- 22: Schalter „pausiert“ · 21: 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
+local GUI_VERSION = 23 -- 23: Reiter scrollen statt über den Bildschirm hinaus · 22: Schalter „pausiert“ · 21: 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
 -- 20: Andock-Panel im freien Modus (Knöpfe links/rechts/frei am Haltestellenfenster)
 -- 19: Rollen und Abschnitte von Add-ons (Schnittstelle für andere Mods)
 -- 18: Position des Panels wählbar (links/rechts/frei), Tankstelle „Treibstoff anfordern“
@@ -169,6 +169,15 @@ local function create_frame(player, station, standalone)
 end
 
 
+--- Inhalt eines Reiters: scrollt, statt höher als der Bildschirm zu werden. Sonst schöbe Factorio das
+--- Haltestellenfenster nach unten (Lager mit 20 Waren plus Hinweise, Marcel 12.12.2026).
+local function tab_page(tabs, player)
+  local page = tabs.add({ type = "scroll-pane", direction = "vertical", horizontal_scroll_policy = "never",
+    vertical_scroll_policy = "auto", style = "flib_naked_scroll_pane_no_padding" })
+  page.style.maximal_height = math.max(300, math.floor(player.display_resolution.height / player.display_scale) - 260)
+  return page
+end
+
 local function box(parent, width)
   local frame = parent.add({ type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical" })
   frame.style.width = width
@@ -205,8 +214,8 @@ function Window.open(player, station, standalone)
     tabs = frame.add({ type = "tabbed-pane" })
     local tab_station = tabs.add({ type = "tab", caption = { "utl-gui.tab-station" } })
     local tab_values = tabs.add({ type = "tab", caption = { "utl-gui.tab-values" } })
-    left_parent = tabs.add({ type = "flow", direction = "vertical" })
-    right_parent = tabs.add({ type = "flow", direction = "vertical" })
+    left_parent = tab_page(tabs, player)
+    right_parent = tab_page(tabs, player)
     tabs.add_tab(tab_station, left_parent)
     tabs.add_tab(tab_values, right_parent)
     tabs.selected_tab_index = keep_tab or 1

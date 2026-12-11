@@ -34,7 +34,10 @@ function Section.build(parent, station)
   -- damit das Fenster nicht zu lang wird
   local slots = Unlocks.storage_slots(Unlocks.force_of(station))
   local pairs_per_row = slots > 8 and 2 or 1
-  local grid = inner.add({ type = "table", column_count = 3 * pairs_per_row })
+  -- viele Waren: höchstens 6 Zeilen sichtbar, der Rest scrollt (sonst wird das Panel höher als der Bildschirm)
+  local list = inner.add({ type = "scroll-pane", horizontal_scroll_policy = "never", style = "flib_naked_scroll_pane_no_padding" })
+  list.style.maximal_height = 6 * 42 + 24
+  local grid = list.add({ type = "table", column_count = 3 * pairs_per_row })
   grid.style.horizontal_spacing = pairs_per_row > 1 and 4 or 8
   grid.style.vertical_spacing = 2
   grid.style.vertical_align = "center"

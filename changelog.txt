@@ -6,6 +6,7 @@ Date: 2026-12-11
     - The number fields of the parameter planner take the same input, including calculations like "4000*2". Invalid input keeps the previous value.
   Bugfixes:
     - Calculations like "4000*2" did nothing in the station values, in the settings and admin windows and for fluid amounts.
+    - The station window no longer grows taller than the screen: the goods list of a storage station scrolls after 6 rows, and the tabs scroll if needed. Before, a storage station with many goods pushed the train stop window down and out of view.
     - The amount in a filled request slot in the station window no longer turns black while the mouse is over the slot. Thanks to takacshello (#17).
 ---------------------------------------------------------------------------------------------------
 Version: 0.0.35
