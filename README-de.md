@@ -199,11 +199,11 @@ Fehlerberichte und Ideen helfen sehr – am besten in der
 
 UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
 
-- **takacshello** – Pull-Request #15: Die Pipette (Q) geht auch auf gefüllten Anforderungs-Slots im
-  Stationsfenster.
+- **takacshello** – Pull-Requests #15, #17 und #18: die Pipette (Q) auf gefüllten Anforderungs-Slots,
+  Mengen, die beim Überfahren lesbar bleiben, und k/M/G in Zahlenfeldern („16k“).
 - **ttomiczek** – viele genaue Fehlermeldungen und Ideen auf GitHub: Netze und Stationen pausieren,
   Qualität auf den Waren-Symbolen, Koordinaten im Manager, Züge nutzen ihre Restladung, gesperrte Slots
-  je Ware, die Auftrags-Ausgabe je Zug und mehr.
+  je Ware, die Auftrags-Ausgabe je Zug, den Auftrag beim Einfahren an den Bestand anpassen und mehr.
 - **momift** – gemischte Kisten: Wagenfilter und die Auftrags-Ausgabe.
 - **NightWolf_89** – die Rolle „Aktiver Anbieter“ und die Auftrags-Ausgabe in Blaupausen.
 - **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.

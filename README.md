@@ -195,11 +195,11 @@ Bug reports and ideas help a lot – post them in the
 
 UTL gets better through the people who play it and tell me what's missing. Thank you!
 
-- **takacshello** – pull request #15: the pipette (Q) also works on filled request slots in the
-  station window.
+- **takacshello** – pull requests #15, #17 and #18: the pipette (Q) on filled request slots, amounts
+  that stay readable on hover, and k/M/G in number fields (“16k”).
 - **ttomiczek** – many detailed bug reports and ideas on GitHub: pausing networks and stations, quality
   on goods icons, coordinates in the manager, trains that reuse their leftover cargo, locked slots per
-  good, the job output per train and more.
+  good, the job output per train, lowering the order to the stock on arrival and more.
 - **momift** – mixed chests: wagon filters and the job output.
 - **NightWolf_89** – the “Active provider” role and the job output in blueprints.
 - **Darnax** – support for Cargo Ships and the Space Exploration space elevator.
