@@ -195,6 +195,23 @@ Ryzen 7 5700G ohne Grafikkarte.
 Fehlerberichte und Ideen helfen sehr – am besten in der
 [Diskussion](https://mods.factorio.com/mod/UTLogistics/discussion).
 
+## Danke
+
+UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
+
+- **takacshello** – Pull-Request #15: Die Pipette (Q) geht auch auf gefüllten Anforderungs-Slots im
+  Stationsfenster.
+- **ttomiczek** – viele genaue Fehlermeldungen und Ideen auf GitHub: Netze und Stationen pausieren,
+  Qualität auf den Waren-Symbolen, Koordinaten im Manager, Züge nutzen ihre Restladung, gesperrte Slots
+  je Ware, die Auftrags-Ausgabe je Zug und mehr.
+- **momift** – gemischte Kisten: Wagenfilter und die Auftrags-Ausgabe.
+- **NightWolf_89** – die Rolle „Aktiver Anbieter“ und die Auftrags-Ausgabe in Blaupausen.
+- **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.
+- **Serjevski** – der Warenfilter im UTL-Manager.
+- **AlanVncs** – die Übersetzung ins brasilianische Portugiesisch.
+- **HonkTm** – eine lesbare Beschreibung statt KI-Füllstoff.
+- Fehlermeldungen und Rückmeldungen: hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
+
 ## Lizenz
 
 [Apache License 2.0](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE). Du darfst UTL

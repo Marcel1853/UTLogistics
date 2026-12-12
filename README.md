@@ -191,6 +191,23 @@ test on a Ryzen 7 5700G with no graphics card.
 Bug reports and ideas help a lot – post them in the
 [discussion](https://mods.factorio.com/mod/UTLogistics/discussion).
 
+## Thanks
+
+UTL gets better through the people who play it and tell me what's missing. Thank you!
+
+- **takacshello** – pull request #15: the pipette (Q) also works on filled request slots in the
+  station window.
+- **ttomiczek** – many detailed bug reports and ideas on GitHub: pausing networks and stations, quality
+  on goods icons, coordinates in the manager, trains that reuse their leftover cargo, locked slots per
+  good, the job output per train and more.
+- **momift** – mixed chests: wagon filters and the job output.
+- **NightWolf_89** – the “Active provider” role and the job output in blueprints.
+- **Darnax** – support for Cargo Ships and the Space Exploration space elevator.
+- **Serjevski** – the goods filter in the UTL Manager.
+- **AlanVncs** – the Brazilian Portuguese translation.
+- **HonkTm** – a readable description instead of AI filler.
+- Bug reports and feedback: hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
+
 ## License
 
 [Apache License 2.0](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE). You may use and
