@@ -1,16 +1,16 @@
---- „Unterwegs“ mit Zug-Nummern (Wunsch Marcel, 0.0.19): Welcher Zug bringt bzw. holt was? Hilft beim
---- Nachsehen, wenn eine Station auf einen Zug wartet, der nicht kommt.
+--- "On the way" with train numbers: which train brings or collects what? Helps to find
+--- out when a station is waiting for a train that does not come.
 ---
---- Nur für die Anzeige: ein Durchlauf über alle laufenden Lieferungen, je Tick einmal gemerkt (das
---- Manager-Fenster fragt für viele Stationen nacheinander). Der Merker liegt bewusst nicht in storage –
---- er ändert nichts am Spiel und wird in jedem Tick neu gebaut.
+--- Only for display: one pass over all running deliveries, remembered once per tick (the
+--- manager window asks for many stations one after the other). The memory is deliberately not in storage –
+--- it changes nothing in the game and is rebuilt in every tick.
 local Reservations = require("scripts.deliveries.reservations")
 local Widgets = require("scripts.gui.common.widgets")
 local flib_format = require("__flib__.format")
 
 local Transit = {}
 
-local MAX_LINES = 5 -- so viele Züge je Ware im Tooltip, danach „…“
+local MAX_LINES = 5 -- this many trains per item in the tooltip, then "…"
 
 local cache_tick, cache = nil, nil
 
@@ -39,7 +39,7 @@ local function note(index, unit, side, train_id, wares)
   end
 end
 
---- [unit] = { incoming = { [key] = { {id, amount}, … } }, outgoing = …, ids = { Zug-IDs sortiert } }.
+--- [unit] = { incoming = { [key] = { {id, amount}, … } }, outgoing = …, ids = { train IDs sorted } }.
 local function index()
   if cache_tick == game.tick and cache then return cache end
   local result = {}
@@ -57,7 +57,7 @@ local function index()
   return result
 end
 
---- Zug-Nummern, die gerade zu dieser Station unterwegs sind (bringen oder holen), z. B. „80, 134“.
+--- Train numbers that are on their way to this station right now (bringing or collecting), e.g. "80, 134".
 function Transit.ids_text(unit)
   local entry = index()[unit]
   if not entry or #entry.ids == 0 then return nil end
@@ -72,7 +72,7 @@ function Transit.ids_text(unit)
   return table.concat(parts, ", ")
 end
 
---- Tooltip-Zeilen „Zug 134: 16 000“ für eine Ware.
+--- Tooltip lines "Train 134: 16,000" for an item.
 local function train_lines(list)
   local lines = { "" }
   for i, item in ipairs(list or {}) do
@@ -85,7 +85,7 @@ local function train_lines(list)
   return lines
 end
 
---- Slots „kommt per Zug“ (blau) und „für Züge reserviert“ (gelb), im Tooltip mit Zug-Nummern.
+--- Slots "arriving by train" (blue) and "reserved for trains" (yellow), with train numbers in the tooltip.
 function Transit.add_slots(grid, unit, pick)
   local deliveries = storage.deliveries
   local entry = index()[unit]

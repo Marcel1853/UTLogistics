@@ -1,5 +1,5 @@
---- Rechter Kasten: Abschnitte „Allgemein“, „Anbieter“, „Abnehmer“,
---- „Depot“. Jede Zeile: Reset-Knopf | Symbol | Beschriftung | … | Zahlenfeld.
+--- Right box: sections "General", "Provider", "Requester",
+--- "Depot". Every row: reset button | icon | label | … | number field.
 local Fields = require("scripts.stations.fields")
 local Util = require("scripts.lib.util")
 local Unlocks = require("scripts.core.unlocks")
@@ -27,7 +27,7 @@ local function add_row(grid, cfg, field)
     type = "textfield",
     style = "utl_entry_text",
     text = tostring(value),
-    -- nicht numeric: Rechenausdrücke wie „4000*2“ erlaubt (Util.parse_number)
+    -- not numeric: expressions like "4000*2" are allowed (Util.parse_number)
     lose_focus_on_confirm = true,
     clear_and_focus_on_right_click = true,
     tooltip = tooltip,
@@ -35,10 +35,10 @@ local function add_row(grid, cfg, field)
   })
 end
 
---- Schalterzeile (ja/nein) im selben Raster wie die Zahlen.
+--- Switch row (yes/no) in the same grid as the numbers.
 function Values.add_toggle(grid, cfg, toggle, force)
   local locked = toggle.research and not Unlocks.loading(force)
-  local variant = cfg.roles.depot and toggle.depot or nil -- z. B. „Depot-Ausgabe“ statt „Auftrags-Ausgabe“
+  local variant = cfg.roles.depot and toggle.depot or nil -- e.g. "Depot output" instead of "Job output"
   local label = variant and variant.label or toggle.key
   local tooltip = locked and { "utl-gui.research-needed", { "technology-name." .. toggle.research } }
     or { "utl-gui.value-" .. label .. "-tooltip" }
@@ -55,7 +55,7 @@ function Values.add_toggle(grid, cfg, toggle, force)
   })
 end
 
---- Abschnitte aufbauen: „Allgemein“ und „Anbieter“ in `left`, alle anderen in `right` (darf derselbe Kasten sein).
+--- Build the sections: "General" and "Provider" in `left`, all others in `right` (may be the same box).
 function Values.build(left, right, station)
   local cfg = station.config
   for _, group in ipairs(Fields.groups) do
@@ -74,7 +74,7 @@ function Values.build(left, right, station)
   end
 end
 
---- Neuen Wert übernehmen. Liefert true bei Änderung.
+--- Take over a new value. Returns true on a change.
 function Values.apply(cfg, key, text)
   local field = Fields.by_key[key]
   local value = field and Util.parse_number(text)
@@ -90,11 +90,11 @@ function Values.reset(cfg, key)
   return true
 end
 
---- Schalter umlegen. Liefert true bei Änderung.
+--- Toggle a switch. Returns true on a change.
 function Values.toggle(cfg, key, state)
   if not Fields.toggles[key] then return false end
   cfg[key] = state
-  Roles.derive(cfg) -- z. B. „Treibstoff anfordern“ macht die Tankstelle zum Abnehmer
+  Roles.derive(cfg) -- e.g. "Request fuel" makes the fuel station a requester
   return true
 end
 

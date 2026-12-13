@@ -1,6 +1,6 @@
---- UTL-Manager: Reiter Depots, Stationen, Netzwerke, Inventar, Verlauf, Alarme.
---- Öffnen über den Shortcut-Knopf oder Strg + Umschalt + U.
---- Aufgefrischt wird nur, solange das Fenster offen ist, und nur der sichtbare Reiter.
+--- UTL Manager: tabs Depots, Stations, Networks, Inventory, History, Alerts.
+--- Opened with the shortcut button or Ctrl + Shift + U.
+--- It is only refreshed while the window is open, and only the visible tab.
 local Pause = require("scripts.dispatcher.pause")
 local Tabs = {
   depots = require("scripts.gui.manager.tab-depots"),
@@ -22,16 +22,16 @@ local Manager = {}
 
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
--- Bei jedem Umbau des Fensters erhöhen (alte Fenster werden dann geschlossen statt aufgefrischt).
-local GUI_VERSION = 23 -- 23: Rollen-Filter · 22: Reiter „Rechte“ · 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
--- 12: Aufzug-Häkchen im Reiter „Netzwerke“ · 13: Reiter von Add-ons (register_manager_tab) · 14: Waren-Filter
--- 15: Waren-Filter größer und mit Beschriftung „Filter“ · 16: Fenster größer und einstellbar
--- 17: Einstellungen und Inventar mit Kästen
+-- Increase on every change of the window layout (old windows are then closed instead of refreshed).
+local GUI_VERSION = 23 -- 23: role filter · 22: "Rights" tab · 21: pause button/title · 20: pause network · 19: network check · 18: click an item, state remembered · 8: "Statistics" tab · 9: pinning, paging · 10: sort columns · 11: small arrow
+-- 12: elevator checkbox in the "Networks" tab · 13: tabs of add-ons (register_manager_tab) · 14: item filter
+-- 15: item filter larger and labelled "Filter" · 16: window larger and adjustable
+-- 17: settings and inventory with boxes
 local ORDER = { "depots", "stations", "networks", "inventory", "history", "statistics", "alerts", "settings", "rights" }
--- Reiter nur für manche Spieler: „Rechte“ nur für Verwalter (Admins, Team-Leiter)
+-- tabs only for some players: "Rights" only for managers (admins, team leaders)
 local ONLY_FOR = { rights = Rights.is_manager }
--- Reiter, die sich im Takt selbst auffrischen (Inventar nur auf Klick, sonst springt die Detailliste;
--- Einstellungen nie, sonst überschriebe der Takt das Feld beim Tippen).
+-- Tabs that refresh themselves periodically (inventory only on a click, otherwise the detail list jumps;
+-- settings never, otherwise the refresh would overwrite the field while typing).
 local AUTO_REFRESH = { depots = true, stations = true, networks = true, history = true, statistics = true, alerts = true }
 
 local function frame_button(parent, sprite, tooltip, action)
@@ -45,10 +45,10 @@ local function frame_button(parent, sprite, tooltip, action)
   })
 end
 
---- Standardgröße des Inhalts; die Spalten in den Reitern sind für diese Breite ausgelegt.
+--- Default size of the content; the columns in the tabs are designed for this width.
 local BASE_WIDTH, BASE_HEIGHT = 1040, 620
 
---- Inhaltsgröße aus den Spieler-Einstellungen, höchstens so groß, dass das Fenster auf den Bildschirm passt.
+--- Content size from the player settings, at most so large that the window fits on the screen.
 local function content_size(player)
   local settings = player.mod_settings
   local width = settings["utl-manager-width"] and settings["utl-manager-width"].value or BASE_WIDTH
@@ -66,7 +66,7 @@ function Manager.get(player_index)
   return nil
 end
 
---- Reiter, Waren-Filter und Suche für das nächste Öffnen merken.
+--- Remember tab, item filter and search for the next opening.
 local function remember(manager)
   if not (manager.tabs and manager.tabs.valid) then return end
   local p = Filter.prefs(manager.player_index)
@@ -78,7 +78,7 @@ local function remember(manager)
     and manager.search_field.text or nil
 end
 
---- Gemerkten Zustand in ein neues Fenster übernehmen (nur, was es noch gibt).
+--- Take over the remembered state into a new window (only what still exists).
 local function restore(manager)
   local p = storage.manager_prefs[manager.player_index]
   if not p then return end
@@ -115,14 +115,14 @@ function Manager.close_all()
   for _, player in pairs(game.players) do Manager.close(player.index) end
 end
 
-local ADDON = "addon:" -- Reiter eines Add-ons: "addon:<mod>"
+local ADDON = "addon:" -- tab of an add-on: "addon:<mod>"
 
 local function selected_name(manager)
   local order = manager.order or ORDER
   return order[manager.tabs.selected_tab_index or 1] or order[1]
 end
 
---- Reiter eines Add-ons neu befüllen: leeren und das Add-on bauen lassen.
+--- Refill the tab of an add-on: clear it and let the add-on build it.
 local function refresh_addon(content, manager, name)
   local entry = Addons.data().tabs[name:sub(#ADDON + 1)]
   if not (content and content.valid) then return end
@@ -130,7 +130,7 @@ local function refresh_addon(content, manager, name)
   if entry then Addons.call(entry.mod, entry.interface, entry.build, content, manager.player_index) end
 end
 
---- Sichtbaren Reiter neu befüllen. `auto` = Aufruf aus dem Takt.
+--- Refill the visible tab. `auto` = called from the heartbeat.
 function Manager.refresh(player_index, auto)
   local manager = Manager.get(player_index)
   if not manager then
@@ -144,14 +144,14 @@ function Manager.refresh(player_index, auto)
     return
   end
   if manager.paused_label and manager.paused_label.valid then manager.paused_label.visible = Pause.all(manager.force) end
-  Filter.apply(manager, manager.surface_pick) -- gewählte Oberfläche für diesen Durchlauf
+  Filter.apply(manager, manager.surface_pick) -- selected surface for this pass
   List.scale = manager.scale or 1
   Tabs[name].refresh(manager.refs[name], manager)
 end
 
 function Manager.refresh_all()
   for player_index in pairs(storage.managers) do
-    -- angeheftete Manager von Spielern, die nicht verbunden sind, nicht auffrischen
+    -- do not refresh pinned managers of players who are not connected
     local player = game.get_player(player_index)
     if player and player.connected then Manager.refresh(player_index, true) end
   end
@@ -166,7 +166,7 @@ function Manager.open(player)
   bar.drag_target = frame
   bar.add({ type = "label", style = "frame_title", caption = { "utl-manager.title" }, ignored_by_interaction = true })
   bar.add({ type = "empty-widget", style = "flib_titlebar_drag_handle", ignored_by_interaction = true })
-  -- alles pausiert (Shortcut-Leiste): deutlich in der Titelleiste
+  -- everything paused (shortcut bar): clearly in the title bar
   local paused_label = bar.add({ type = "label", caption = { "utl-manager.paused-all-title" }, visible = false,
     tooltip = { "utl-manager.paused-all-tooltip" } })
   paused_label.style.font = "default-bold"
@@ -180,14 +180,14 @@ function Manager.open(player)
     clear_and_focus_on_right_click = true,
     tags = { utl_mgr = "search" },
   })
-  -- Planeten-Auswahl (nur mit Space Age sichtbar)
+  -- planet selection (only visible with Space Age)
   local surface_pick = bar.add({ type = "drop-down", visible = false, tooltip = { "utl-manager.surface-tooltip" },
     tags = { utl_mgr = "surface" } })
   surface_pick.style.width = 230
   surface_pick.style.height = 24
   surface_pick.style.top_margin = -2
   local pin = frame_button(bar, "flib_pin_white", { "utl-manager.pin" }, "pin")
-  -- Waren-Filter: Gegenstand oder Flüssigkeit wählen, Rechtsklick leert ihn (surface-filter.lua, Filter.ware)
+  -- item filter: choose an item or fluid, right click clears it (surface-filter.lua, Filter.ware)
   local ware_label = bar.add({ type = "label", caption = { "utl-manager.ware-filter-label" },
     tooltip = { "utl-manager.ware-filter" } })
   ware_label.style.font = "default-small"
@@ -195,7 +195,7 @@ function Manager.open(player)
   local ware_button = bar.add({ type = "choose-elem-button", elem_type = "signal", style = "frame_button",
     elem_filters = { { filter = "type", type = "item" }, { filter = "type", type = "fluid" } },
     tooltip = { "utl-manager.ware-filter" }, tags = { utl_mgr = "ware_filter" } })
-  -- gleiche Optik wie die Titelleisten-Knöpfe daneben, aber breiter, damit er auffällt
+  -- same look as the title bar buttons next to it, but wider so that it stands out
   ware_button.style.height = 24
   ware_button.style.width = 40
   ware_button.style.padding = 0
@@ -212,7 +212,7 @@ function Manager.open(player)
   for _, name in ipairs(ORDER) do
     if not ONLY_FOR[name] or ONLY_FOR[name](player) then order[#order + 1] = name end
   end
-  -- Reiter von Add-ons hinten an (Inhalt baut das Add-on, wenn der Reiter gewählt wird)
+  -- tabs of add-ons at the end (the add-on builds the content when the tab is selected)
   local captions = {}
   for _, entry in ipairs(Addons.list("tabs")) do
     order[#order + 1] = ADDON .. entry.mod
@@ -260,8 +260,8 @@ function Manager.is_window(element)
   return element and element.valid and element.name == NAME
 end
 
---- Anheften: das Fenster bleibt offen, auch wenn der Spieler ein anderes öffnet oder E drückt
---- (es ist dann nicht mehr player.opened). Wieder lösen macht es zum geöffneten Fenster.
+--- Pin: the window stays open even if the player opens another one or presses E
+--- (it is then no longer player.opened). Unpinning makes it the opened window again.
 function Manager.toggle_pin(manager, player)
   manager.pinned = not manager.pinned
   local button = manager.pin_button
@@ -291,12 +291,12 @@ function Manager.set_search(manager, text)
   manager.search = string.lower(text)
 end
 
---- Name des sichtbaren Reiters.
+--- Name of the visible tab.
 function Manager.selected(manager)
   return selected_name(manager)
 end
 
---- Reiter per Name wählen (z. B. für die Tipps-Szenen).
+--- Select a tab by name (e.g. for the tips scenes).
 function Manager.select(player_index, name)
   local manager = Manager.get(player_index)
   if not manager then return end
@@ -308,7 +308,7 @@ function Manager.select(player_index, name)
   end
 end
 
---- Aktion eines Reiters weiterreichen (z. B. Depot-Auswahl).
+--- Pass on an action of a tab (e.g. depot selection).
 function Manager.tab(name)
   return Tabs[name]
 end

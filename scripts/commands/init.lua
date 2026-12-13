@@ -1,4 +1,4 @@
--- Meldet alle Konsolenbefehle an (ein Befehl je Datei).
+-- Registers all console commands (one command per file).
 require("scripts.commands.status")
 require("scripts.commands.report")
 require("scripts.commands.log")

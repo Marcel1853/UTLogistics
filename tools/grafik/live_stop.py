@@ -1,11 +1,11 @@
-# Haltestelle im offenen Blender zeigen – zum Anschauen und Besprechen vor dem Rendern:
+# Show the train stop in an open Blender – to look at it and discuss it before rendering:
 #   blender --online-mode --python tools/grafik/live_stop.py
-# Gleicher Aufbau wie render_stop.py (Kamera, Licht, Schattenfänger), Ansicht durch die Factorio-Kamera.
-# --online-mode: Die MCP-Erweiterung startet ihren Server nur mit Online-Zugriff (für Änderungen über Claude).
-# Modell nach Änderungen an utl_stop_model.py neu bauen (Python-Konsole oder MCP):
+# The same setup as render_stop.py (camera, light, shadow catcher), view through the Factorio camera.
+# --online-mode: the MCP extension only starts its server with online access (for changes via Claude).
+# Rebuild the model after changes to utl_stop_model.py (Python console or MCP):
 #   bpy.app.driver_namespace["utl_rebuild"]()
-# Alle vier Richtungen nebeneinander: bpy.app.driver_namespace["utl_overview"]()
-# Ausgaben daneben: bpy.app.driver_namespace["utl_outputs"]()
+# All four directions side by side: bpy.app.driver_namespace["utl_overview"]()
+# Outputs next to it: bpy.app.driver_namespace["utl_outputs"]()
 import bpy
 import importlib
 import os
@@ -25,7 +25,7 @@ def rebuild():
     for o in col.objects:
         if o.parent is None:
             o.parent = root
-    for i in range(1, 4):  # Kopien der anderen Richtungen (mit eigenem seed) mit neu bauen, falls sichtbar
+    for i in range(1, 4):  # rebuild the copies of the other directions (with their own seed) as well, if visible
         name = f"{utl_stop_model.COLLECTION} {rig.DIRECTIONS[i]}"
         if bpy.data.collections.get(name):
             _direction_copy(i, name)
@@ -34,7 +34,7 @@ def rebuild():
 
 
 def _direction_copy(i, name):
-    """Modell mit seed i in eigene Sammlung bauen, die nur als Kopie (Instanz) angezeigt wird."""
+    """Build the model with seed i into a collection of its own that is only shown as a copy (instance)."""
     col = utl_stop_model.build(seed=i, name=name)
     for parent in (bpy.context.scene.collection,):
         if col.name in parent.children:
@@ -43,8 +43,8 @@ def _direction_copy(i, name):
 
 
 def rail_guide():
-    """Gleis als Hilfsstreifen (nur in der Ansicht, nicht im Render): Mitte 2 Felder westlich, 2 Felder breit,
-    dazu dunkler Schotter bis ±1,2 Felder."""
+    """Rail as a helper strip (only in the view, not in the render): centre 2 tiles to the west, 2 tiles wide,
+    plus dark gravel up to ±1.2 tiles."""
     col = bpy.data.collections.get("Gleis (Vorschau)") or bpy.data.collections.new("Gleis (Vorschau)")
     if not col.users:
         bpy.context.scene.collection.children.link(col)
@@ -70,7 +70,7 @@ def rail_guide():
 
 
 def view():
-    """Alle 3D-Ansichten durch die Kamera und mit Materialvorschau."""
+    """All 3D views through the camera and with material preview."""
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:
             if area.type == "VIEW_3D":
@@ -82,8 +82,8 @@ def view():
 
 
 def overview(step=10.0):
-    """Alle vier Richtungen nebeneinander (Nord, Ost, Süd, West) als verknüpfte Kopien – ändern sich beim
-    Neubau mit. Eigene Kamera „Übersicht“ nur für die Ansicht; gerendert wird weiter über „Kamera“."""
+    """All four directions side by side (north, east, south, west) as linked copies – they change along
+    when rebuilding. A camera of its own ("Übersicht") only for the view; rendering still uses "Kamera"."""
     import math
     guide = rail_guide()
     for label in ("Richtung", "Gleis"):
@@ -122,8 +122,8 @@ def overview(step=10.0):
 
 
 def outputs():
-    """Auftrags- und Depot-Ausgabe (utl_output_model.py) neben die Haltestelle stellen, in allen vier Richtungen
-    nebeneinander (Kopien); neu bauen nach Änderungen: erneut aufrufen."""
+    """Put the job and depot output (utl_output_model.py) next to the train stop, in all four directions
+    side by side (copies); rebuild after changes: call it again."""
     import math
     import utl_output_model
     importlib.reload(utl_output_model)

@@ -1,5 +1,5 @@
--- Führt eine Tipps-&-Tricks-Szene (prototypes/tips/simulation-code.lua) in einer normalen
--- Welt aus und prüft, ob UTL darin wirklich liefert. Welche Szene: scene.lua.
+-- Runs a Tips & tricks scene (prototypes/tips/simulation-code.lua) in a normal
+-- world and checks whether UTL really delivers in it. Which scene: scene.lua.
 local code = require("__UTLogistics__/prototypes/tips/simulation-code")
 local scene = require("scene")
 local seen = {}
@@ -13,7 +13,7 @@ script.on_nth_tick(30, function(e)
     return
   end
   for _, d in pairs(remote.call("utl", "get_deliveries")) do
-    -- Netzwerk-Szene: Start und Ziel müssen im selben Netz liegen
+    -- network scene: start and destination have to be in the same network
     local from, to = d.from or "", d.to or ""
     if (string.find(from, "Erze", 1, true) ~= nil) ~= (string.find(to, "Erze", 1, true) ~= nil) then
       log("[TIPS] NETZ FEHLER: " .. from .. " -> " .. to)
@@ -29,7 +29,7 @@ script.on_nth_tick(30, function(e)
     if t.station and t.station.backer_name == "Abnehmer 2" then seen.second = true end
     if t.station and t.station.backer_name == "Depot" and t.state == defines.train_state.wait_station then seen.depot = true end
   end
-  -- Greift ein Greifarm am Abnehmer (links) Kohle? Die käme aus einer Lok, die zu nah steht.
+  -- Does an inserter at the requester (left) grab coal? It would come from a locomotive that is too close.
   if not seen.coal_grab then
     for _, ins in pairs(game.surfaces[1].find_entities_filtered({ type = "inserter", area = { { -42, -14 }, { -15, 16 } } })) do
       if ins.held_stack.valid_for_read and ins.held_stack.name == "coal" then

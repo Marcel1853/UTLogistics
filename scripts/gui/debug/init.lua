@@ -1,4 +1,4 @@
---- Verdrahtet das Fenster „Debug-Log“ mit GUI-Events und Takt (Befehl: scripts/commands/debug.lua).
+--- Wires the "Debug log" window to GUI events and the heartbeat (command: scripts/commands/debug.lua).
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
 local Debug = require("scripts.gui.debug.window")
@@ -9,7 +9,7 @@ local function handle(event)
   local action = element.tags and element.tags.utl_debug
   local player = action and game.get_player(event.player_index)
   if not player then return end
-  -- Häkchen kommen über ihr eigenes Ereignis (sonst doppelt)
+  -- checkboxes come through their own event (otherwise twice)
   if event.name == defines.events.on_gui_click and element.type == "checkbox" then return end
   Debug.handle(player, action, element)
 end

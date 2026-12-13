@@ -1,12 +1,12 @@
---- Häfen des Szenarios „UTL-Schiffe“: Rollen und Ausrüstung am Ufer. Gemessen (Cargo Ships
---- 2.1.8): Ein haltendes Frachtschiff steht mit dem Rumpf 7 Felder hinter dem Hafen (Rumpf
---- 15 lang, 3 breit), der Motor 17 Felder dahinter – beides auf der Linie des Wasserwegs.
---- Greifarme stehen 1,5 Felder neben der Linie am Ufer, die Kisten dahinter.
+--- Ports of the scenario "UTL-Schiffe": roles and equipment on the shore. Measured (Cargo Ships
+--- 2.1.8): a stopped cargo ship has its hull 7 tiles behind the port (hull
+--- 15 long, 3 wide), the engine 17 tiles behind it – both on the line of the waterway.
+--- Inserters are 1.5 tiles next to the line on the shore, the chests behind them.
 local Harbor = {}
 
 local W = defines.wire_connector_id
 
--- Fahrtrichtung (16er) → Vorwärts- und Rechtsvektor (rechts liegt der Hafen)
+-- direction of travel (16 steps) → vector forwards and to the right (the port is on the right)
 local DIRS = {
   [0] = { f = { 0, -1 }, r = { 1, 0 } },
   [4] = { f = { 1, 0 }, r = { 0, 1 } },
@@ -14,7 +14,7 @@ local DIRS = {
   [12] = { f = { -1, 0 }, r = { 0, -1 } },
 }
 
---- Rollen der zehn Häfen, nach ihrer Lage im Rundkurs (Schlüssel wie in UTL-Beispiele).
+--- Roles of the ten ports, by their position on the circular track (keys as in UTL-Beispiele).
 Harbor.ROLES = {
   ["11/41"] = { name = "Hafen-Depot", kind = "depot", ship = true },
   ["137/61"] = { name = "Hafen-Depot", kind = "depot", ship = true },
@@ -37,7 +37,7 @@ local function direction_of(v)
   return 12
 end
 
---- Punkt auf der Linie des Wasserwegs, `back` Felder hinter dem Hafen.
+--- Point on the line of the waterway, `back` tiles behind the port.
 local function line_at(port, back)
   local d = DIRS[port.direction] or DIRS[0]
   local rail = port.connected_rail
@@ -47,7 +47,7 @@ end
 
 local function power(at, d)
   local pole = surface.create_entity({ name = "medium-electric-pole", position = add(at, d.r, 1), force = force })
-  -- 2×2 groß: Mitte auf ganzen Feldern (die Kiste steht auf einer Feldmitte)
+  -- 2×2 in size: centre on whole tiles (the chest is on a tile centre)
   local eei = surface.create_entity({ name = "electric-energy-interface", position = add(at, d.r, 3.5), force = force })
   if eei then
     eei.power_production = 200000
@@ -56,12 +56,12 @@ local function power(at, d)
   return pole
 end
 
---- Greifarm + Kiste am Ufer, `back` Felder hinter dem Hafen. `item` = Ware einer Unendlich-Kiste
---- (Anbieter, Kohle), sonst eine Kiste, die alles vernichtet (Abnehmer, Cleanup).
+--- Inserter + chest on the shore, `back` tiles behind the port. `item` = item of an infinity chest
+--- (provider, coal), otherwise a chest that destroys everything (requester, cleanup).
 local function dock(port, back, item, count)
   local at, d = line_at(port, back)
   local ins_pos, chest_pos = add(at, d.r, 1.5), add(at, d.r, 2.5)
-  -- laden: Greifarm greift aus der Kiste (rechts) und legt ins Schiff; entladen umgekehrt
+  -- loading: the inserter takes from the chest (right) and puts into the ship; unloading the other way round
   local grab = item and d.r or { -d.r[1], -d.r[2] }
   surface.create_entity({ name = "bulk-inserter", position = ins_pos, direction = direction_of(grab), force = force })
   local chest = surface.create_entity({ name = "infinity-chest", position = chest_pos, force = force })
@@ -75,7 +75,7 @@ local function dock(port, back, item, count)
   return chest, power(chest_pos, d)
 end
 
---- Kisten verketten (grün) und an den Hafen hängen – so sieht UTL das Angebot.
+--- Chain the chests (green) and connect them to the port – that is how UTL sees the offer.
 local function wire(port, chests)
   local previous = port
   for _, chest in ipairs(chests) do
@@ -86,7 +86,7 @@ local function wire(port, chests)
   end
 end
 
---- Rollen setzen und ausrüsten. Liefert die Depot-Häfen (für die Schiffe).
+--- Set roles and equip. Returns the depot ports (for the ships).
 function Harbor.setup(ports, s, f)
   surface, force = s, f
   local depots = {}
@@ -99,7 +99,7 @@ function Harbor.setup(ports, s, f)
         remote.call("utl", "configure_station", unit, { mode = "depot" })
         depots[#depots + 1] = port
       elseif role.kind == "fuel" then
-        dock(port, 17.5, "coal", 200) -- am Motor; Schiffe verbrauchen viel
+        dock(port, 17.5, "coal", 200) -- at the engine; ships use a lot
         remote.call("utl", "configure_station", unit, { mode = "fuel" })
       elseif role.kind == "cleanup" then
         dock(port, 3.5, nil)
@@ -116,7 +116,7 @@ function Harbor.setup(ports, s, f)
         dock(port, 9.5, nil)
         remote.call("utl", "configure_station", unit,
           { mode = "station", provide = false, request = true, request_threshold = 100 })
-        -- Die Kisten vernichten alles: Der Bedarf bleibt, die Schiffe fahren ohne Pause
+        -- the chests destroy everything: the demand stays, the ships run without a break
         for slot, item in ipairs(role.items) do
           remote.call("utl", "set_request", unit, slot, { type = "item", name = item }, 400)
         end
@@ -126,15 +126,15 @@ function Harbor.setup(ports, s, f)
   return depots
 end
 
---- Frachtschiff hinter einem Depot-Hafen: Rumpf und Motor setzt das Szenario selbst, OHNE
---- Bau-Ereignis (raise_built). Mods, die gebaute Zugteile entfernen (z. B. Train Construction Site,
---- solange manuelles Platzieren aus ist), ließen sonst nur den unsichtbaren Motor übrig.
---- Der Motor steht 9,9 Felder hinter der Rumpfmitte (gemessen, Cargo Ships 2.1.8) und koppelt
---- von selbst an.
+--- Cargo ship behind a depot port: the scenario places hull and engine itself, WITHOUT
+--- a build event (raise_built). Mods that remove built train parts (e.g. Train Construction Site,
+--- as long as manual placing is off) would otherwise only leave the invisible engine.
+--- The engine is 9.9 tiles behind the centre of the hull (measured, Cargo Ships 2.1.8) and couples
+--- by itself.
 local ENGINE_BACK = 9.9
 function Harbor.ship(port)
-  -- etwas hinter dem Haltepunkt: das Schiff fährt ein paar Felder ins Depot (steht es schon
-  -- darüber hinaus, müsste es erst eine ganze Runde drehen – Schiffe fahren nur etwa 5 Felder/s)
+  -- a little behind the stopping point: the ship drives a few tiles into the depot (if it were already
+  -- past it, it would first have to do a whole lap – ships only do about 5 tiles/s)
   local at, d = line_at(port, 11)
   local body = surface.create_entity({ name = "cargo_ship", position = at, direction = port.direction, force = force })
   if not body then return nil end
@@ -148,12 +148,12 @@ function Harbor.ship(port)
   return body
 end
 
---- Im nächsten Takt (Motor ist dann angekoppelt): Kohle rein, Fahrplan nur das Depot.
+--- In the next tick (the engine is coupled by then): put coal in, schedule only the depot.
 function Harbor.start(body)
   local train = body and body.valid and body.train
   if not train then return false end
   for _, list in pairs({ train.locomotives.front_movers, train.locomotives.back_movers }) do
-    for _, loco in pairs(list) do loco.insert({ name = "coal", count = 250 }) end -- 5 Plätze voll
+    for _, loco in pairs(list) do loco.insert({ name = "coal", count = 250 }) end -- 5 slots full
   end
   local schedule = train.get_schedule()
   schedule.add_record({ station = "Hafen-Depot", wait_conditions = { { type = "inactivity", ticks = 300 } } })

@@ -1,15 +1,15 @@
---- Szenario „UTL-Netzverbund“: 2 × 2 City Blocks mit vier Netzen – zum Anschauen, wie verbundene
---- Netze sich helfen. Gleise, Nebengleise und Bahnhöfe baut der Baukasten des Lasttests.
+--- Scenario "UTL-Netzverbund": 2 × 2 city blocks with four networks – to see how linked
+--- networks help each other. Rails, sidings and stations are built by the builder of the load test.
 ---
----   * Stern „Eisen“: Zentrum mit Depot (4 Züge), Tankstelle und Cleanup.
----     Partner „Kupfer“ hat kein eigenes Depot – seine Aufträge fahren die Eisen-Züge.
----     Partner „Kohle“ hat ein eigenes Depot (2 Züge); die helfen Eisen, aber nie Kupfer,
----     denn Partner helfen sich nicht untereinander.
----   * „Stein“ ist mit niemandem verbunden: eigenes Depot (2 Züge), eigene Tankstelle.
---- Je Abnehmer höchstens ein Zug gleichzeitig und mehr Züge als Abnehmer – sonst meldet UTL bei
---- dem Dauerbedarf der Unendlich-Kisten bald „kein freier Zug“.
+---   * Star "Eisen" (iron): centre with a depot (4 trains), fuel station and cleanup.
+---     Partner "Kupfer" (copper) has no depot of its own – the iron trains do its jobs.
+---     Partner "Kohle" (coal) has a depot of its own (2 trains); they help iron but never copper,
+---     because partners do not help each other.
+---   * "Stein" (stone) is not linked with anyone: own depot (2 trains), own fuel station.
+--- At most one train at a time per requester and more trains than requesters – otherwise, with the
+--- constant demand of the infinity chests, UTL would soon report "no free train".
 ---
---- Jedes Netz liegt in seinem Teil der Karte (Eisen in der Mitte), damit man die Wege sieht.
+--- Every network is in its own part of the map (iron in the middle) so that the ways can be seen.
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
@@ -17,7 +17,7 @@ local Verbund = {}
 
 Verbund.SURFACE = "utl-netzverbund"
 
--- Stationen je Netz; `anchor` = Kartenpunkt, um den die Bahnhöfe des Netzes liegen (Karte 448 × 448).
+-- Stations per network; `anchor` = map point around which the stations of the network are (map 448 × 448).
 local NETS = {
   { name = "Eisen", item = "iron-plate", anchor = { 224, 224 }, depots = 4, providers = 1, requesters = 2,
     fuel = 1, cleanup = 1 },
@@ -27,7 +27,7 @@ local NETS = {
 }
 Verbund.LINKS = { { "Eisen", "Kupfer" }, { "Eisen", "Kohle" } }
 
---- Liste der Stationen, jede mit Netz und Wunschort.
+--- List of the stations, each with network and wanted place.
 local function wanted()
   local list = {}
   for _, net in ipairs(NETS) do
@@ -48,7 +48,7 @@ local function wanted()
   return list
 end
 
---- Plätze belegen: jede Station auf den freien Platz, der ihrem Netz am nächsten liegt.
+--- Assign places: every station to the free place closest to its network.
 local function assign(places)
   local specs = {}
   for _, spec in ipairs(wanted()) do
@@ -86,13 +86,13 @@ local function configure(spec)
   remote.call("utl", "configure_station", unit, net)
 end
 
--- Erklärtexte (utl-sign.verbund-…): je Netz eins, Depots einen eigenen.
--- Rechtsvektor je Fahrtrichtung der Haltestelle (Anzeigefeld zwischen Nebengleis und Hauptgleis)
+-- Explanations (utl-sign.verbund-…): one per network, depots have their own.
+-- vector to the right per direction of travel of the train stop (display panel between siding and main track)
 local RIGHT = { [0] = { 1, 0 }, [4] = { 0, 1 }, [8] = { -1, 0 }, [12] = { 0, -1 } }
 
 local function sign(spec, placed)
   local group = spec.network .. (spec.kind == "depot" and ":depot" or "")
-  if placed[group] then return end -- je Netz ein Schild, dazu eins am Depot
+  if placed[group] then return end -- one sign per network, plus one at the depot
   placed[group] = true
   local stop = spec.stop
   local r = RIGHT[stop.direction] or RIGHT[0]
@@ -101,8 +101,8 @@ local function sign(spec, placed)
     { type = "virtual", name = "utl-network" })
 end
 
---- Netz bauen, Stationen einstellen, Sterne verbinden. Liefert das Bau-Ergebnis.
---- `surface_name` (optional): auf einer anderen Oberfläche bauen (Szenario UTL-Planeten-Test).
+--- Build the network, configure the stations, link the stars. Returns the build result.
+--- `surface_name` (optional): build on another surface (scenario UTL-Planeten-Test).
 function Verbund.setup(surface_name)
   CFG.surface = surface_name or Verbund.SURFACE
   local built = Builder.build(CFG)
@@ -112,8 +112,8 @@ function Verbund.setup(surface_name)
     configure(spec)
     sign(spec, placed)
   end
-  -- Verbinden ohne Forschungsgrenze: das Szenario erforscht ohnehin alles, aber die Force kann
-  -- beim ersten Tick noch ohne Forschung sein → Grenze über eine erforschte Stufe III
+  -- Link without the research limit: the scenario researches everything anyway, but in the first tick
+  -- the force may still be without research → limit via a researched level III
   local force = game.forces["player"]
   force.technologies["utl-networks-3"].researched = true
   for _, link in ipairs(Verbund.LINKS) do
@@ -124,7 +124,7 @@ function Verbund.setup(surface_name)
     :format(#built.stations, #built.trains, built.stats.rails, built.stats.failed, built.stats.signals,
       built.stats.signals_failed, built.stats.wires_failed))
   log(("[VERBUND] %d Anzeigefelder"):format(built.surface.count_entities_filtered({ name = "display-panel" })))
-  -- Start beim Eisen-Depot
+  -- start at the iron depot
   for _, spec in ipairs(built.stations) do
     if spec.network == "Eisen" and spec.kind == "depot" then
       built.start = { x = spec.stop.position.x, y = spec.stop.position.y - 6 }

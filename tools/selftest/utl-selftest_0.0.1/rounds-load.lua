@@ -1,11 +1,11 @@
--- Selbsttest R49 und R50 (12.12.2026), eigene Oberfläche, ein Zug mit zwei Wagen. Läuft erst, wenn alle anderen Runden
--- fertig sind (schaltet Kartenwerte um).
---   R49 (GitHub #19): Nachladen, während schon Ware im Wagen liegt. Die zweite Ware ist größer als die erste (Reihenfolge
---       der Filter dreht sich um); trotzdem muss die ganze Bestellung in die Wagen passen. Danach bis zum Rand nachladen.
---   R50 (GitHub #20): Beim Einfahren ist weniger da als bestellt → Ladeliste sinkt; unter der Bedarfs-Schwelle nicht.
---   R54 (GitHub #25): dieselbe Kiste an Rot UND Grün zählt doppelt (Factorio zählt beide Kabel zusammen). „Bestellung bei
---       Ankunft senken“ hilft dagegen nicht, denn es liest denselben doppelten Bestand; das Zug-Log zeigt beide Kabel.
---   R51 (13.12.2026): Zug-Log (/utl-log) ohne Auftrag, beim Laden und mit fehlender Ware beim Anbieter.
+-- Self-test R49 and R50, own surface, one train with two wagons. Only runs when all other rounds
+-- are finished (it switches map settings).
+--   R49 (GitHub #19): topping up while there are already items in the wagon. The second item is bigger than the first (the
+--       order of the filters turns around); still the whole order has to fit into the wagons. Then top up to the brim.
+--   R50 (GitHub #20): less is there on arrival than was ordered → the manifest goes down; not below the request threshold.
+--   R54 (GitHub #25): the same chest on red AND green counts twice (Factorio adds both wires together). "Lower the order on
+--       arrival" does not help against that because it reads the same doubled stock; the train log shows both wires.
+--   R51: train log (/utl-log) without a job, while loading and with items missing at the provider.
 local Load = {}
 
 local W = defines.wire_connector_id
@@ -80,7 +80,7 @@ local function finish(r)
   return true
 end
 
---- So viel von `name` in die Wagen legen, wie die Filter zulassen (höchstens `count`).
+--- Put as much of `name` into the wagons as the filters allow (at most `count`).
 local function fill(r, name, count)
   local left = count
   for _, wagon in ipairs(r.train.wagons) do
@@ -99,7 +99,7 @@ local function has(text, part) return text ~= nil and text:find(part, 1, true) ~
 
 local function go(r, phase) r.phase, r.since = phase, game.tick end
 
---- Liefert true, wenn beide Runden fertig sind. `ready` = alle anderen Runden sind fertig.
+--- Returns true when both rounds are finished. `ready` = all other rounds are finished.
 function Load.watch(r, check, ready)
   if not r or r.done then return true end
   if not ready then return false end
@@ -113,7 +113,7 @@ function Load.watch(r, check, ready)
   if r.phase == "start" then
     local log = remote.call("utl", "get_train_log", "player") or ""
     check("R51 zug-log ohne auftrag", log:find("### Deliveries: ", 1, true) ~= nil and log:find("R49-Anbieter", 1, true) == nil, log)
-    map("utl-load-timeout", 0) -- der Zug soll auf die ganze Bestellung warten
+    map("utl-load-timeout", 0) -- the train should wait for the whole order
     map("utl-top-up", true)
     supply(r, 20000, 20000)
     request(r, 500, 0)
@@ -128,7 +128,7 @@ function Load.watch(r, check, ready)
     go(r, "topped")
   elseif r.phase == "topped" and d and d.manifest[COPPER] then
     check("R49 nachladen: zweite ware ganz auf der ladeliste", d.manifest[COPPER] == 3000 and d.manifest[IRON] == 500, serpent.line(d.manifest))
-    -- Ohne Filter und vor der Sperre darf kein leerer Slot liegen (dort nähme jeder Greifarm alles)
+    -- there must be no empty slot without a filter in front of the lock (every inserter would take anything there)
     local open = 0
     for _, wagon in ipairs(r.train.wagons) do
       local inventory = wagon.get_inventory(CARGO)
@@ -143,7 +143,7 @@ function Load.watch(r, check, ready)
     request(r, 500, 20000)
     go(r, "full")
   elseif r.phase == "full" and d and waited > 300 then
-    -- 80 Slots, 4 gesperrt (2 Wagen × 2 Waren), Eisen braucht 6 (aufgerundet je Wagen 3) → 70 Slots Kupfer
+    -- 80 slots, 4 locked (2 wagons × 2 items), iron needs 6 (rounded up to 3 per wagon) → 70 slots of copper
     check("R49 nachladen bis zum rand: höchstens was passt", d.manifest[COPPER] == 7000, d.manifest[COPPER])
     request(r, 0, 0)
     local copper, iron = fill(r, "copper-plate", d.manifest[COPPER]), fill(r, "iron-plate", 100)
@@ -161,7 +161,7 @@ function Load.watch(r, check, ready)
     go(r, "way")
   elseif r.phase == "way" and d and d.state == "to_provider" then
     check("R50 auftrag vor der ankunft", d.manifest[IRON] == 2000 and d.manifest[COPPER] == 500, serpent.line(d.manifest))
-    supply(r, 2000, 100) -- ein Zug davor hat mehr mitgenommen
+    supply(r, 2000, 100) -- a train before it took more along
     go(r, "arrive")
   elseif r.phase == "arrive" and d and d.state == "loading" then
     check("R50 ladeliste auf den bestand gesenkt", d.manifest[IRON] == 2000 and d.manifest[COPPER] == 100, serpent.line(d.manifest))
@@ -195,7 +195,7 @@ function Load.watch(r, check, ready)
     request(r, 2000, 0)
     go(r, "way2")
   elseif r.phase == "way2" and d and d.state == "to_provider" then
-    supply(r, 200, 0) -- weniger als die Bedarfs-Schwelle (300)
+    supply(r, 200, 0) -- less than the request threshold (300)
     go(r, "arrive2")
   elseif r.phase == "arrive2" and d and d.state == "loading" then
     check("R50 unter der bedarfs-schwelle wird nicht gesenkt", d.manifest[IRON] == 2000, serpent.line(d.manifest))

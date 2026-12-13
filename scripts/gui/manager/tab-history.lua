@@ -1,12 +1,12 @@
---- Reiter „Verlauf“: Depot | Strecke | Laufzeit | Beendet | Ladung.
---- Abgebrochene Lieferungen stehen rot mit Grund darin.
+--- "History" tab: depot | route | duration | finished | cargo.
+--- Aborted deliveries are shown in red with the reason.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Filter = require("scripts.gui.manager.surface-filter")
 
 local Tab = {}
 
---- Summe der Mengen einer Warenliste (zum Sortieren).
+--- Sum of the amounts of a list of items (for sorting).
 local function total(...)
   local sum = 0
   for i = 1, select("#", ...) do
@@ -40,7 +40,7 @@ function Tab.build(parent)
   return { count = count, rows = List.build(parent, COLUMNS) }
 end
 
--- Manager des laufenden Auffrischens (fill bekommt nur Zeile und Eintrag)
+-- manager of the current refresh (fill only gets row and entry)
 local current = nil
 
 local function fill(row, entry)
@@ -57,7 +57,7 @@ local function fill(row, entry)
   List.cell(row, COLUMNS[3].width, { type = "label", caption = Widgets.duration(entry.finished - entry.started) })
   List.cell(row, COLUMNS[4].width, { type = "label", caption = Widgets.duration(entry.finished) })
   local grid = Widgets.slot_grid(row, 4)
-  -- ältere Einträge (vor den Ladelisten) haben key/amount
+  -- older entries (from before the manifests) have key/amount
   local manifest = entry.manifest or (entry.key and { [entry.key] = entry.amount }) or {}
   Widgets.add_slots(grid, manifest, entry.canceled and "request" or "cargo", nil, true)
 end
@@ -66,7 +66,7 @@ function Tab.refresh(refs, manager)
   local search = manager.search
   local items = {}
   for _, entry in ipairs(storage.history) do
-    -- ältere Einträge ohne Oberfläche erscheinen nur unter „Alle“
+    -- older entries without a surface only appear under "All"
     if Filter.match(manager, entry.surface, entry.force) and (search == ""
       or string.find(string.lower(entry.from or ""), search, 1, true)
       or string.find(string.lower(entry.to or ""), search, 1, true)
@@ -78,7 +78,7 @@ function Tab.refresh(refs, manager)
   refs.count.caption = { "utl-manager.history-count", #items }
   current = manager
   List.sync(refs.rows, items, fill, COLUMNS, function(entry)
-    -- Verlaufseinträge ändern sich nicht mehr
+    -- history entries do not change any more
     return (entry.started or 0) .. ":" .. (entry.finished or 0) .. ":" .. (entry.train_id or 0)
   end)
   current = nil

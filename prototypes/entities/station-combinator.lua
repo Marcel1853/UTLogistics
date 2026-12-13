@@ -1,6 +1,6 @@
--- UTL-Stations-Combinator: Kopie des Rechen-Kombinators, blau eingefärbt.
--- Der Eingang liest den Lagerbestand bzw. Bedarf der Station. Die Rechenfunktion
--- bleibt leer, das Fenster ersetzt UTL durch ein eigenes.
+-- UTL station combinator: copy of the arithmetic combinator, tinted blue.
+-- The input reads the stock or the demand of the station. The arithmetic function
+-- stays empty, UTL replaces the window with its own.
 local C = require("prototypes.constants")
 
 local function tint_layers(sprite_def)
@@ -23,10 +23,10 @@ entity.icons = { { icon = "__base__/graphics/icons/arithmetic-combinator.png", t
 entity.minable = { mining_time = 0.1, result = C.station_combinator }
 entity.fast_replaceable_group = nil
 entity.next_upgrade = nil
--- Reines Logik-Bauteil: braucht keinen Strom (kein „Kein Strom“-Symbol, keine Leitung nötig).
+-- Pure logic entity: needs no power (no "no power" icon, no power line needed).
 entity.energy_source = { type = "void" }
 
--- Nur Grafik-Felder einfärben (Schlüssel enden auf „sprites“), keine Sounds.
+-- Only tint graphics fields (keys end with "sprites"), no sounds.
 for key, value in pairs(entity) do
   if type(key) == "string" and key:sub(-7) == "sprites" then
     tint_layers(value)

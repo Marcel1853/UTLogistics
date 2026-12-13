@@ -1,4 +1,4 @@
---- /utl-debug: Fenster „Debug-Log“ öffnen bzw. schließen. Nur Admins, weil es laufend rechnet, solange es offen ist.
+--- /utl-debug: open or close the "Debug log" window. Admins only, because it keeps calculating while it is open.
 local Debug = require("scripts.gui.debug.window")
 
 commands.add_command("utl-debug", { "utl-command.debug-help" }, function(command)

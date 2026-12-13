@@ -1,7 +1,7 @@
---- Aufträge von Add-ons (Schnittstelle send_job): Ein anderer Mod schickt einen Zug über eine Liste
---- von Halten. UTL schreibt sie als temporäre Halte in den Fahrplan, hält den Zug so lange fest
---- (kein Dispatcher, keine Dienstfahrt) und meldet das Ende mit on_job_finished. Danach fährt der
---- Zug mit seinem eigenen Fahrplan weiter (in der Regel ins Depot). Planen tut das Add-on.
+--- Jobs of add-ons (interface send_job): another mod sends a train through a list
+--- of stops. UTL writes them into the schedule as temporary stops, holds the train for that time
+--- (no dispatcher, no service trip) and reports the end with on_job_finished. Afterwards the
+--- train continues with its own schedule (usually to the depot). The planning is done by the add-on.
 local Schedule = require("scripts.trains.schedule")
 local ExtraStops = require("scripts.deliveries.extra-stops")
 local Depot = require("scripts.trains.depot")
@@ -23,27 +23,27 @@ function Jobs.get(id)
   return storage.jobs.active[id]
 end
 
---- Öffentliche Sicht auf einen Auftrag.
+--- Public view of a job.
 function Jobs.info(job)
   return { id = job.id, mod = job.mod, train_id = job.train_id, stops = job.stops, started = job.started }
 end
 
---- Platz für einen weiteren Zug an der Haltestelle (Zuglimit, „max. Züge“ der UTL-Station; Züge, die
---- UTL per Wegpunkt hinschickt, zählen mit – wie bei Lieferungen, trains/capacity.lua).
+--- Room for another train at the train stop (train limit, "max. trains" of the UTL station; trains that
+--- UTL sends via a waypoint count too – as with deliveries, trains/capacity.lua).
 local function has_room(stop, heading)
   local unit = storage.stations.by_stop[stop.unit_number]
   local station = unit and Registry.get(unit)
   return Capacity.has_room(stop, station and station.config or {}, heading)
 end
 
---- Zug `train_id` für `mod` über `stops` schicken. `stops` = Liste { station = unit | stop =
---- Haltestelle | rail + rail_direction | position, wait = Wartebedingungen, ignore_limit = true,
---- skip_path_check = true (beides optional) }. Haltestellen ohne Platz (Zuglimit, „max. Züge“) und
---- unerreichbare Ziele (getrennte Gleisnetze) lehnen den Auftrag ab. Züge eines anderen Add-ons
---- (festgehalten oder frei in dessen Depot) bleiben dessen.
---- Liefert die Auftrags-ID oder nil und einen Grund („unknown-train“, „busy“, „held-by-other“,
---- „owned-by-other“, „no-stops“, „bad-target“/„station-full“/„unreachable“ – dazu die Nummer des
---- Halts –, „no-schedule“).
+--- Send train `train_id` for `mod` through `stops`. `stops` = list { station = unit | stop =
+--- train stop | rail + rail_direction | position, wait = wait conditions, ignore_limit = true,
+--- skip_path_check = true (both optional) }. Train stops without room (train limit, "max. trains") and
+--- unreachable targets (separate rail networks) cause the job to be rejected. Trains of another add-on
+--- (held or free in its depot) stay with it.
+--- Returns the job ID or nil and a reason ("unknown-train", "busy", "held-by-other",
+--- "owned-by-other", "no-stops", "bad-target"/"station-full"/"unreachable" – plus the number of the
+--- stop –, "no-schedule").
 function Jobs.send(train_id, mod, stops)
   local train = type(train_id) == "number" and game.train_manager.get_train_by_id(train_id) or nil
   if not train then return nil, "unknown-train" end
@@ -51,7 +51,7 @@ function Jobs.send(train_id, mod, stops)
   if storage.deliveries.by_train[train_id] or storage.jobs.by_train[train_id] then return nil, "busy" end
   local owner = Held.belongs_to(train_id)
   if owner and owner ~= mod then
-    return nil, Held.owner(train_id) and "held-by-other" or "owned-by-other" -- Zug eines anderen Add-ons
+    return nil, Held.owner(train_id) and "held-by-other" or "owned-by-other" -- train of another add-on
   end
   if type(stops) ~= "table" or not stops[1] then return nil, "no-stops" end
   local targets, reserve = {}, {}
@@ -63,7 +63,7 @@ function Jobs.send(train_id, mod, stops)
       if not spec.ignore_limit and not has_room(target, heading) then return nil, "station-full", i end
       reserve[#reserve + 1] = target
     end
-    -- erreichbar? (getrennte Gleisnetze) – erster Halt vom Zug aus, weitere vom vorigen Halt
+    -- reachable? (separate rail networks) – first stop from the train, further ones from the previous stop
     if not spec.skip_path_check and not ExtraStops.reachable(train, targets[i - 1] and targets[i - 1].target, target) then
       return nil, "unreachable", i
     end
@@ -71,7 +71,7 @@ function Jobs.send(train_id, mod, stops)
   end
   local schedule = train.get_schedule()
   if not schedule then return nil, "no-schedule" end
-  -- erst die alten UTL-Halte weg (z. B. Wegpunkt ins Depot), dann die des Auftrags
+  -- first remove the old UTL stops (e.g. waypoint to the depot), then add those of the job
   Schedule.clear(train)
   local first = (schedule.current or 0) + 1
   local index = first
@@ -85,17 +85,17 @@ function Jobs.send(train_id, mod, stops)
   jobs.active[id] = { id = id, mod = mod, train_id = train_id, train = train, stops = #targets, started = game.tick }
   jobs.by_train[train_id] = id
   storage.trains.held[train_id] = mod
-  -- vormerken: per Wegpunkt zählt das Spiel den Zug an der Haltestelle nicht mit (wie bei Lieferungen)
+  -- reserve: via a waypoint the game does not count the train at the train stop (as with deliveries)
   Pending.release(train_id)
   Pending.reserve(train_id, reserve)
   Depot.remove(train_id)
   storage.trains.service[train_id] = nil
   storage.trains.cargo_waiting[train_id] = nil
-  Log.debug("Auftrag " .. id .. " von „" .. mod .. "“: Zug " .. train_id .. " über " .. #targets .. " Halte.")
+  Log.debug("Job " .. id .. ' of "' .. mod .. '": train ' .. train_id .. " via " .. #targets .. " stops.")
   return id
 end
 
---- Auftrag beenden: Zug freigeben, Ereignis on_job_finished.
+--- End a job: release the train, event on_job_finished.
 function Jobs.finish(job, canceled, reason)
   local jobs = storage.jobs
   jobs.active[job.id] = nil
@@ -103,25 +103,25 @@ function Jobs.finish(job, canceled, reason)
   if Held.owner(job.train_id) == job.mod then storage.trains.held[job.train_id] = nil end
   Pending.release(job.train_id)
   local train = job.train
-  Log.debug("Auftrag " .. job.id .. (canceled and (" abgebrochen: " .. tostring(reason)) or " fertig") .. ".")
+  Log.debug("Job " .. job.id .. (canceled and (" canceled: " .. tostring(reason)) or " finished") .. ".")
   PublicEvents.raise_data("on_job_finished", { job_id = job.id, mod = job.mod, train = train and train.valid and train or nil,
     train_id = job.train_id, canceled = canceled == true, reason = reason })
 end
 
---- Auftrag abbrechen: Halte weg, Zug fährt mit seinem eigenen Fahrplan weiter.
+--- Abort a job: remove the stops, the train continues with its own schedule.
 function Jobs.cancel(job, reason)
   if job.train and job.train.valid then Schedule.clear(job.train) end
   Jobs.finish(job, true, reason or "remote")
 end
 
---- Nach jedem Zustandswechsel eines Zugs: Ist der Auftrag abgefahren (keine temporären Halte mehr)?
+--- After every state change of a train: has the job been completed (no temporary stops left)?
 function Jobs.state_changed(train)
   local job = Jobs.of_train(train.id)
   if not job then return end
   if train.state == defines.train_state.wait_station then
     local stop = train.station
-    if stop then Pending.release(train.id, stop.unit_number) end -- angekommen: zählt jetzt das Zuglimit
-    return -- wartet noch an einem Halt
+    if stop then Pending.release(train.id, stop.unit_number) end -- arrived: now the train limit counts it
+    return -- still waiting at a stop
   end
   local schedule = train.get_schedule()
   for _, record in pairs(schedule and schedule.get_records() or {}) do
@@ -130,7 +130,7 @@ function Jobs.state_changed(train)
   Jobs.finish(job, false)
 end
 
---- Heartbeat: Aufträge, deren Zug verschwunden ist, abbrechen.
+--- Heartbeat: abort jobs whose train has disappeared.
 function Jobs.sweep()
   for _, job in pairs(storage.jobs.active) do
     if not (job.train and job.train.valid) and not (storage.trains.transfer or {})[job.train_id] then

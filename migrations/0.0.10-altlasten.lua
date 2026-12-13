@@ -1,8 +1,8 @@
--- 0.0.10: Umbauten aus sehr alten Spielständen, die bisher state.lua erledigt hat (state.lua ergänzt
--- nur noch fehlende Tabellen, Regel 4):
+-- 0.0.10: conversions from very old saves that used to be done by state.lua (state.lua now only
+-- adds missing tables):
 --   storage.trains.refueling → storage.trains.service
 --   storage.fuel_stations    → storage.service_stations.fuel
--- Läuft je Spielstand einmal, vor on_configuration_changed – Tabellen können fehlen.
+-- Runs once per save, before on_configuration_changed – tables may be missing.
 local trains = storage.trains
 if trains and trains.refueling then
   trains.service = trains.service or trains.refueling

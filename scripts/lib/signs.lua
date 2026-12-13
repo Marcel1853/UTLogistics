@@ -1,10 +1,10 @@
---- Anzeigefelder mit Erklärtext für die Szenarien (nicht für den Mod selbst). Ein Anzeigefeld
---- kennt nur festen Text, und die Sprache der Spieler steht beim Aufbau noch nicht fest – den Text
---- zeichnet deshalb rendering.draw_text aus der Sprachdatei (utl-sign.<key>) über das Feld. So
---- sieht ihn jeder Spieler in seiner Sprache, auch im Mehrspieler.
+--- Display panels with explanations for the scenarios (not for the mod itself). A display panel
+--- only knows fixed text, and the language of the players is not known yet while building – so
+--- rendering.draw_text draws the text from the locale file (utl-sign.<key>) above the panel. That
+--- way every player sees it in their own language, also in multiplayer.
 local Signs = {}
 
--- Plätze rund um den Wunschort, nächste zuerst
+-- Spots around the wanted position, nearest first
 local OFFSETS = {}
 for r = 0, 4 do
   for dx = -r, r do
@@ -14,8 +14,8 @@ for r = 0, 4 do
   end
 end
 
---- Anzeigefeld mit Symbol `icon` (SignalID, optional) und Text utl-sign.<key> setzen.
---- Liefert das Anzeigefeld oder nil (kein Platz).
+--- Place a display panel with the icon `icon` (SignalID, optional) and the text utl-sign.<key>.
+--- Returns the display panel or nil (no room).
 function Signs.place(surface, position, key, icon)
   local x, y = position.x or position[1], position.y or position[2]
   for _, o in ipairs(OFFSETS) do

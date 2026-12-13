@@ -1,6 +1,6 @@
---- Admin-Fenster „UTL-Admin: Teams“ (Befehl /utl-admin, nur Admins): ein Team wählen, Leiter
---- bestimmen oder entfernen und die Team-Werte ändern – z. B. wenn ein Team hängt, weil kein
---- Leiter mehr erreichbar ist.
+--- Admin window "UTL admin: teams" (command /utl-admin, admins only): choose a team, appoint or remove
+--- leaders and change the team values – e.g. if a team is stuck because no
+--- leader can be reached any more.
 local TeamPanel = require("scripts.gui.common.team-panel")
 local Teams = require("scripts.core.teams")
 
@@ -38,7 +38,7 @@ end
 function Admin.refresh(player_index)
   local w = Admin.get(player_index)
   if not w then return end
-  -- ohne Teams gelten nur die Kartenwerte – dann nichts zum Einstellen anbieten
+  -- without teams only the map values apply – then offer nothing to set
   local list = Teams.active() and Teams.list() or {}
   local items, forces, selected = {}, {}, 0
   for i, team in ipairs(list) do
@@ -47,7 +47,7 @@ function Admin.refresh(player_index)
   end
   if selected == 0 then w.force_index = list[1] and list[1].index or nil end
   if selected == 0 and w.force_index then selected = 1 end
-  -- erst die Einträge, dann die Auswahl (eine Auswahl in einer leeren Liste ist ein Fehler)
+  -- first the entries, then the selection (a selection in an empty list is an error)
   w.pick.items = items
   if selected > 0 then w.pick.selected_index = selected end
   w.pick.enabled = #items > 0
@@ -87,7 +87,7 @@ function Admin.open(player)
   Admin.refresh(player.index)
 end
 
---- Aktion aus dem Fenster ausführen (nur Admins). Liefert true, wenn neu gefüllt werden muss.
+--- Run an action from the window (admins only). Returns true if it has to be refilled.
 function Admin.handle(player, action, tags, element)
   local w = Admin.get(player.index)
   if not (w and player.admin) then return false end

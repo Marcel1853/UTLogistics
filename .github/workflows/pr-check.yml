@@ -1,9 +1,9 @@
-# Prüft jeden Pull-Request und jeden Push auf feature/**. Das Ergebnis steht im Pull-Request unter „Checks“.
-# Geprüft wird: Lua-Syntax, JSON, Übersetzungen, Changelog, README-Länge, Version (tools/pr-check.py) und ob
-# sich der Mod packen lässt und unter der Grenze des Mod-Portals bleibt (tools/package.sh).
+# Checks every pull request and every push to feature/**. The result is in the pull request under "Checks".
+# Checked are: Lua syntax, JSON, translations, changelog, README length, version (tools/pr-check.py) and whether
+# the mod can be packed and stays below the limit of the mod portal (tools/package.sh).
 #
-# Sicherheit: Hier läuft Code von Fremden. Deshalb „pull_request“ (nie „pull_request_target“), nur
-# Leserechte und keine Secrets – der Schlüssel fürs Mod-Portal ist von hier aus nicht erreichbar.
+# Security: code from strangers runs here. Hence "pull_request" (never "pull_request_target"), only
+# read permissions and no secrets – the key for the mod portal cannot be reached from here.
 name: Prüfung
 
 on:
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 
-concurrency: # neuer Stand im selben Pull-Request: alten Lauf abbrechen
+concurrency: # new state in the same pull request: cancel the old run
   group: pruefung-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 

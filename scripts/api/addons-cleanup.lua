@@ -1,6 +1,6 @@
---- Ein Add-on wurde entfernt: Seine Anmeldungen fallen weg, Stationen mit seiner Rolle werden zu
---- Stationen ohne Aufgabe (ihre Daten in cfg.ext bleiben, falls das Add-on zurückkommt), seine
---- Aufträge enden, seine festgehaltenen Züge werden frei.
+--- An add-on was removed: its registrations are dropped, stations with its role become
+--- stations without a task (their data in cfg.ext stays in case the add-on comes back), its
+--- jobs end, the trains it was holding are released.
 local Events = require("scripts.core.events")
 local Registry = require("scripts.stations.registry")
 local Roles = require("scripts.stations.roles")
@@ -16,7 +16,7 @@ Events.on_configuration_changed(function()
   for _, station in pairs(storage.stations.by_unit) do
     local cfg = station.config
     if cfg.addon_role and not roles[cfg.addon_role] then
-      Log.info("Station " .. station.unit .. ": Rolle „" .. cfg.addon_role .. "“ gibt es nicht mehr (Add-on entfernt).")
+      Log.info("Station " .. station.unit .. ': role "' .. cfg.addon_role .. '" no longer exists (add-on removed).')
       Roles.apply_addon(cfg, nil)
       Registry.config_changed(station)
     end

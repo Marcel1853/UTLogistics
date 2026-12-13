@@ -1,7 +1,7 @@
---- 0.0.4: Ladesteuerung und Zusatznetze brauchen jetzt Forschung. Wer UTL schon erforscht hat,
---- soll beim Update nichts verlieren: Für jede Force mit „Unified Train Logistics“ werden die
---- neuen Forschungen gleich mit freigeschaltet. Neue Spielstände erforschen sie ganz normal.
---- Läuft einmal je Spielstand (vor on_configuration_changed).
+--- 0.0.4: loading control and extra networks now need research. Players who already researched UTL
+--- should not lose anything with the update: for every force with "Unified Train Logistics" the
+--- new technologies are unlocked as well. New saves research them normally.
+--- Runs once per save (before on_configuration_changed).
 local NEW = { "utl-loading-control", "utl-networks-1", "utl-networks-2", "utl-networks-3" }
 
 for _, force in pairs(game.forces) do

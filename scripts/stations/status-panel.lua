@@ -1,23 +1,23 @@
---- Anzeigefeld an der Station (Wunsch Marcel, 0.0.19): Ein Vanilla-Anzeigefeld, das per Kabel (rot oder
---- grün) direkt an der UTL-Station hängt – Haltestelle oder Stations-Kombinator –, übernimmt UTL und
---- zeigt dort den Zustand: Symbol als farbiges Signal (blau = Zug kommt, grün = Zug steht da, türkis =
---- Zug wartet im Depot, gelb = nichts los, rot = ausgeschaltet; einstellbar), Text ohne Wörter: Zug, Nummer und Ware als Rich-Text, z. B.
---- „[train=134] #134 [item=iron-ore]16k“. Wörter gehen nicht: der Text ist ein einfacher String für alle
---- Spieler (keine Übersetzung).
+--- Display panel at the station: a vanilla display panel that is connected by wire (red or
+--- green) directly to the UTL station – train stop or station combinator – is taken over by UTL and
+--- shows the state there: icon as a coloured signal (blue = train is coming, green = train is there,
+--- turquoise = train is waiting in the depot, yellow = idle, red = switched off; can be changed), text
+--- without words: train, number and item as rich text, e.g. "[train=134] #134 [item=iron-ore]16k".
+--- Words are not possible: the text is a plain string for all players (no translation).
 ---
---- Am Kabel lassen sich Text und Symbol laut API nicht direkt setzen; UTL schreibt deshalb die eine
---- Nachricht des Feldes, mit einer Bedingung, die immer stimmt („✓ = 0“, das Signal kommt an der
---- Station nicht vor). Übernommen wird nur ein Feld ohne eigene Nachrichten (ein neues Feld hat eine leere) – selbst eingerichtete
---- Felder bleiben unberührt. Kabel ab → UTL leert seine Nachricht wieder.
+--- According to the API, text and icon cannot be set directly while a wire is connected; so UTL writes the
+--- one message of the panel, with a condition that is always true ("✓ = 0", the signal does not occur at
+--- the station). Only a panel without messages of its own is taken over (a new panel has an empty one) – panels
+--- set up by the player are not touched. Wire removed → UTL clears its message again.
 local Util = require("scripts.lib.util")
 local flib_format = require("__flib__.format")
 
 local Panel = {}
 
--- Bedingung, die immer stimmt: Signal ✓ gleich 0
+-- condition that is always true: signal ✓ equals 0
 local ALWAYS = { first_signal = { type = "virtual", name = "signal-check" }, comparator = "=", constant = 0 }
 
--- Symbol = Farbsignal des Spiels, Farbe je Zustand aus den Karten-Einstellungen
+-- icon = colour signal of the game, colour per state from the map settings
 local function icon(state)
   return { type = "virtual", name = "signal-" .. (storage.cfg["status_color_" .. state] or "yellow") }
 end
@@ -44,7 +44,7 @@ local function delivery_text(delivery, train_id)
   return text
 end
 
---- Text zum Zustand: welcher Zug kommt bzw. steht da, mit welcher Ware.
+--- Text for the state: which train is coming or standing there, with which item.
 local function text_of(station, stop, state)
   local deliveries = storage.deliveries
   if state == "stopped" or state == "depot" then
@@ -70,7 +70,7 @@ local function text_of(station, stop, state)
       end
     end
     if not first then
-      -- kein UTL-Lieferzug: Zug, der die Haltestelle als Ziel hat (eigener Fahrplan)
+      -- not a UTL delivery train: train that has the train stop as its destination (own schedule)
       for _, train in pairs(stop.get_train_stop_trains()) do
         if train.path_end_stop == stop then return train_text(train.id) end
       end
@@ -83,7 +83,7 @@ local function text_of(station, stop, state)
   return ""
 end
 
---- Anzeigefelder, die per Kabel direkt an `entity` hängen.
+--- Display panels connected directly to `entity` by wire.
 local function wired_panels(entity, into)
   if not (entity and entity.valid) then return end
   for _, connector in pairs(entity.get_wire_connectors(false)) do
@@ -94,7 +94,7 @@ local function wired_panels(entity, into)
   end
 end
 
---- Hat das Feld eigene Nachrichten? Ein neues Feld hat schon eine leere Nachricht ({}) – die zählt nicht.
+--- Does the panel have messages of its own? A new panel already has an empty message ({}) – that does not count.
 local function has_own_messages(behavior)
   for _, record in pairs(behavior.records) do
     if (record.text and record.text ~= "") or record.icon or record.condition then return true end
@@ -108,8 +108,8 @@ local function release(panel)
   if behavior then behavior.records = {} end
 end
 
---- Anzeigefelder am Kabel der Station suchen (Lampen-Runde). Neu übernommene Felder zeigen ihren Text
---- dauerhaft über dem Feld.
+--- Look for display panels on the wire of the station (lamp round). Newly taken over panels always show their
+--- text above the panel.
 function Panel.scan(station)
   local all = storage.lamps.panels
   local adopted = storage.lamps.adopted
@@ -117,7 +117,7 @@ function Panel.scan(station)
   wired_panels(station.entity, found)
   if station.stop ~= station.entity then wired_panels(station.stop, found) end
   local known = all[station.unit]
-  -- Kabel ab: Nachricht wieder leeren
+  -- wire removed: clear the message again
   for _, old in ipairs(known and known.list or {}) do
     if old.valid and not found[old.unit_number] and adopted[old.unit_number] then release(old) end
   end
@@ -136,11 +136,11 @@ function Panel.scan(station)
     all[station.unit] = nil
     return
   end
-  -- neue Liste: beim nächsten Auffrischen alle Felder neu beschreiben
+  -- new list: write all panels again on the next refresh
   all[station.unit] = { list = list }
 end
 
---- Felder einer Station auf den Zustand setzen (nur wenn sich Text oder Zustand geändert hat).
+--- Set the panels of a station to the state (only if text or state has changed).
 function Panel.refresh(station, stop, state)
   local entry = storage.lamps.panels[station.unit]
   if not entry then return end
@@ -156,7 +156,7 @@ function Panel.refresh(station, stop, state)
   end
 end
 
---- Station weg: übernommene Felder leeren.
+--- Station gone: clear the panels that were taken over.
 function Panel.forget(station)
   local entry = storage.lamps.panels[station.unit]
   if not entry then return end

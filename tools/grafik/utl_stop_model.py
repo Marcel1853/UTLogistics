@@ -1,6 +1,6 @@
-# Modell der UTL-Haltestelle (Blender 5.x). Maße in Factorio-Feldern, an der Vanilla-Haltestelle
-# gemessen: Höhe ≈ 4 Felder, Mast ≈ 0,6 Felder breit, Ausleger ≈ 2 Felder übers Gleis (Westen).
-# Benutzt von render_stop.py (headless rendern) und live_stop.py (im offenen Blender ansehen).
+# Model of the UTL train stop (Blender 5.x). Dimensions in Factorio tiles, measured on the vanilla
+# train stop: height ≈ 4 tiles, mast ≈ 0.6 tiles wide, arm ≈ 2 tiles over the rail (west).
+# Used by render_stop.py (render headless) and live_stop.py (look at it in an open Blender).
 import bpy
 import math
 import random
@@ -14,12 +14,12 @@ COLLECTION = "UTL-Haltestelle"
 
 
 def build(seed=0, name=COLLECTION, arm_yaw=0.0):
-    """Baut das Modell in die Sammlung `name`. seed: Zufallswert für die Kabelführung – je Richtung ein
-    anderer, damit die Kabel nicht überall gleich liegen.
-    arm_yaw: Ausleger um so viele Grad um den Mast drehen (gegen den Uhrzeigersinn) – wie Vanilla in Ost/West, damit
-    man den Ausleger nicht nur von vorn sieht."""
+    """Builds the model into the collection `name`. seed: random value for the cable routing – a different one
+    per direction so that the cables are not the same everywhere.
+    arm_yaw: turn the arm by that many degrees around the mast (counterclockwise) – like vanilla in east/west so that
+    the arm is not only seen from the front."""
     rng = random.Random(seed)
-    # alte Fassung entfernen
+    # remove the old version
     old = bpy.data.collections.get(name)
     if old:
         for o in list(old.objects):
@@ -27,21 +27,21 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
     else:
         old = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(old)
-    for o in list(bpy.data.objects):  # Reste der ersten Fassung (ohne Sammlung)
+    for o in list(bpy.data.objects):  # remains of the first version (without a collection)
         if o.type == "MESH" and o.users_collection and o.users_collection[0] == bpy.context.scene.collection \
                 and not o.name.startswith(("Boden", "Vanilla", "Schattenfänger")):
             bpy.data.objects.remove(o, do_unlink=True)
     col = old
 
-    STEEL = _mat("Stahl lackiert", (0.1441, 0.1221, 0.1119), 0.55, 0.6, rust=0.15)  # Vanilla #595351…#989493
-    DARK = _mat("Stahl dunkel", (0.0452, 0.0369, 0.0356), 0.55, 0.65, rust=0.1)  # Vanilla #3c3635/#302725
-    CONCRETE = _mat("Beton", (0.2159, 0.1981, 0.1912), 0.0, 0.92, rust=0.3)  # Vanilla-Boden #807b79
-    # neutral grau (keine Eigenfarbe), damit die Stationsfarbe im Spiel sauber tönt – Regel aus Friday Facts #218
+    STEEL = _mat("Stahl lackiert", (0.1441, 0.1221, 0.1119), 0.55, 0.6, rust=0.15)  # vanilla #595351…#989493
+    DARK = _mat("Stahl dunkel", (0.0452, 0.0369, 0.0356), 0.55, 0.65, rust=0.1)  # vanilla #3c3635/#302725
+    CONCRETE = _mat("Beton", (0.2159, 0.1981, 0.1912), 0.0, 0.92, rust=0.3)  # vanilla ground #807b79
+    # neutral grey (no colour of its own) so that the station colour tints cleanly in the game – rule from Friday Facts #218
     TINT = _mat("Stationsfarbe (Maske)", (0.44, 0.44, 0.44), 0.3, 0.5, rust=0.2)
-    ORANGE = _mat("Ocker", (0.2542, 0.1441, 0.0423), 0.2, 0.6, rust=0.35)  # gedeckt statt Signalorange
-    LAMP = _mat("Lampe", (0.9, 0.6, 0.1), 0.0, 0.2, emission=(1.0, 0.65, 0.15))  # gelb wie Vanilla
-    # Elektrik: farbige Kabelmäntel (rot/grün wie Factorios Signalkabel, gelb für Strom), Meldeleuchten
-    # gedeckt statt grell (Marcel): wenig Sättigung, dunkel und matt wie verschmutzte Kabelmäntel
+    ORANGE = _mat("Ocker", (0.2542, 0.1441, 0.0423), 0.2, 0.6, rust=0.35)  # muted instead of signal orange
+    LAMP = _mat("Lampe", (0.9, 0.6, 0.1), 0.0, 0.2, emission=(1.0, 0.65, 0.15))  # yellow like vanilla
+    # electrics: coloured cable sheaths (red/green like Factorio's signal wires, yellow for power), indicator lights
+    # muted instead of garish: little saturation, dark and matt like dirty cable sheaths
     WIRE = [_mat("Kabel rot", (0.15, 0.045, 0.035), 0.05, 0.7), _mat("Kabel grün", (0.05, 0.1, 0.05), 0.05, 0.7),
             _mat("Kabel gelb", (0.2, 0.15, 0.05), 0.05, 0.7)]
     LED_G = _mat("Meldeleuchte grün", (0.1, 0.8, 0.15), 0.0, 0.3, emission=(0.2, 1.0, 0.25))
@@ -68,7 +68,7 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         return link(o, material)
 
     def angle_iron(name, a, b, leg, material, twist=0.0):
-        """L-Profil (Winkelstahl) von a nach b, Schenkellänge `leg`."""
+        """L profile (angle steel) from a to b, leg length `leg`."""
         a, b = Vector(a), Vector(b)
         d = b - a
         t = leg * 0.22
@@ -110,7 +110,7 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         return link(o, material)
 
     def cable(name, points, r, material):
-        """Geschwungenes Kabel: glatte Kurve durch die Punkte (Bezier mit automatischen Griffen), als Mesh."""
+        """Curved cable: smooth curve through the points (Bezier with automatic handles), as a mesh."""
         cu = bpy.data.curves.new(name, "CURVE")
         cu.dimensions = "3D"
         cu.resolution_u = 10
@@ -135,8 +135,8 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         return link(o, material)
 
     def braid(name, path, r, materials, spread=0.032, turns=2.2):
-        """Mehrere Adern umeinander gewunden (geflochten) entlang einer geschwungenen Bahn; turns: Windungen je
-        Feld. Die Adern bleiben über dem Boden."""
+        """Several strands wound around each other (braided) along a curved path; turns: windings per
+        tile. The strands stay above the ground."""
         pts = rig.smooth(path, 10)
         dist = [0.0]
         for a, b in zip(pts, pts[1:]):
@@ -161,26 +161,26 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         bpy.ops.object.shade_smooth()
         return link(o, material)
 
-    # ---- Maße (gemessen an Vanilla, Felder) ----
-    MX, MY = 0.55, 0.5         # Mastmitte (rechts im 2×2-Feld, Gleis links/Westen); render_stop.py schiebt das Modell
-                               # um OFFSET zurück, damit der Mast mittig im Auswahlrahmen steht
-    W = 0.2                    # halbe Mastbreite (schmaler Gitterturm wie Vanilla)
-    H = 3.5                    # Masthöhe bis zum Ausleger
-    ARM = 2.5                  # Ausleger nach Westen
-    RISE = 0.0                 # Ausleger waagerecht (Marcel: ansteigend sah aus, als knicke er nach oben ab)
+    # ---- Dimensions (measured on vanilla, tiles) ----
+    MX, MY = 0.55, 0.5         # centre of the mast (right in the 2×2 tile area, rail on the left/west); render_stop.py moves the model
+                               # back by OFFSET so that the mast is in the middle of the selection box
+    W = 0.2                    # half the mast width (narrow lattice tower like vanilla)
+    H = 3.5                    # mast height up to the arm
+    ARM = 2.5                  # arm to the west
+    RISE = 0.0                 # arm horizontal (rising looked as if it was bent upwards)
 
-    # ---- Fuß: Betonsockel, Konsole und schräge Stützen ----
+    # ---- Foot: concrete base, bracket and slanted supports ----
     box("Sockel", (1.3, 1.3, 0.18), (MX, MY, 0.09), CONCRETE, bevel=0.035)
     box("Fußkonsole", (0.62, 0.62, 0.12), (MX, MY, 0.22), DARK, bevel=0.02)
     for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        # Stütze vom Mast (in 1,1 Höhe) schräg nach außen auf den Sockel
+        # support from the mast (at height 1.1) slanted outwards onto the base
         angle_iron(f"Stütze{i}", (MX + sx * 0.5, MY + sy * 0.5, 0.2), (MX + sx * W, MY + sy * W, 1.15), 0.06, STEEL)
         box(f"Stützenfuß{i}", (0.18, 0.18, 0.05), (MX + sx * 0.5, MY + sy * 0.5, 0.205), DARK, bevel=0.01)
         for bx, by in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             cyl(f"Anker{i}_{bx}{by}", 0.018, 0.05, (MX + sx * 0.5 + bx * 0.055, MY + sy * 0.5 + by * 0.055, 0.24),
                 DARK, verts=6)
 
-    # ---- Gittermast ----
+    # ---- Lattice mast ----
     corners = [(MX - W, MY - W), (MX + W, MY - W), (MX + W, MY + W), (MX - W, MY + W)]
     twists = [0, math.pi / 2, math.pi, -math.pi / 2]
     for i, (x, y) in enumerate(corners):
@@ -194,11 +194,11 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
             a, b = ((x0, y0, zs[k]), (x1, y1, zs[k + 1])) if k % 2 == 0 else ((x1, y1, zs[k]), (x0, y0, zs[k + 1]))
             bar(f"Diagonale{k}_{i}", a, b, 0.012, DARK)
 
-    # ---- Mastkopf ----
+    # ---- Mast head ----
     box("Kopfplatte", (0.56, 0.56, 0.08), (MX, MY, H + 0.14), DARK)
     box("Kopf", (0.48, 0.5, 0.36), (MX + 0.02, MY, H + 0.36), TINT, bevel=0.03)
 
-    # ---- Ausleger: Kastenträger in Stationsfarbe, leicht ansteigend ----
+    # ---- Arm: box girder in the station colour, slightly rising ----
     import mathutils
     xs, xe = MX - W, MX - W - ARM
     z0 = H + 0.3
@@ -206,16 +206,16 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
     length = math.hypot(ARM, RISE)
     tilt = math.atan2(RISE, ARM)
     def arm_part(name, size, offset, material, bevel=0.015):
-        # offset entlang des Auslegers (x nach Westen positiv), seitlich (y), Höhe (z)
+        # offset along the arm (x positive to the west), sideways (y), height (z)
         o = box(name, size, (0, 0, 0), material, bevel=bevel)
         local = Vector((-offset[0], offset[1], offset[2]))
-        rot = Matrix.Rotation(tilt, 4, "Y")  # positiv: Spitze (Westen) liegt höher
+        rot = Matrix.Rotation(tilt, 4, "Y")  # positive: the tip (west) is higher
         o.matrix_world = Matrix.Translation(mid + rot @ local) @ rot
         return o
     arm_part("Ausleger-Unterplatte", (length, 0.3, 0.05), (0, 0, -0.14), TINT)
     arm_part("Ausleger-Oberplatte", (length * 0.92, 0.3, 0.05), (-length * 0.04, 0, 0.14), TINT)
     for side in (-1, 1):
-        # Seitenwand mit Aussparungen (mehrere Felder statt einer durchgehenden Platte)
+        # side wall with cut-outs (several panels instead of one continuous plate)
         seg = 6
         for k in range(seg):
             off = -length / 2 + (k + 0.5) * length / seg
@@ -223,7 +223,7 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         arm_part(f"Randleiste{side}", (length, 0.035, 0.04), (0, side * 0.16, -0.12), DARK)
     arm_part("Spitzenkasten", (0.34, 0.4, 0.38), (length / 2 + 0.05, 0, 0.0), TINT, bevel=0.03)
 
-    # Gebogene Strebe vom Mast zur Unterseite des Auslegers (wie Vanilla)
+    # curved strut from the mast to the underside of the arm (like vanilla)
     p0 = Vector((MX - W, MY, H - 0.9))
     p1 = Vector((MX - W - 0.25, MY, H - 0.45))
     p2 = Vector((MX - W - 0.75, MY, z0 - 0.15 + RISE * 0.75 / ARM))
@@ -231,15 +231,15 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         t0, t1 = k / 6, (k + 1) / 6
         q = lambda t: (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2
         bar(f"Strebe{k}", q(t0), q(t1), 0.05, STEEL)
-    # Zugstangen vom Querhaupt auf der Mastspitze zu Laschen auf der Auslegeroberseite – beide Enden
-    # sitzen sichtbar fest (vorher hingen sie in der Luft)
+    # tie rods from the crosshead on the mast tip to lugs on the top of the arm – both ends
+    # are visibly attached (they used to hang in the air)
     def on_arm(offset, side, up):
-        """Weltpunkt auf dem Ausleger: offset entlang (Westen positiv), seitlich, Höhe über der Mittellinie."""
+        """World point on the arm: offset along it (west positive), sideways, height above the centre line."""
         return mid + Matrix.Rotation(tilt, 4, "Y") @ Vector((-offset, side, up))
     bar("Mastspitze", (MX, MY, H + 0.5), (MX, MY, H + 1.0), 0.035, STEEL)
     box("Querhaupt", (0.14, 0.34, 0.09), (MX, MY, H + 0.97), DARK, bevel=0.015)
-    oa = length / 2 - 0.45  # Anschlagpunkt der Zugstangen, 0,45 Felder vor der Spitze
-    # Ankerplatte quer über die ganze Oberplatte, darauf die Laschen – alles in Auslegerneigung
+    oa = length / 2 - 0.45  # attachment point of the tie rods, 0.45 tiles before the tip
+    # anchor plate across the whole top plate with the lugs on it – all at the slope of the arm
     arm_part("Ankerplatte", (0.22, 0.3, 0.025), (oa, 0, 0.177), DARK, bevel=0.006)
     for k, side in enumerate((-0.12, 0.12)):
         box(f"Lasche oben{k}", (0.08, 0.035, 0.12), (MX - 0.04, MY + side, H + 0.95), DARK, bevel=0.008)
@@ -249,63 +249,63 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
         bar(f"Zugstange{k}", a, b, 0.016, DARK)
         d = b - a
         cyl(f"Spannschloss{k}", 0.026, 0.16, (a + b) / 2, STEEL, rot=(0, math.atan2(d.x, d.z), 0), verts=8)
-    # Nietreihen an beiden Seitenwänden
+    # rows of rivets on both side walls
     for side in (-1, 1):
         for k in range(14):
             off = -length / 2 + 0.1 + k * (length - 0.2) / 13
             for z in (0.09, -0.09):
                 arm_part(f"Niete{side}_{k}_{z}", (0.03, 0.02, 0.03), (off, side * 0.168, z), DARK, bevel=0.006)
 
-    # ---- Signallampen unter der Auslegerspitze (zwei, wie Vanilla) ----
+    # ---- Signal lamps below the tip of the arm (two, like vanilla) ----
     lx = xe + 0.05
-    lz = on_arm(length / 2 + 0.05, 0, -0.19).z - 0.15  # Träger hängt direkt unter dem Spitzenkasten
+    lz = on_arm(length / 2 + 0.05, 0, -0.19).z - 0.15  # the bracket hangs directly below the box at the tip
     box("Lampenträger", (0.3, 0.14, 0.34), (lx, MY - 0.02, lz), DARK, bevel=0.02)
     for k, dz in enumerate((0.08, -0.08)):
         cyl(f"Lampenschirm{k}", 0.065, 0.06, (lx, MY - 0.11, lz + dz + 0.01), DARK, rot=(math.pi / 2, 0, 0))
         cyl(f"Lampe{k}", 0.05, 0.02, (lx, MY - 0.14, lz + dz), LAMP, rot=(math.pi / 2, 0, 0))
 
-    # ---- Schaltkasten am Mastfuß (steht ganz auf dem Sockel) ----
+    # ---- Control box at the foot of the mast (completely on the base) ----
     box("Schaltkasten", (0.4, 0.3, 0.55), (MX - 0.05, MY - 0.45, 0.455), STEEL, bevel=0.03)
     box("Kastendach", (0.46, 0.36, 0.04), (MX - 0.05, MY - 0.45, 0.75), DARK)
     box("Kastentür", (0.32, 0.02, 0.44), (MX - 0.05, MY - 0.61, 0.455), DARK, bevel=0.008)
 
-    # ---- Kabelbündel vom Schaltkasten in den Kabelkanal (unter einem Deckel weiter, zu den Vanilla-Teilen am Gleis) ----
-    # verlegt wie echt: aus dem Kasten im Bogen nach unten, geflochten; der Schwung kommt aus seed, je Richtung anders
+    # ---- Cable bundle from the control box into the cable duct (continues under a cover, to the vanilla parts at the rail) ----
+    # laid like a real one: out of the box in an arc downwards, braided; the curve comes from seed, different per direction
     swing = rng.uniform(-0.22, 0.22)
     braid("Kabel", [(MX - 0.25, MY - 0.45, 0.3), (MX - 0.38, MY - 0.58, 0.12), (MX - 0.55, MY - 0.74, 0.055),
                     (MX - 0.78 + swing * 0.3, MY - 0.66, 0.05), (MX - 0.85, MY - 0.48, 0.035),
                     (MX - 0.85, MY - 0.3, 0.0)], 0.02, WIRE)
-    # Kabelkanal entlang des Gleises: durchgehende Betonrinne, eingelassen, mit Deckeln obendrauf
+    # cable duct along the rail: continuous concrete channel, sunk in, with covers on top
     box("Kabelrinne", (0.22, 1.7, 0.05), (MX - 0.85, MY, 0.015), CONCRETE, bevel=0.01)
     for k in range(5):
         box(f"Kanaldeckel{k}", (0.18, 0.31, 0.02), (MX - 0.85, MY + 0.7 - k * 0.35, 0.045), CONCRETE, bevel=0.008)
 
-    # ---- Steuerschrank an der Ostseite des Sockels: steuert Halt und Signal, darum mit Meldeleuchten ----
+    # ---- Control cabinet on the east side of the base: controls stop and signal, hence with indicator lights ----
     sx, sy = MX + 0.47, MY + 0.02
     box("Steuerschrank", (0.2, 0.42, 0.62), (sx, sy, 0.49), STEEL, bevel=0.02)
     box("Steuerschrankdach", (0.24, 0.46, 0.03), (sx, sy, 0.815), DARK, bevel=0.006)
-    # Anschlussklemmen für die Signalkabel im Spiel (Spitzen = Anschlusspunkte, render_stop.py)
+    # terminals for the signal wires in the game (tips = connection points, render_stop.py)
     CERAMIC = _mat("Isolator", (0.55, 0.55, 0.52), 0.0, 0.3)
     for label, dy, material in (("Anschluss rot", -0.11, WIRE[0]), ("Anschluss grün", 0.11, WIRE[1])):
         for k in range(3):
             cyl(f"{label} Isolator{k}", 0.03 - k * 0.004, 0.032, (sx, sy + dy, 0.845 + k * 0.04), CERAMIC, verts=12)
         cyl(label, 0.027, 0.035, (sx, sy + dy, 0.98), material, verts=12)
     box("Steuerschranktür", (0.015, 0.36, 0.52), (sx + 0.105, sy, 0.48), DARK, bevel=0.004)
-    for k in range(4):  # Lüftungsschlitze vorn
+    for k in range(4):  # ventilation slots at the front
         box(f"Lüftung{k}", (0.14, 0.012, 0.018), (sx, sy - 0.215, 0.62 + k * 0.04), DARK, bevel=0.002)
     for k, led in enumerate((LED_G, LED_G, LED_R)):
         cyl(f"Meldeleuchte{k}", 0.02, 0.012, (sx - 0.05 + k * 0.05, sy - 0.216, 0.4), led, rot=(math.pi / 2, 0, 0),
             verts=10)
-    for k in range(3):  # Kabelbündel Steuerschrank → Schaltkasten, flach über den Sockel
+    for k in range(3):  # cable bundle control cabinet → control box, flat across the base
         dz = 0.2 + k * 0.025
         cable(f"Steuerkabel{k}", [(sx - 0.09, sy - 0.12, dz + 0.05), (sx - 0.12, sy - 0.2, 0.2),
                                   (MX + 0.28, MY - 0.33 + k * 0.03, 0.195), (MX + 0.16, MY - 0.4 + k * 0.03, dz)],
               0.012, WIRE[k])
 
-    # ---- Kabel am Mast hoch und unter dem Ausleger zu den Lampen, mit Schellen ----
+    # ---- Cables up the mast and below the arm to the lamps, with clamps ----
     cx, cy = MX - W - 0.05, MY - W - 0.05
-    # Am Mast straff an den Schellen, unter dem Ausleger zwischen den Haltern durchhängend, am Ende im Bogen
-    # in den Lampenträger
+    # tight at the clamps on the mast, sagging between the holders below the arm, at the end in an arc
+    # into the lamp bracket
     def sag(a, b, depth):
         return (a + b) / 2 - Vector((0, 0, depth))
     a0, a1 = on_arm(-length / 2 + 0.1, -0.1, -0.2), on_arm(0, -0.1, -0.2)
@@ -316,16 +316,16 @@ def build(seed=0, name=COLLECTION, arm_yaw=0.0):
              Vector((lx + 0.1, MY - 0.06, lz + 0.17))]
     for k, (dx, w) in enumerate(((-0.02, WIRE[0]), (0.02, WIRE[2]))):
         cable(f"Lampenkabel{k}", [p + Vector((dx, 0, 0)) for p in route], 0.012, w)
-    for k, p in enumerate((a0, a1, a2)):  # Kabelhalter unter dem Ausleger
+    for k, p in enumerate((a0, a1, a2)):  # cable holders below the arm
         box(f"Kabelhalter{k}", (0.05, 0.05, 0.06), p + Vector((0, 0, 0.03)), DARK, bevel=0.005)
     for k in range(6):
         box(f"Schelle{k}", (0.09, 0.05, 0.03), (cx, cy, 1.2 + k * 0.45), DARK, bevel=0.005)
-    # Abzweigkasten auf halber Masthöhe, das Lampenkabel läuft hindurch
+    # junction box at half the mast height, the lamp cable runs through it
     box("Abzweigkasten", (0.16, 0.08, 0.2), (cx, cy - 0.03, 1.9), STEEL, bevel=0.012)
     cyl("Abzweigleuchte", 0.016, 0.01, (cx, cy - 0.075, 1.96), LED_G, rot=(math.pi / 2, 0, 0), verts=10)
 
     if arm_yaw:
-        # Ausleger samt Strebe, Zugstangen, Lampen und Lampenkabel um die Mastachse drehen; der Mast selbst bleibt
+        # turn the arm including strut, tie rods, lamps and lamp cable around the mast axis; the mast itself stays
         mast = ("Eckstiel", "Riegel", "Diagonale", "Stütze", "Schelle", "Abzweig")
         turn = Matrix.Translation((MX, MY, 0)) @ Matrix.Rotation(math.radians(arm_yaw), 4, "Z") \
             @ Matrix.Translation((-MX, -MY, 0))

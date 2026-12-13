@@ -1,5 +1,5 @@
--- Selbsttest R56 (13.12.2026, GitHub #21): Warnung „Ungleich beladen“. Eigene Oberfläche, ein Zug mit zwei Wagen; der Test
--- belädt die Wagen von Hand. Jede Fahrt: 2000 Eisen (20 Slots), danach zählen, wie oft die Station gewarnt hat.
+-- Self-test R56 (GitHub #21): alert "Unevenly loaded". Own surface, one train with two wagons; the test
+-- loads the wagons by hand. Every trip: 2000 iron (20 slots), then count how often the station has warned.
 local BalanceRound = {}
 
 local W = defines.wire_connector_id
@@ -7,7 +7,7 @@ local CARGO = defines.inventory.cargo_wagon
 local LINE = 1
 local IRON = "iron-plate"
 
--- Fahrten: Mengen je Wagen, erwartete Warnungen bis dahin
+-- trips: amounts per wagon, alerts expected until then
 local TRIPS = {
   { "aus: keine warnung", { 1800, 200 }, 0, off = true },
   { "gleichmäßig", { 1000, 1000 }, 0 },
@@ -16,17 +16,17 @@ local TRIPS = {
   { "ungleich", { 1800, 200 }, 1 },
   { "wieder ungleich: keine zweite warnung", { 300, 1700 }, 1 },
   { "gleichmäßig setzt zurück", { 1000, 1000 }, 1 },
-  -- Restladung (`pre` liegt schon bei der Ankunft im Wagen): es zählt nur, was hier dazukam
+  -- leftover cargo (`pre` is already in the wagon on arrival): only what was added here counts
   { "restladung ungleich, hier gleichmäßig geladen: keine warnung", { 750, 750 }, 1, pre = { 500, 0 } },
   { "restladung gleicht aus, hier ungleich geladen", { 0, 1000 }, 2, pre = { 1000, 0 } },
   { "wieder gleichmäßig", { 1000, 1000 }, 2 },
-  -- Gesperrte Slots (Rückmeldung in #21): Sie sind für die Ware offen und zählen als freier Platz. Voller Zug: je Wagen
-  -- 38 Slots bestellt, 2 gesperrt.
+  -- Locked slots (feedback in #21): they are open for the item and count as free room. Full train: 38 slots
+  -- ordered per wagon, 2 locked.
   { "gesperrte slots: nur ein wagen im überlauf", { 4000, 3600 }, 3, locked = 2, order = 7600 },
   { "gesperrte slots: alle wagen im überlauf", { 4000, 4000 }, 3, locked = 2, order = 7600 },
   { "gesperrte slots, halb voller zug: ungleich", { 1200, 800 }, 4, locked = 2 },
   { "gesperrte slots, halb voller zug: gleichmäßig", { 1000, 1000 }, 4, locked = 2 },
-  -- zwei Anbieter mit je 1000: jeder wird für sich beurteilt ({ Mengen }, erwartet hier, erwartet beim zweiten)
+  -- two providers with 1000 each: every one is judged on its own ({ amounts }, expected here, expected at the second)
   { "zwei anbieter: nur der zweite lädt ungleich", { 500, 500 }, 4, two = { 800, 200 }, other = 1 },
   { "zwei anbieter: nur der erste lädt ungleich", { 800, 200 }, 5, two = { 500, 500 }, other = 1 },
 }
@@ -110,7 +110,7 @@ end
 
 local function go(r, phase) r.phase, r.since = phase, game.tick end
 
---- Liefert true, wenn alle Fahrten durch sind.
+--- Returns true when all trips are done.
 function BalanceRound.watch(r, check)
   if r.done then return true end
   local trip, d = TRIPS[r.trip], delivery_of(r)
@@ -136,7 +136,7 @@ function BalanceRound.watch(r, check)
     r.loaded.pre = true
     put(r, trip.pre)
   elseif r.phase == "load" and d and d.state == "loading" and r.train.station then
-    request(r, nil) -- nur diese eine Fahrt
+    request(r, nil) -- only this one trip
     local second = r.train.station == r.prov2
     if trip.limit then
       local inventory = r.wagons[2].get_inventory(CARGO)
@@ -144,7 +144,7 @@ function BalanceRound.watch(r, check)
     end
     if not r.loaded[second] then
       r.loaded[second] = true
-      -- Gegenprobe: UTL hat die Wagen wirklich gefiltert, beim vollen Zug bis zum letzten Slot
+      -- counter-check: UTL really filtered the wagons, with the full train up to the last slot
       local inventory = r.wagons[2].get_inventory(CARGO)
       r.room = inventory.is_filtered() and inventory.get_insertable_count(IRON) or 0
       put(r, second and trip.two or trip[2])

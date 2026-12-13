@@ -1,10 +1,10 @@
---- Ladeliste beim Einfahren senken (Kartenwert „utl-trim-load“, Standard aus; GitHub #20): Hat der Anbieter weniger, als
---- bestellt ist (z. B. weil der Zug davor durch volle Greifarme mehr mitnahm), wartet der Zug sonst lange auf den Rest.
---- Einmal je Ankunft wird jede Ware auf „im Zug + am Anbieter vorhanden“ gesenkt; den Rest bestellt der Abnehmer neu.
+--- Lower the manifest on arrival (map value "utl-trim-load", off by default; GitHub #20): if the provider has less than
+--- was ordered (e.g. because the previous train took more due to full inserter hands), the train would wait a long time
+--- for the rest. Once per arrival every item is lowered to "in the train + in stock at the provider"; the requester orders the rest again.
 ---
---- Grenzen: Wenigstens eine Ware muss die Bedarfs-Schwelle des Abnehmers noch erreichen, und die Mindestladung muss
---- stimmen – sonst bleibt alles, wie es ist, und der Zug wartet wie ohne diese Einstellung. Nicht bei zwei Anbietern
---- (die Anteile je Halt stehen fest).
+--- Limits: at least one item must still reach the request threshold of the requester, and the minimum load must be
+--- met – otherwise everything stays as it is and the train waits as without this setting. Not with two providers
+--- (the shares per stop are fixed).
 local Deliveries = require("scripts.deliveries.deliveries")
 local Reservations = require("scripts.deliveries.reservations")
 local Manifest = require("scripts.dispatcher.manifest")
@@ -18,7 +18,7 @@ local Log = require("scripts.lib.log")
 
 local Trim = {}
 
---- Neue Ladeliste oder nil, wenn nichts zu senken ist bzw. die Fahrt sich dann nicht mehr lohnte.
+--- New manifest or nil if there is nothing to lower or the trip would no longer be worthwhile.
 local function trimmed(delivery, provider, requester)
   local stock = Reader.stock(provider)
   local manifest, changed, worth = {}, false, false
@@ -36,7 +36,7 @@ local function trimmed(delivery, provider, requester)
   return manifest
 end
 
---- Zug steht am Anbieter und beginnt zu laden.
+--- Train is at the provider and starts loading.
 function Trim.on_arrival(delivery)
   if not storage.cfg.trim_load or delivery.second or delivery.provider_released then return end
   local provider, requester = Registry.get(delivery.provider), Registry.get(delivery.requester)
@@ -49,7 +49,7 @@ function Trim.on_arrival(delivery)
   if not Schedule.update_loading(delivery.train, provider.stop, manifest, timeouts) then return end
   Reservations.lower(delivery, manifest)
   Replan.apply(delivery, provider.config.locked_slots)
-  if Log.on() then Log.debug("Lieferung " .. delivery.id .. ": Ladeliste an den Bestand angepasst: " .. serpent.line(manifest)) end
+  if Log.on() then Log.debug("Delivery " .. delivery.id .. ": manifest lowered to the stock: " .. serpent.line(manifest)) end
 end
 
 return Trim

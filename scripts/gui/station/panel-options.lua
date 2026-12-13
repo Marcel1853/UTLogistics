@@ -1,14 +1,14 @@
---- Reiter „Optionen“: Schalter, die keine Zahlen sind – Auftrags-/Depot-Ausgabe mit ihrem Platz, Station pausiert.
+--- "Options" tab: switches that are not numbers – job/depot output with its position, station paused.
 local Fields = require("scripts.stations.fields")
 local Unlocks = require("scripts.core.unlocks")
 local Values = require("scripts.gui.station.panel-values")
 
 local Options = {}
 
--- Einrückung der Auswahlpunkte: unter der Beschriftung des Schalters
+-- indentation of the radio buttons: below the label of the switch
 local INDENT = 50
 
---- Auswahlpunkte eines Feldes, das zu einem Schalter gehört (Platz der Ausgabe).
+--- Radio buttons of a field that belongs to a switch (position of the output).
 local function add_choices(parent, station, field)
   local flow = parent.add({ type = "flow", direction = "vertical" })
   flow.style.left_padding = INDENT
@@ -47,7 +47,7 @@ function Options.build(parent, station)
   end
 end
 
---- Auswahlpunkt übernehmen. Liefert true bei Änderung.
+--- Take over a radio button. Returns true on a change.
 function Options.pick(cfg, key, value)
   local field = Fields.by_key[key]
   if not field or cfg[key] == value then return false end

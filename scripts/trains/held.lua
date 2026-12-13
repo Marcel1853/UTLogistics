@@ -1,9 +1,9 @@
---- Züge, die ein anderer Mod festhält (Schnittstelle `hold_train`): UTL schickt sie nirgendwohin,
---- nimmt sie nicht in den Depot-Pool, bricht nichts ab und meldet sie nicht als festgefahren.
---- storage.trains.held[train_id] = Name des Mods.
+--- Trains held by another mod (interface `hold_train`): UTL does not send them anywhere,
+--- does not put them into the depot pool, aborts nothing and does not report them as stuck.
+--- storage.trains.held[train_id] = name of the mod.
 local Held = {}
 
---- Name des Mods, der den Zug festhält, sonst nil.
+--- Name of the mod that holds the train, otherwise nil.
 function Held.owner(train_id)
   local held = storage.trains.held
   return held and held[train_id]
@@ -13,8 +13,8 @@ function Held.is(train_id)
   return Held.owner(train_id) ~= nil
 end
 
---- Welchem Mod gehört der Zug gerade? Festgehalten (hold_train, Auftrag) oder frei im Depot eines
---- Add-ons mit eigenen Zügen (Rolle "mod/name"). nil = niemandem (UTL-Zug).
+--- Which mod does the train belong to right now? Held (hold_train, job) or free in the depot of an
+--- add-on with its own trains (role "mod/name"). nil = nobody (UTL train).
 function Held.belongs_to(train_id)
   local owner = Held.owner(train_id)
   if owner then return owner end

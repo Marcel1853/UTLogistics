@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prüft die Tipps-&-Tricks-Szenen headless: je Szene eine Welt, Szenen-Code ausführen, 3 Minuten laufen.
+# Checks the Tips & tricks scenes headless: one world per scene, run the scene code, let it run for 3 minutes.
 set -euo pipefail
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FACTORIO="${FACTORIO:-/mnt/6459bc3a-dd91-42e5-8723-71427d99d0ba/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio}"

@@ -1,10 +1,10 @@
---- Rangier-Bahnhof aus Marcels Blaupause (Szenario „rangieren“): Abstellgleise links (Wagen stehen am
---- Westende), Ladebuchten rechts (Wagen sollen am Ostende stehen), Rangierdepot oben, Wendestummel unten.
---- Die Rangierlok holt alle Wagen eines Gleises, wendet im Stummel (dann sind die Wagen vorn) und schiebt
---- sie auf ein freies Gleis der anderen Seite bis ans Ende. Erst alle nach rechts, dann wieder zurück.
+--- Shunting yard from the blueprint (scenario "rangieren"): sidings on the left (wagons stand at the
+--- west end), loading bays on the right (wagons should stand at the east end), shunting depot at the top, stub at
+--- the bottom. The shunter fetches all wagons of a track, turns around in the stub (then the wagons are in front) and
+--- pushes them onto a free track of the other side up to its end. First all to the right, then back again.
 ---
---- Genutzte UTL-Schnittstelle: send_job, cancel_job, hold_train, release_train, begin/end_train_change,
---- forget_train, get_station, Ereignisse on_train_idle/on_train_arrived. UTL kuppelt nie selbst.
+--- UTL interface used: send_job, cancel_job, hold_train, release_train, begin/end_train_change,
+--- forget_train, get_station, events on_train_idle/on_train_arrived. UTL never couples by itself.
 local Yard = {}
 
 local MOD = "utl-addontest"
@@ -18,7 +18,7 @@ local function role_of(stop)
   return info and info.config.addon_role or (info and info.config.mode)
 end
 
---- Bahnhof erkennen: Haltestellen nach Name/Rolle und Gleis (y) ordnen.
+--- Recognise the yard: sort train stops by name/role and track (y).
 function Yard.setup(surface_index)
   local s = game.surfaces[surface_index]
   local yard = { surface = surface_index, west = {}, east = {}, phase = "idle" }
@@ -32,7 +32,7 @@ function Yard.setup(surface_index)
     if stop.connected_rail then
       local role, y = role_of(stop), y_of(stop)
       if stop.position.x < cx - 20 then
-        -- Abstellgleise: Zufahrt = östlichere Haltestelle, Ziel beim Abstellen ebenso
+        -- sidings: access = the train stop further east, the same as destination when parking
         local t = yard.west[y] or {}
         if not t.access or stop.position.x > t.access.position.x then t.access = stop end
         yard.west[y] = t
@@ -41,7 +41,7 @@ function Yard.setup(surface_index)
         if role == MOD .. "/bay" then t.bay = stop else t.access = stop end
         yard.east[y] = t
       elseif stop ~= yard.depot then
-        yard.turn = stop -- Wendestummel unten
+        yard.turn = stop -- stub at the bottom
       end
     end
   end
@@ -51,7 +51,7 @@ function Yard.setup(surface_index)
     .. (yard.turn and yard.turn.backer_name or "fehlt"))
 end
 
---- Wagen auf Gleis y einer Seite (west/east).
+--- Wagons on track y of one side (west/east).
 local function wagons_on(yard, side, y)
   local s = game.surfaces[yard.surface]
   local list = {}
@@ -64,13 +64,13 @@ local function wagons_on(yard, side, y)
   return list
 end
 
---- Platz an der Haltestelle (Zuglimit)? Das Add-on prüft selbst; UTL lehnt sonst mit „station-full“ ab.
+--- Room at the train stop (train limit)? The add-on checks itself; otherwise UTL refuses with "station-full".
 local function free(stop)
   local limit = stop.trains_limit
   return limit == nil or limit >= 4294967295 or stop.trains_count < limit
 end
 
---- Gleise einer Seite in fester Reihenfolge (oben → unten).
+--- Tracks of one side in a fixed order (top → bottom).
 local function sorted(t)
   local list = {}
   for y in pairs(t) do list[#list + 1] = y end
@@ -78,9 +78,9 @@ local function sorted(t)
   return list
 end
 
---- Nächste Aufgabe: Gleis mit Wagen auf der einen Seite, freies Gleis auf der anderen. Die Richtung
---- bleibt, bis dort nichts mehr geht (erst alle nach rechts, dann alle zurück) – sonst pendelten immer
---- dieselben Wagen.
+--- Next task: a track with wagons on one side, a free track on the other. The direction
+--- stays until nothing is possible there any more (first all to the right, then all back) – otherwise
+--- always the same wagons would go back and forth.
 local function pick(yard)
   yard.dir = yard.dir or "west"
   for _ = 1, 2 do
@@ -98,7 +98,7 @@ local function pick(yard)
         end
       end
     end
-    yard.dir = to_side -- in dieser Richtung nichts mehr zu tun: umdrehen
+    yard.dir = to_side -- nothing left to do in this direction: turn it around
   end
   return nil
 end
@@ -126,13 +126,13 @@ local function take_over(train)
   train.manual_mode = true
 end
 
---- Rangierlok frei im Depot.
+--- Shunter free in the depot.
 function Yard.idle(train)
   local yard = storage.yard
   if not yard or yard.phase ~= "idle" then return false end
   local task = pick(yard)
   if not task then
-    -- nichts zu tun (alles belegt oder gesperrt): in 10 s noch einmal schauen
+    -- nothing to do (everything occupied or blocked): look again in 10 s
     storage.waiting = storage.waiting or {}
     storage.waiting[train.id] = game.tick + 600
     return true
@@ -165,7 +165,7 @@ function Yard.arrived(event)
   return true
 end
 
---- Geschwindigkeit so setzen, dass der Zug Richtung x = `target_x` fährt.
+--- Set the speed so that the train drives towards x = `target_x`.
 local function crawl(train, target_x)
   local towards_front = math.abs(train.front_stock.position.x - target_x) < math.abs(train.back_stock.position.x - target_x)
   train.speed = towards_front and SPEED or -SPEED
@@ -176,7 +176,7 @@ local function couple_step(yard)
   local train = yard.loco.train
   local wagons = wagons_on(yard, yard.task.from, yard.task.from_y)
   if not wagons[1] then return end
-  -- nächster Wagen zur Lok
+  -- nearest wagon to the locomotive
   local lx = yard.loco.position.x
   table.sort(wagons, function(a, b) return math.abs(a.position.x - lx) < math.abs(b.position.x - lx) end)
   local nearest_wagon = wagons[1]
@@ -189,7 +189,7 @@ local function couple_step(yard)
   if nearest_wagon.train ~= yard.loco.train then leading.connect_rolling_stock(defines.rail_direction.back) end
   local joined = yard.loco.train
   remote.call("utl", "end_train_change", { old }, joined)
-  if nearest_wagon.train ~= joined then return end -- noch nicht angekuppelt: weiter heranschieben
+  if nearest_wagon.train ~= joined then return end -- not coupled yet: keep pushing up
   note("Rangieren: " .. #joined.cargo_wagons .. " Wagen angekuppelt, fahre in den Wendestummel")
   local dest = yard[yard.task.to][yard.task.to_y]
   yard.phase = "deliver"
@@ -203,7 +203,7 @@ local function uncouple(yard)
   local train = yard.loco.train
   local old = train.id
   remote.call("utl", "begin_train_change", { old })
-  -- Grenze Lok ↔ Wagen suchen und dort trennen
+  -- find the border locomotive ↔ wagon and separate there
   local carriages = train.carriages
   for i = 1, #carriages - 1 do
     local a, b = carriages[i], carriages[i + 1]
@@ -221,7 +221,7 @@ local function uncouple(yard)
     if w.train ~= loco_train then remote.call("utl", "forget_train", w.train.id) end
   end
   remote.call("utl", "release_train", loco_train.id)
-  loco_train.manual_mode = false -- zurück ins Rangierdepot (eigener Fahrplan)
+  loco_train.manual_mode = false -- back to the shunting depot (own schedule)
   yard.phase = "idle"
   note("Rangieren: Wagen abgestellt, Lok fährt ins Depot")
 end
@@ -246,7 +246,7 @@ local function push_step(yard)
   crawl(train, far)
 end
 
---- Alle 5 Ticks: heranschieben bzw. bis ans Gleisende schieben.
+--- Every 5 ticks: push up to the wagon or push to the end of the track.
 function Yard.tick()
   local yard = storage.yard
   if not (yard and yard.loco and yard.loco.valid) then return end

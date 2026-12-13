@@ -1,6 +1,6 @@
---- Anforderungs-Slots mit Mengen-Editor:
---- Slot anklicken → Ware wählen → Menge in Stacks oder Stück eingeben → ✓.
---- Rechtsklick auf einen Slot leert ihn.
+--- Request slots with an amount editor:
+--- click a slot → choose an item → enter the amount in stacks or pieces → ✓.
+--- A right click on a slot clears it.
 local Requests = require("scripts.stations.requests")
 local Util = require("scripts.lib.util")
 local Pipette = require("scripts.gui.common.pipette")
@@ -15,7 +15,7 @@ local function count_caption(count)
   return count and flib_format.number(count, true) or ""
 end
 
---- Slot für die Pipette (Q) markieren: nur gefüllte, die sind gesperrt und die übergeht das Spiel.
+--- Mark a slot for the pipette (Q): only filled ones, they are locked and the game skips those.
 local function mark_ware(button, request)
   local key = request and Util.signal_key(request.signal) or nil
   local tags = button.tags
@@ -29,7 +29,7 @@ function Section.build(parent, station)
   local cfg = station.config
   local refs = { slots = {} }
 
-  -- Mengen-Editor: Stacks | Stück | ✓ | ✗ (aktiv, sobald ein Slot gewählt ist)
+  -- amount editor: stacks | pieces | ✓ | ✗ (active as soon as a slot is selected)
   local editor = parent.add({ type = "flow", style = "flib_indicator_flow" })
   editor.style.top_margin = 4
   editor.visible = false
@@ -37,7 +37,7 @@ function Section.build(parent, station)
   editor.add({ type = "empty-widget", style = "flib_horizontal_pusher" })
   editor.add({ type = "label", caption = { "utl-gui.label-stacks" } })
   refs.stacks = editor.add({
-    type = "textfield", style = "utl_entry_text", -- nicht numeric: Rechnen wie „2*4“ erlaubt
+    type = "textfield", style = "utl_entry_text", -- not numeric: calculating like "2*4" is allowed
     lose_focus_on_confirm = true, clear_and_focus_on_right_click = true, tooltip = { "utl-gui.expression-tooltip" },
     tags = { utl_action = "req_stacks" },
   })
@@ -62,7 +62,7 @@ function Section.build(parent, station)
     tooltip = { "utl-gui.requests-tooltip" } })
   local frame = parent.add({ type = "frame", style = "slot_button_deep_frame", direction = "vertical" })
   local grid = frame.add({ type = "table", style = "slot_table", column_count = COLUMNS })
-  -- Tankstelle („Treibstoff anfordern“): nur Gegenstände mit Brennwert wählbar (Wunsch Marcel)
+  -- fuel station ("Request fuel"): only items with a fuel value can be chosen
   local fuel_only = cfg.mode == "fuel"
   for slot = 1, Requests.slot_count do
     local request = cfg.requests[slot]
@@ -77,7 +77,7 @@ function Section.build(parent, station)
     if fuel_only and request and request.signal and request.signal.type ~= "fluid" then
       button.elem_value = { name = request.signal.name, quality = request.signal.quality or "normal" }
     end
-    button.locked = request ~= nil -- gefüllte Slots: Klick wählt zum Bearbeiten statt Auswahlfenster
+    button.locked = request ~= nil -- filled slots: a click selects for editing instead of opening the item selection
     mark_ware(button, request)
     button.add({ type = "label", style = "utl_slot_count", ignored_by_interaction = true,
       caption = count_caption(request and request.count) })
@@ -86,7 +86,7 @@ function Section.build(parent, station)
   return refs
 end
 
---- Editor für einen Slot öffnen (oder mit nil schließen).
+--- Open the editor for a slot (or close it with nil).
 function Section.select(refs, cfg, slot)
   refs.edit_slot = slot
   local request = slot and cfg.requests[slot]
@@ -104,7 +104,7 @@ function Section.select(refs, cfg, slot)
   refs.items.select_all()
 end
 
---- Stacks ↔ Stück beim Tippen gegenseitig umrechnen (auch Rechenausdrücke).
+--- Convert stacks ↔ pieces into each other while typing (also expressions).
 function Section.sync(refs, cfg, from)
   local request = refs.edit_slot and cfg.requests[refs.edit_slot]
   local key = request and Util.signal_key(request.signal)
@@ -119,9 +119,9 @@ function Section.sync(refs, cfg, from)
   end
 end
 
---- Neue Ware in einem Slot gewählt oder geleert.
+--- New item chosen in a slot or slot cleared.
 function Section.on_elem_changed(refs, cfg, slot, signal)
-  -- Tankstelle: Auswahl „Item mit Qualität“ ({ name, quality }) → Signal
+  -- fuel station: selection "item with quality" ({ name, quality }) → signal
   if type(signal) == "table" and signal.type == nil and signal.name and prototypes.item[signal.name] then
     signal = { type = "item", name = signal.name, quality = signal.quality }
   end
@@ -138,7 +138,7 @@ function Section.on_elem_changed(refs, cfg, slot, signal)
   Section.select(refs, cfg, slot)
 end
 
---- Menge aus dem Editor übernehmen. 0 oder leer = Slot leeren.
+--- Take over the amount from the editor. 0 or empty = clear the slot.
 function Section.confirm(refs, cfg)
   local slot = refs.edit_slot
   local request = slot and cfg.requests[slot]
@@ -166,7 +166,7 @@ function Section.refresh_slot(refs, cfg, slot)
   button.locked = false
   local signal = request and request.signal
   if signal and button.elem_type == "item-with-quality" then
-    button.elem_value = { name = signal.name, quality = signal.quality or "normal" } -- Tankstelle
+    button.elem_value = { name = signal.name, quality = signal.quality or "normal" } -- fuel station
   else
     button.elem_value = signal or nil
   end

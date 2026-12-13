@@ -1,5 +1,5 @@
---- Fahrplan eines Zugs als kurze englische Zeile für /utl-log: Halte mit Wartebedingungen, „>“ = aktueller Halt,
---- „*“ = temporärer Halt (z. B. von UTL).
+--- Schedule of a train as a short English line for /utl-log: stops with wait conditions, ">" = current stop,
+--- "*" = temporary stop (e.g. from UTL).
 local ScheduleText = {}
 
 local MAX = 12

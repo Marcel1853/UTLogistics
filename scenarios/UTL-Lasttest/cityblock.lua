@@ -1,6 +1,6 @@
--- City Block 4 (ohne Brücken) aus Marcels Blaupausen-Buch „Schienensystem“ (docs/blaupause.txt).
--- Rastermaß 224; Positionen relativ zur Blockecke. Gleise, Signale, Großmasten (P) und Radare (R).
--- { Name, x, y, Richtung }
+-- City Block 4 (without bridges) from an own blueprint book.
+-- Grid size 224; positions relative to the corner of the block. Rails, signals, big poles (P) and radars (R).
+-- { name, x, y, direction }
 return {
   {"S",35,1,0}, {"S",43,1,0}, {"S",53,1,0}, {"S",61,1,0}, {"S",259,1,0}, {"S",267,1,0}, {"S",277,1,0}, {"S",285,1,0},
   {"S",35,3,0}, {"S",43,3,0}, {"S",53,3,0}, {"S",61,3,0}, {"S",259,3,0}, {"S",267,3,0}, {"S",277,3,0}, {"S",285,3,0},

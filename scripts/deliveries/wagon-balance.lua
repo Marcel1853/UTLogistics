@@ -1,13 +1,13 @@
---- Warnung „Ungleich beladen“ (Kartenwert „utl-uneven-alert“, Standard aus; GitHub #21): Fährt ein Zug beim Anbieter ab
---- und ein Wagen bekam von einer Ware mehr als einen Slot weniger als ein anderer, stimmt an der Station meist etwas
---- nicht – ungleich viele Greifarme je Wagen oder ungleich volle Kisten. Hilfe zum Prüfen der eigenen Stationen.
+--- Warning "Loaded unevenly" (map value "utl-uneven-alert", off by default; GitHub #21): if a train leaves the provider
+--- and one wagon got over one slot less of an item than another, something is usually wrong with the
+--- station – a different number of inserters per wagon or unevenly filled chests. A help for checking your own stations.
 ---
----   * Gezählt wird nur, was an diesem Halt dazukam (Restladung und der erste von zwei Anbietern zählen nicht mit).
----   * Verglichen werden nur Güterwagen desselben Typs; Flüssigkeiten nicht.
----   * Konnte ein Wagen nicht mehr nehmen, weil Filter oder Sperre (von UTL oder vom Spieler) es nicht zulassen, zählt
----     er nicht als zu leer. Das ist so gewollt und kein Fehler der Station.
----   * Eine Warnung je Station; die nächste erst, wenn dazwischen ein Zug gleichmäßig beladen abfuhr.
---- Arbeit fällt nur bei Ankunft und Abfahrt am Anbieter an, einmal je Wagen.
+---   * Only what was added at this stop counts (not leftover cargo or the first of two providers).
+---   * Only cargo wagons of the same type are compared; fluids are not.
+---   * If a wagon could not take more because filters or bar (from UTL or the player) do not allow it, it does
+---     not count as too empty. That is intended and not a fault of the station.
+---   * One warning per station; the next one only after a train has left evenly loaded in between.
+--- Work is only done on arrival at and departure from the provider, once per wagon.
 local Util = require("scripts.lib.util")
 local Config = require("scripts.core.config")
 local Registry = require("scripts.stations.registry")
@@ -19,11 +19,11 @@ local Balance = {}
 local CARGO = defines.inventory.cargo_wagon
 local SETTING = "utl-uneven-alert"
 
---- Waren der Ladeliste, die in Slots liegen: { { key, item = { name, quality }, stack } }.
+--- Items of the manifest that are stored in slots: { { key, item = { name, quality }, stack } }.
 local function goods_of(manifest)
   local list = {}
   for key in pairs(manifest) do
-    local stack = Util.stack_size(key) -- nil bei Flüssigkeiten
+    local stack = Util.stack_size(key) -- nil for fluids
     if stack then
       local _, name, quality = Util.split_key(key)
       list[#list + 1] = { key = key, item = { name = name, quality = quality }, stack = stack }
@@ -32,7 +32,7 @@ local function goods_of(manifest)
   return list
 end
 
---- Ankunft am Anbieter: merken, was schon in den Wagen liegt (meist nichts).
+--- Arrival at the provider: remember what is already in the wagons (usually nothing).
 function Balance.on_arrival(delivery)
   delivery.wagon_start = nil
   local train = delivery.train
@@ -50,15 +50,15 @@ function Balance.on_arrival(delivery)
   delivery.wagon_start = start
 end
 
---- Hätte dieser Wagen von der Ware noch etwas nehmen können? Ohne Filter und Sperre immer ja: Ist er dann mit einer
---- anderen Ware voll, ist genau das die ungleiche Beladung.
+--- Could this wagon have taken more of the item? Without filters and bar always yes: if it is full of
+--- another item then, that is exactly the uneven loading.
 local function had_room(inventory, item, preloaded)
   local limited = preloaded or inventory.is_filtered() or (inventory.supports_bar() and inventory.get_bar() <= #inventory)
   return not limited or inventory.get_insertable_count(item) > 0
 end
 
---- Eine Ware in gleichen Wagen vergleichen. Liefert { good, low, high }, wenn sie ungleich verteilt ist; zweiter Wert:
---- Menge groß genug für ein Urteil?
+--- Compare one item in identical wagons. Returns { good, low, high } if it is spread unevenly; second value:
+--- amount large enough for a verdict?
 local function compare(wagons, good, start)
   local low, high, total = nil, 0, 0
   for _, inventory in ipairs(wagons) do
@@ -73,7 +73,7 @@ local function compare(wagons, good, start)
   return uneven and { good = good, low = low, high = high } or nil, total > good.stack
 end
 
---- Schlimmste ungleiche Ware im Zug (nach Slots); zweiter Wert: ließ sich überhaupt etwas beurteilen?
+--- Worst uneven item in the train (by slots); second value: could anything be judged at all?
 local function worst(train, manifest, start)
   local groups = {}
   for _, wagon in pairs(train.cargo_wagons) do
@@ -95,11 +95,11 @@ local function worst(train, manifest, start)
   return found, judged
 end
 
---- Abfahrt vom Anbieter (vor Deliveries.on_depart: dort wechselt die Lieferung schon zum nächsten Halt).
+--- Departure from the provider (before Deliveries.on_depart: there the delivery already moves on to the next stop).
 function Balance.on_depart(delivery)
   local start, train = delivery.wagon_start, delivery.train
   delivery.wagon_start = nil
-  -- `start` fehlt, wenn die Einstellung erst während des Ladens dazukam: dann nicht urteilen
+  -- `start` is missing if the setting was switched on while loading: then no verdict
   if not (start and storage.cfg.uneven_alert and delivery.state == "loading" and train.valid) then return end
   local station = Registry.get(Reservations.pickup_unit(delivery))
   local stop = station and station.stop
@@ -116,7 +116,7 @@ function Balance.on_depart(delivery)
     "[item=" .. item.name .. ",quality=" .. item.quality .. "]", found.low, found.high }, "uneven:" .. station.unit)
 end
 
--- Ausgeschaltet: Merker löschen, nach dem nächsten Einschalten wird von vorn gemeldet.
+-- Switched off: delete the markers, after it is switched on again reporting starts over.
 Config.listen(function(name)
   if name ~= SETTING or Config.value(SETTING) then return end
   for _, station in pairs(storage.stations.by_unit) do station.uneven = nil end

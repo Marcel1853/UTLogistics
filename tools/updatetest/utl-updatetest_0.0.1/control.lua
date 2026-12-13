@@ -1,5 +1,5 @@
--- Update-Test: Spielstand einer älteren UTL-Version mit dem neuen Stand laden und prüfen, dass
--- Stationen erhalten bleiben und Lieferungen weiterlaufen. Ausgabe: „[UPD] …“-Zeilen.
+-- Update test: load a save of an older UTL version with the new state and check that
+-- stations are kept and deliveries continue. Output: lines "[UPD] …".
 local function log_line(text) log("[UPD] " .. text) end
 
 local function snapshot()

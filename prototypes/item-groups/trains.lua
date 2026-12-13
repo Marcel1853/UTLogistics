@@ -1,5 +1,5 @@
--- Eigene Registerkarte „Züge“ im Crafting-Menü, direkt nach „Logistik“.
--- Befüllt wird sie in data-final-fixes (prototypes/final-fixes/train-items.lua).
+-- Own tab "Trains" in the crafting menu, right after "Logistics".
+-- It is filled in data-final-fixes (prototypes/final-fixes/train-items.lua).
 data:extend({
   {
     type = "item-group",

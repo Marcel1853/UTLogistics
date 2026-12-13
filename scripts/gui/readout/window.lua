@@ -1,6 +1,6 @@
---- Fenster des Netz-Kombinators (ersetzt das Vanilla-Fenster des Konstant-Kombinators), im Stil
---- des Stations-Combinator-Fensters: links Status, Vorschau, Netz, Modus; rechts die Signale, die
---- er gerade ausgibt.
+--- Window of the network combinator (replaces the vanilla window of the constant combinator), in the style
+--- of the station combinator window: on the left status, preview, network, mode; on the right the signals
+--- it is outputting right now.
 local Builder = require("scripts.gui.common.builder")
 local Widgets = require("scripts.gui.common.widgets")
 local Util = require("scripts.lib.util")
@@ -11,12 +11,12 @@ local Output = require("scripts.readout.output")
 local Window = {}
 
 local NAME = "utl_readout_window"
--- Bei jedem Umbau des Fensters erhöhen (offene Fenster alter Spielstände werden dann geschlossen).
+-- Increase on every change of the window layout (open windows of old saves are then closed).
 local GUI_VERSION = 2
 local COLUMNS = 10
 local LEFT_WIDTH = 300
 
--- Farbe der Slots je Modus (wie im Stationsfenster: grün Angebot, rot Bedarf)
+-- colour of the slots per mode (as in the station window: green supply, red demand)
 local SLOT_COLOR = { stock = "provide", storage = "cargo", demand = "request", shortage = "request", trains = "cargo" }
 
 local function guis()
@@ -40,7 +40,7 @@ function Window.get(player_index)
   return nil
 end
 
---- Eintrag des Kombinators im offenen Fenster.
+--- Entry of the combinator in the open window.
 function Window.entry_of(player_index)
   local gui = Window.get(player_index)
   return gui and Readouts.get(gui.unit)
@@ -69,7 +69,7 @@ local function box(parent, width)
 end
 
 function Window.open(player, entry)
-  -- Neuaufbau desselben Kombinators (Modus gewechselt …): verschobene Position behalten
+  -- rebuild of the same combinator (mode changed …): keep the moved position
   local previous = guis()[player.index]
   local keep = previous and previous.unit == entry.unit and previous.frame and previous.frame.valid
     and previous.frame.location or nil
@@ -129,7 +129,7 @@ function Window.open(player, entry)
   Window.refresh(player.index)
 end
 
---- Slot für ein Signal (Ware oder eigenes UTL-Signal).
+--- Slot for a signal (item or own UTL signal).
 local function add_slot(grid, key, amount, color)
   local kind, name = Util.split_key(key)
   if kind == "virtual" then
@@ -142,7 +142,7 @@ local function add_slot(grid, key, amount, color)
   end
 end
 
---- Status und Signal-Vorschau auffrischen; schließt das Fenster, wenn der Kombinator weg ist.
+--- Refresh status and signal preview; closes the window if the combinator is gone.
 function Window.refresh(player_index)
   local gui = guis()[player_index]
   if not gui then return end
@@ -167,7 +167,7 @@ function Window.refresh(player_index)
   end
 end
 
---- Heartbeat-Aufgabe: nur offene Fenster auffrischen.
+--- Heartbeat task: only refresh open windows.
 function Window.refresh_all()
   for player_index in pairs(guis()) do
     local player = game.get_player(player_index)

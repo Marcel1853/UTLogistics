@@ -1,4 +1,4 @@
---- /utl-log: alle Züge mit Auftrag in eine Datei schreiben, zum Anhängen an ein GitHub-Issue.
+--- /utl-log: write all trains with a job to a file, to be attached to a GitHub issue.
 local TrainLog = require("scripts.gui.report.train-log")
 
 commands.add_command("utl-log", { "utl-command.log-help" }, function(command)

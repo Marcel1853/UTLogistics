@@ -1,8 +1,8 @@
---- Netzwerk-Check für den Manager-Reiter „Netzwerke“ (Plan 2026-12-06, A2): Fehlt einem Netz etwas Grundlegendes?
---- Gezählt wird das Netz samt der Netze, die ihm helfen (Stern), auf derselben Oberfläche und im selben Team.
----   Warnung: kein Depot, Depot ohne Züge, angeforderte Waren, die gerade niemand anbietet.
----   Tipp:    keine Tankstelle, kein Cleanup.
---- Ein Durchlauf über alle Stationen je Auffrischen (nur wenn der Reiter offen ist), dann je Netz zusammenzählen.
+--- Network check for the manager tab "Networks": is something basic missing in a network?
+--- The network counts together with the networks that help it (star), on the same surface and in the same team.
+---   Warning: no depot, depot without trains, requested items that nobody offers right now.
+---   Tip:     no fuel station, no cleanup.
+--- One pass over all stations per refresh (only when the tab is open), then added up per network.
 local Networks = require("scripts.stations.networks")
 local Util = require("scripts.lib.util")
 
@@ -20,7 +20,7 @@ local function icon(ware)
   return "[" .. kind .. "=" .. name .. "]"
 end
 
---- Zahlen je „<oberfläche>|<netz>“ für die Stationen des Teams `force`.
+--- Counts per "<surface>|<network>" for the stations of the team `force`.
 local function aggregate(force)
   local by_net = {}
   local function net_of(surface, name)
@@ -42,7 +42,7 @@ local function aggregate(force)
       if roles.fuel then n.fuel = n.fuel + 1 end
       if roles.cleanup then n.cleanup = n.cleanup + 1 end
       if roles.requester then
-        for key in pairs(station.request or {}) do -- aktueller Bedarf, nicht die Einstellung (volle Station zählt nicht)
+        for key in pairs(station.request or {}) do -- current demand, not the setting (a full station does not count)
           local ware = ware_of(key)
           if ware then n.wanted[ware] = true end
         end
@@ -53,7 +53,7 @@ local function aggregate(force)
       end
     end
   end
-  -- Züge mit Heimatdepot zählen beim Netz ihres Depots
+  -- trains with a home depot count for the network of their depot
   for _, home in pairs(storage.trains.home) do
     local train, stop = home.train, home.stop
     if train and train.valid and stop and stop.valid and (not force or stop.force_index == force) then
@@ -68,7 +68,7 @@ local function aggregate(force)
   return by_net
 end
 
---- Alle Netze auf einmal: liefert eine Funktion `of(surface, name)` → Liste { warn = bool, text = LocalisedString }.
+--- All networks at once: returns a function `of(surface, name)` → list { warn = bool, text = LocalisedString }.
 function Check.prepare(manager)
   local force = manager.force
   local by_net = aggregate(force)
@@ -76,7 +76,7 @@ function Check.prepare(manager)
     local place = Networks.place(surface, force or 1)
     local sum = { depots = 0, fuel = 0, cleanup = 0, trains = 0, wanted = {}, offered = {} }
     local own = by_net[surface .. "|" .. name]
-    if not own then return {} end -- Netz ohne eigene Station (nur über eine Verbindung): nichts prüfen
+    if not own then return {} end -- network without a station of its own (only through a link): check nothing
     for _, related in ipairs(Networks.related_list(place, name)) do
       local n = by_net[surface .. "|" .. related]
       if n then
@@ -108,7 +108,7 @@ function Check.prepare(manager)
   end
 end
 
---- Hat die Liste eine echte Warnung (für das Zeichen in der Netzliste)?
+--- Does the list contain a real warning (for the mark in the network list)?
 function Check.has_warning(list)
   for _, entry in ipairs(list) do
     if entry.warn then return true end

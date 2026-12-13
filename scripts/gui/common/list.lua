@@ -1,25 +1,25 @@
---- Zeilenliste für Tabellen-Reiter: Kopfzeile + Scroll-Bereich mit einer
---- hellen Box pro Zeile. Beim Auffrischen werden nur die Zeilen neu befüllt, der
---- Scroll-Bereich bleibt bestehen – so springt die Liste nicht jede Sekunde nach oben.
+--- List of rows for table tabs: header + scroll area with one
+--- light box per row. A refresh only refills the rows, the scroll area
+--- stays – so the list does not jump to the top every second.
 local List = {}
 
 List.MAX_ROWS = 200
---- Hinweis „(pausiert)“ bei einer Station, orange damit er auffällt.
+--- Note "(paused)" at a station, orange so that it stands out.
 List.PAUSED = { "", "[color=1,0.6,0.2]", { "utl-manager.network-paused" }, "[/color]" }
 
---- Maßstab für alle Breiten: Fenstergröße des Spielers ÷ Standardgröße. Der Manager setzt ihn vor
---- jedem Aufbau und Auffrischen (Einstellung „Breite des UTL-Managers“).
+--- Scale for all widths: window size of the player ÷ default size. The manager sets it before
+--- every build and refresh (setting "Width of the UTL Manager").
 List.scale = 1
 
---- Breite `n` (für die Standardgröße gedacht) im aktuellen Maßstab.
+--- Width `n` (meant for the default size) in the current scale.
 function List.w(n)
   return math.floor(n * List.scale + 0.5)
 end
 
---- Spalten: { { caption = LocalisedString, width = n, tooltip = LocalisedString, sort = fn, desc_first = bool }, ... }.
---- Mit `sort` (liefert je Zeile einen Zahl- oder Textwert) sortiert ein Klick auf die Überschrift
---- nach dieser Spalte, ein zweiter Klick kehrt die Richtung um. `desc_first`: erster Klick
---- absteigend (für Zahlen: größte zuerst). Liefert den Zeilen-Container.
+--- Columns: { { caption = LocalisedString, width = n, tooltip = LocalisedString, sort = fn, desc_first = bool }, ... }.
+--- With `sort` (returns a number or text per row) a click on the heading sorts
+--- by this column, a second click reverses the direction. `desc_first`: first click
+--- descending (for numbers: largest first). Returns the row container.
 function List.build(parent, columns)
   local outer = parent.add({ type = "frame", style = "inside_deep_frame", direction = "vertical" })
   outer.style.horizontally_stretchable = true
@@ -30,14 +30,14 @@ function List.build(parent, columns)
   header_flow.style.horizontal_spacing = 8
   header_flow.style.left_padding = 8
   for i, column in ipairs(columns) do
-    -- Spaltenname immer oben im Tooltip, falls er in einer schmalen Spalte abgeschnitten ist
+    -- column name always at the top of the tooltip in case it is cut off in a narrow column
     local parts = { "", "[font=default-bold]", column.caption, "[/font]" }
     if column.tooltip then parts[#parts + 1] = "\n"; parts[#parts + 1] = column.tooltip end
     if column.sort then parts[#parts + 1] = "\n"; parts[#parts + 1] = { "utl-manager.sort-tooltip" } end
     local tooltip = column.caption ~= "" and parts or column.tooltip
     local width = List.w(column.width)
     if column.sort then
-      -- sortierbar: Text + kleiner Pfeil (12 px, nur an der sortierten Spalte sichtbar)
+      -- sortable: text + small arrow (12 px, only visible at the sorted column)
       local tags = { utl_mgr = "sort", column = i, desc_first = column.desc_first == true }
       local box = header_flow.add({ type = "flow", name = "col_" .. i, direction = "horizontal" })
       box.style.width = width
@@ -61,7 +61,7 @@ function List.build(parent, columns)
   local rows = scroll.add({ type = "flow", direction = "vertical" })
   rows.style.vertical_spacing = 0
   rows.style.padding = 4
-  -- Blättern (nur sichtbar bei mehr als MAX_ROWS Zeilen)
+  -- paging (only visible with more than MAX_ROWS rows)
   local pager = outer.add({ type = "flow", name = "utl_pager", direction = "horizontal", visible = false })
   pager.style.horizontal_align = "center"
   pager.style.horizontally_stretchable = true
@@ -82,12 +82,12 @@ local function rows_in(outer)
   return nil
 end
 
---- Zeilen-Container zu einem Blättern-Knopf (für den Klick-Handler).
+--- Row container for a paging button (for the click handler).
 function List.rows_of_pager_button(button)
   return rows_in(button.parent and button.parent.parent)
 end
 
---- Zeilen-Container zu einer Spaltenüberschrift (Text oder Pfeil → Spalte → Flow → Kopfzeile → Rahmen).
+--- Row container for a column heading (text or arrow → column → flow → header → frame).
 function List.rows_of_header(element)
   local outer = element
   for _ = 1, 5 do
@@ -98,7 +98,7 @@ function List.rows_of_header(element)
   return nil
 end
 
---- Klick auf eine Spaltenüberschrift: nach ihr sortieren bzw. die Richtung umkehren.
+--- Click on a column heading: sort by it or reverse the direction.
 function List.sort_by(rows, column, desc_first)
   local tags = rows.tags or {}
   if tags.sort == column then
@@ -110,8 +110,8 @@ function List.sort_by(rows, column, desc_first)
   rows.tags = tags
 end
 
---- Gewählte Sortierung anwenden (stabil: bei gleichem Wert bleibt die Reihenfolge des Reiters)
---- und den Pfeil in der Überschrift setzen.
+--- Apply the chosen sorting (stable: with equal values the order of the tab stays)
+--- and set the arrow in the heading.
 local function apply_sort(rows, items, columns)
   local tags = rows.tags or {}
   local column = tags.sort and columns[tags.sort]
@@ -145,18 +145,18 @@ local function apply_sort(rows, items, columns)
   end
 end
 
---- Seite wechseln (`delta` = -1 / 1); die Grenzen prüft List.sync.
+--- Change the page (`delta` = -1 / 1); List.sync checks the limits.
 function List.turn(rows, delta)
   local tags = rows.tags or {}
   tags.page = math.max(1, (tags.page or 1) + delta)
   rows.tags = tags
 end
 
---- Zeilen befüllen. `fill(row, item)` baut die Zellen einer Zeile (horizontaler Flow).
---- Überzählige Zeilen werden entfernt, fehlende angehängt. `columns` (wie bei List.build)
---- schaltet das Sortieren per Klick auf die Überschrift ein. `sig(item)` (optional): Kennung
---- des Zeileninhalts – gleiche Kennung wie beim letzten Mal, dann bleibt die Zeile, wie sie ist
---- (Regel 5: nur geänderte Zeilen neu bauen).
+--- Fill rows. `fill(row, item)` builds the cells of a row (horizontal flow).
+--- Surplus rows are removed, missing ones appended. `columns` (as in List.build)
+--- enables sorting by a click on the heading. `sig(item)` (optional): signature
+--- of the row content – same signature as last time, then the row stays as it is
+--- (performance: only rebuild changed rows).
 function List.sync(rows, items, fill, columns, sig)
   if columns then apply_sort(rows, items, columns) end
   local children = rows.children
@@ -197,8 +197,8 @@ function List.sync(rows, items, fill, columns, sig)
   for i = #children, count + 1, -1 do children[i].destroy() end
 end
 
---- Kennung einer Tabelle { [Schlüssel] = Wert } für `List.sync` (Reihenfolge egal: im
---- ungünstigsten Fall wird eine Zeile einmal zu oft neu gebaut).
+--- Signature of a table { [key] = value } for `List.sync` (order does not matter: in the
+--- worst case a row is rebuilt once too often).
 function List.map_sig(map)
   if not map then return "" end
   local parts = {}
@@ -206,19 +206,19 @@ function List.map_sig(map)
   return table.concat(parts, ",")
 end
 
---- Feste Breite für eine Zelle setzen und zurückgeben.
+--- Set a fixed width for a cell and return it.
 function List.cell(row, width, element)
   local cell = row.add(element)
   cell.style.width = List.w(width)
   return cell
 end
 
---- Kartenposition als kurzer Text „x, y“ (ganze Felder), z. B. für Tooltips und Ortsangaben.
+--- Map position as a short text "x, y" (whole tiles), e.g. for tooltips and locations.
 function List.coords(position)
   return math.floor(position.x) .. ", " .. math.floor(position.y)
 end
 
---- Klickbarer Stationsname (zeigt die Station in der Fernsicht); die Position steht im Tooltip.
+--- Clickable station name (shows the station in remote view); the position is in the tooltip.
 function List.station_label(row, width, name, stop)
   local tags = nil
   if stop and stop.valid then

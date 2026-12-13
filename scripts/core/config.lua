@@ -1,14 +1,14 @@
---- Zwischenspeicher der Map-Einstellungen, damit der Heißpfad nicht ständig
---- `settings.global[...]` abfragt.
+--- Cache of the map settings, so that the hot path does not query
+--- `settings.global[...]` all the time.
 ---
---- Im UTL-Manager (Reiter „Einstellungen“) geänderte Kartenwerte liegen in
---- `storage.map_config[name]` und gelten statt des Menüwerts. UTL schreibt `settings.global`
---- absichtlich nicht: das Spiel meldet solche Änderungen ohne Spieler, und manche Mods stürzen
---- dabei ab (z. B. Modlist UI). Ändert jemand denselben Wert im Einstellungsmenü, gewinnt wieder
---- das Menü (events.lua löscht dann den Manager-Wert).
+--- Map values changed in the UTL Manager ("Settings" tab) are stored in
+--- `storage.map_config[name]` and replace the menu value. UTL deliberately does not write to
+--- `settings.global`: the game reports such changes without a player, and some mods crash on that
+--- (e.g. Modlist UI). If someone changes the same value in the settings menu, the menu wins
+--- again (events.lua then deletes the manager value).
 local Config = {}
 
--- Einstellung → Schlüssel im Zwischenspeicher
+-- setting → key in the cache
 Config.KEYS = {
   ["utl-heartbeat-interval"] = "heartbeat_interval",
   ["utl-station-batch-size"] = "station_batch_size",
@@ -44,10 +44,10 @@ Config.KEYS = {
   ["utl-status-color-off"] = "status_color_off",
 }
 
--- Wer auf geänderte Werte reagieren muss (z. B. Takt neu anmelden), meldet sich hier an.
+-- Whoever has to react to changed values (e.g. register the interval again) subscribes here.
 local listeners = {}
 
---- `fn(setting_name)` nach jeder Änderung aufrufen (Menü oder Manager).
+--- Call `fn(setting_name)` after every change (menu or manager).
 function Config.listen(fn)
   listeners[#listeners + 1] = fn
 end
@@ -63,33 +63,33 @@ function Config.refresh()
   storage.cfg = cfg
 end
 
---- Gültiger Wert einer Einstellung (Manager-Wert oder Menüwert).
+--- Effective value of a setting (manager value or menu value).
 function Config.value(name)
   local own = storage.map_config and storage.map_config[name]
   if own ~= nil then return own end
   return settings.global[name].value
 end
 
---- Hat der Manager diesen Wert überschrieben?
+--- Has the manager overridden this value?
 function Config.is_own(name)
   return storage.map_config ~= nil and storage.map_config[name] ~= nil
 end
 
---- Kartenwert aus dem Manager setzen (nil = wieder der Menüwert) und alle Beteiligten informieren.
+--- Set a map value from the manager (nil = back to the menu value) and notify everyone involved.
 function Config.set(name, value)
   storage.map_config = storage.map_config or {}
-  if value == settings.global[name].value then value = nil end -- gleich dem Menü: nichts merken
+  if value == settings.global[name].value then value = nil end -- same as the menu: nothing to remember
   storage.map_config[name] = value
   Config.refresh()
   Config.changed(name)
 end
 
---- Nach einer Änderung (Menü oder Manager) die angemeldeten Module benachrichtigen.
+--- Notify the subscribed modules after a change (menu or manager).
 function Config.changed(name)
   for i = 1, #listeners do listeners[i](name) end
 end
 
---- Nur lesen, auch in on_load erlaubt.
+--- Read only, also allowed in on_load.
 function Config.get()
   return storage.cfg
 end

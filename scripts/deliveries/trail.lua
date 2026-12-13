@@ -1,20 +1,20 @@
---- Kurzer Verlauf je Lieferung (angelegt, angekommen, nachgeladen, gesenkt, abgefahren) für /utl-log
---- (gui/report/train-log.lua). Hängt an der Lieferung selbst und verschwindet mit ihr; geschrieben wird nur bei
---- einem Schritt der Lieferung, nie je Tick. Texte englisch: sie landen in einem GitHub-Issue.
+--- Short history per delivery (created, arrived, topped up, lowered, left) for /utl-log
+--- (gui/report/train-log.lua). It is attached to the delivery itself and disappears with it; it is only written on
+--- a step of the delivery, never per tick. The texts are English because they end up in a GitHub issue.
 local Util = require("scripts.lib.util")
 
 local Trail = {}
 
 local SIZE = 12
 
---- Ware als kurzer Text: „iron-ore“ bzw. „iron-ore (rare)“.
+--- Item as a short text: "iron-ore" or "iron-ore (rare)".
 function Trail.ware(key)
   local _, name, quality = Util.split_key(key)
   if quality ~= "normal" then return name .. " (" .. quality .. ")" end
   return name
 end
 
---- Warenliste als Text, sortiert: „500 coal, 2000 iron-ore“.
+--- List of items as text, sorted: "500 coal, 2000 iron-ore".
 function Trail.goods(goods)
   local keys = {}
   for key in pairs(goods) do keys[#keys + 1] = key end
@@ -23,8 +23,8 @@ function Trail.goods(goods)
   return #keys > 0 and table.concat(keys, ", ") or "nothing"
 end
 
---- Schritt merken. `goods` (optional) = Warenliste dazu. Ist der Verlauf voll, fällt der zweitälteste Schritt weg:
---- der erste (die Bestellung) bleibt immer stehen.
+--- Remember a step. `goods` (optional) = list of items for it. If the history is full, the second oldest step is
+--- dropped: the first one (the order) always stays.
 function Trail.add(delivery, what, goods)
   local trail = delivery.trail
   if not trail then

@@ -1,4 +1,4 @@
--- Runtime-Einstieg: nur verdrahten, die Logik liegt in scripts/.
+-- Runtime entry point: wiring only, the logic lives in scripts/.
 local Events = require("scripts.core.events")
 
 require("scripts.stations.init")

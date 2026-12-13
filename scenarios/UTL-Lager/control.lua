@@ -1,9 +1,9 @@
---- Szenario „UTL-Lager“: zeigt die Neuerungen aus 0.0.8 auf einem Rundkurs mit zwei Zügen – Lager
---- (Mindest/Höchst), Laden und Entladen am selben Bahnhof und „Cleanup gibt zurück“. Alles läuft
---- gleichzeitig; das Erklärfenster schaut jeweils auf einen Teil, ein Knopf wechselt zum nächsten.
---- Gesteuert wird nur die Kupfer-Werkstatt A: Damit am Cleanup Reste ankommen, füllt das Szenario
---- ihre Kiste auf, während ein Zug zu ihr unterwegs ist (das Fenster sagt das auch), und leert sie
---- 20 s nach der Abfahrt wieder – die Werkstatt „verbraucht“ ihr Kupfer.
+--- Scenario "UTL-Lager": shows the features from 0.0.8 on a circular track with two trains – storage
+--- (minimum/maximum), loading and unloading at the same station and "cleanup gives back". Everything runs
+--- at the same time; the explanation window looks at one part at a time, a button switches to the next.
+--- Only copper workshop A is controlled: so that leftovers arrive at the cleanup, the scenario fills
+--- its chest while a train is on its way there (the window says so too) and empties it again
+--- 20 s after departure – the workshop "uses up" its copper.
 local World = require("__UTLogistics__/scenarios/UTL-Lager/world")
 local Panel = require("__UTLogistics__/scenarios/UTL-Lager/panel")
 local Examples = require("__UTLogistics__/scenarios/UTL-Lager/examples")
@@ -37,13 +37,13 @@ local function setup()
     counts = { into = 0, out = 0, workshop = 0, rest = 0, returned = 0 },
     ex = Examples.build(made.surface, force),
   }
-  force.chart(made.surface, { { -8, -8 }, { 160, 300 } }) -- Rundkurs und Beispiel-Strecken
+  force.chart(made.surface, { { -8, -8 }, { 160, 300 } }) -- circular track and example lines
   log("[LAGER] gebaut")
   for _, player in pairs(game.players) do place(player) end
 end
 
---- Während ein Zug Kupfer vom Anbieter zur Kupfer-Werkstatt A bringt: ihre Kiste so weit füllen,
---- dass nur die Hälfte der Ladung hineinpasst. Nur solange der Cleanup wenig Kupfer hat.
+--- While a train brings copper from the provider to copper workshop A: fill its chest so far
+--- that only half of the cargo fits in. Only as long as the cleanup has little copper.
 local function provoke_rest(st, d)
   local u = st.made.units
   if d.requester ~= u[K.copper_a] or d.provider ~= u[K.provider] or d.state ~= "to_requester" or st.provoked[d.id] then return end
@@ -63,7 +63,7 @@ local function front(train_id)
   return train and train.valid and train.front_stock or nil
 end
 
---- Kiste der Kupfer-Werkstatt A leeren, 20 s nachdem kein Zug mehr für sie fährt.
+--- Empty the chest of copper workshop A, 20 s after no train is working for it any more.
 local function consume_a(st, active)
   local chest = st.made.bays.copper_a.chests[1]
   if active or not chest.valid or chest.get_item_count("copper-plate") == 0 then
@@ -76,7 +76,7 @@ local function consume_a(st, active)
   end
 end
 
--- Einmal pro Sekunde: Ausgaben verdrahten, Lieferungen einordnen, Fenster füttern
+-- once per second: wire the outputs, classify the deliveries, feed the window
 local function tick()
   local st = storage.lager
   if not st then return end
@@ -106,7 +106,7 @@ local function tick()
 
   consume_a(st, by.copper_a ~= nil)
 
-  -- Züge mit Rest am Cleanup (Leeren ist kein Auftrag, also an der Haltestelle erkennen)
+  -- trains with leftovers at the cleanup (emptying is not a job, so recognise it by the train stop)
   local rest_train
   for _, train in pairs(made.trains) do
     if train.valid then
@@ -132,14 +132,14 @@ local function tick()
     storage_stock = World.stock(made.bays.storage, "iron-plate"),
     cleanup_stock = World.stock(made.bays.cleanup, "copper-plate"),
     stops = { storage = made.stops[K.storage], cleanup = made.stops[K.cleanup] },
-    -- Kameraziel im Teil „Laden und Entladen“: ein Lade-Greifarm am Lager bzw. am Cleanup
+    -- camera target in the part "Loading and unloading": a loading inserter at the storage or the cleanup
     sets = { storage = made.bays.storage.loaders[1], cleanup = made.bays.cleanup.loaders[1] },
-    -- Beispiel-Strecken (fehlen in Runden, die vor den Beispielen gestartet wurden)
+    -- example lines (missing in games started before the examples existed)
     examples = st.ex and Examples.tick(st.ex, list) or nil,
   })
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function() script.on_nth_tick(1, setup) end)
 script.on_load(function()

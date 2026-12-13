@@ -1,6 +1,6 @@
---- Reiter „Netzwerke“: links alle Netze (je Oberfläche) mit Stationen, freien Zügen und
---- Lieferungen; rechts oben die Verbindungen des gewählten Netzes (Stern: Zentrum ↔ Partner) zum
---- Hinzufügen und Lösen, darunter die Stationen des Netzes und seiner verbundenen Netze.
+--- "Networks" tab: on the left all networks (per surface) with stations, free trains and
+--- deliveries; on the top right the links of the selected network (star: centre ↔ partner) to
+--- add and remove, below them the stations of the network and its linked networks.
 local List = require("scripts.gui.common.list")
 local Networks = require("scripts.stations.networks")
 local Elevators = require("scripts.compat.se-elevators")
@@ -13,8 +13,8 @@ local Rights = require("scripts.core.rights")
 local Tab = {}
 
 local COLUMNS = {
-  -- zusammen mit der Netzliste links (290) höchstens so breit wie der Manager-Inhalt (1040),
-  -- Rahmen und Scrollbalken eingerechnet – vorher ragte die Liste rechts aus dem Fenster
+  -- together with the network list on the left (290) at most as wide as the manager content (1040),
+  -- including frames and scroll bar – otherwise the list would stick out of the window on the right
   { caption = { "utl-manager.col-station" }, width = 300, sort = function(entry)
     local stop = entry.station.stop
     return stop and stop.valid and string.lower(stop.backer_name) or ""
@@ -28,7 +28,7 @@ local ROLE_ORDER = { "storage", "provider", "requester", "depot", "fuel", "clean
 local function role_caption(cfg)
   local caption = { "" }
   for _, role in ipairs(ROLE_ORDER) do
-    -- ein Lager hat intern auch Anbieter/Abnehmer/Cleanup – angezeigt wird nur „Lager“
+    -- internally a storage also has provider/requester/cleanup – only "Storage" is displayed
     if cfg.roles[role] and not (cfg.roles.storage and role ~= "storage") then
       if #caption > 1 then caption[#caption + 1] = " + " end
       caption[#caption + 1] = { "utl-gui.role-" .. role }
@@ -52,7 +52,7 @@ function Tab.build(parent)
   right.style.horizontally_stretchable = true
   right.style.vertically_stretchable = true
 
-  -- Netzwerk-Check: was dem gewählten Netz fehlt (abschaltbar über „UTL: Hilfen anzeigen“)
+  -- network check: what the selected network lacks (can be switched off via "UTL: show hints")
   local checks = right.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical",
     visible = false })
   checks.style.horizontally_stretchable = true
@@ -64,7 +64,7 @@ function Tab.build(parent)
     check_labels[i] = label
   end
 
-  -- Netz pausieren: gut sichtbarer Knopf oben (GitHub #10, Marcel: Häkchen war zu versteckt)
+  -- pause the network: clearly visible button at the top (GitHub #10)
   local pause_row = right.add({ type = "flow", direction = "horizontal" })
   pause_row.style.vertical_align = "center"
   local pause = pause_row.add({ type = "button", caption = { "utl-manager.network-pause" },
@@ -72,7 +72,7 @@ function Tab.build(parent)
   local pause_note = pause_row.add({ type = "label" })
   pause_note.style.font_color = { 1, 0.6, 0.4 }
 
-  -- Verbindungsleiste: verbundene Netze als Knöpfe, dahinter Auswahl, Feld für einen neuen Namen
+  -- link bar: linked networks as buttons, followed by a selection and a field for a new name
   local bar = right.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   bar.style.horizontally_stretchable = true
   bar.style.padding = 8
@@ -92,7 +92,7 @@ function Tab.build(parent)
   field.style.width = List.w(200)
   local confirm = row.add({ type = "sprite-button", style = "utl_confirm_button", sprite = "utility/check_mark",
     tooltip = { "utl-gui.networks-new-tooltip" }, tags = { utl_mgr = "link_confirm" } })
-  -- Nur mit Space Exploration: Netz darf über den Weltraumaufzug liefern
+  -- only with Space Exploration: the network may deliver via the space elevator
   local elevator = bar.add({ type = "checkbox", state = false, caption = { "utl-gui.elevator-network" },
     visible = Elevators.available(), tags = { utl_mgr = "elevator_network" } })
   elevator.style.top_margin = 4
@@ -104,7 +104,7 @@ function Tab.build(parent)
   }
 end
 
---- Alle Netze je Oberfläche (nur die gewählte). Schlüssel „<oberfläche>|<name>“.
+--- All networks per surface (only the selected one). Key "<surface>|<name>".
 local function collect(manager)
   local search = manager.search
   local nets, order = {}, {}
@@ -129,8 +129,8 @@ local function collect(manager)
       if net then net.stations[#net.stations + 1] = station end
     end
   end
-  -- Netze, die nur über eine Verbindung existieren (noch ohne eigene Station). Verbindungen kennen
-  -- kein Team – deshalb nur, wenn eigene Stationen auf dieser Oberfläche stehen.
+  -- Networks that only exist through a link (no station of their own yet). Links do not know a
+  -- team – so only if own stations are on this surface.
   local own_surface = {}
   for _, net in pairs(nets) do
     if net then own_surface[net.surface] = true end
@@ -144,7 +144,7 @@ local function collect(manager)
       end
     end
   end
-  -- freie Züge und Lieferungen je Netz und Oberfläche
+  -- free trains and deliveries per network and surface
   local by_id = storage.trains.by_id
   for _, net in pairs(nets) do
     if net then
@@ -157,7 +157,7 @@ local function collect(manager)
     end
   end
   for _, delivery in pairs(storage.deliveries.active) do
-    -- Netz des Abnehmers (im Stern fährt oft ein Zug aus einem anderen Netz)
+    -- network of the requester (in a star the train often comes from another network)
     local requester = storage.stations.by_unit[delivery.requester]
     local network = requester and requester.config.network or delivery.network
     local front = Filter.train(manager, delivery.train) and delivery.train.front_stock
@@ -186,7 +186,7 @@ local function fill(row, entry)
   if not entry.own then label.style.font_color = { 0.7, 0.7, 0.7 } end
 end
 
---- Verbindungsleiste für das gewählte Netz auffrischen.
+--- Refresh the link bar for the selected network.
 local function refresh_links(refs, net, force, manager_player)
   if not (net and force) then
     refs.chips.clear()
@@ -223,7 +223,7 @@ local function refresh_links(refs, net, force, manager_player)
       items[#items + 1] = name
     end
   end
-  -- Nur bei Änderungen neu bauen: sonst klappt eine offene Auswahl bei jedem Auffrischen zu
+  -- Only rebuild on changes: otherwise an open drop-down closes on every refresh
   local sig = table.concat({ place, net.name, star.role or "", star.center or "", table.concat(star.partners, "\1"),
     table.concat(items, "\1"), limit, tostring(manager_player and game.get_player(manager_player)
       and Rights.may(game.get_player(manager_player), "links", net.name)) }, "\2")
@@ -246,7 +246,7 @@ local function refresh_links(refs, net, force, manager_player)
   end
   refs.add.items = items
   if #refs.add.items > 0 then refs.add.selected_index = 0 end
-  -- verbinden/trennen nur mit Recht (Verwalter oder zugeteilt, core/rights.lua)
+  -- linking/unlinking only with the right (manager or granted, core/rights.lua)
   local player = game.get_player(manager_player or 0)
   local may_link = player ~= nil and Rights.may(player, "links", net.name)
   for _, chip in pairs(refs.chips.children) do
@@ -269,10 +269,10 @@ function Tab.refresh(refs, manager)
     items[i] = { "utl-manager.network-entry", Filter.name(manager, net.name, net.surface), #net.stations,
       net.idle, net.deliveries }
     if Pause.network(Networks.place(net.surface, manager.force or 1), net.name) then
-      -- vorn, sonst wird es bei langen Einträgen abgeschnitten (ohne Farbe: auf dem gelben Balken unlesbar)
+      -- at the front, otherwise it is cut off in long entries (without colour: unreadable on the yellow bar)
       items[i] = { "", { "utl-manager.network-paused" }, " ", items[i] }
     end
-    -- Warnzeichen vor Netzen, denen etwas Grundlegendes fehlt
+    -- warning mark in front of networks that lack something basic
     if check_of and NetCheck.has_warning(check_of(net.surface, net.name)) then
       items[i] = { "", "[img=utility/warning_icon] ", items[i] }
     end
@@ -291,7 +291,7 @@ function Tab.refresh(refs, manager)
   local net = manager.network and nets[manager.network] or nil
   refresh_links(refs, net, player and player.force, player and player.index)
 
-  -- Hinweise zum gewählten Netz
+  -- hints for the selected network
   local list = (check_of and net) and check_of(net.surface, net.name) or {}
   refs.checks.visible = #list > 0
   for i, label in ipairs(refs.check_labels) do
@@ -303,7 +303,7 @@ function Tab.refresh(refs, manager)
     end
   end
 
-  -- Stationen des Netzes und seiner verbundenen Netze (auf derselben Oberfläche)
+  -- stations of the network and its linked networks (on the same surface)
   local entries = {}
   if net then
     local related = {}
@@ -331,12 +331,12 @@ function Tab.refresh(refs, manager)
   end)
 end
 
---- Auswahl in der linken Liste.
+--- Selection in the left list.
 function Tab.select(refs, manager, index)
   manager.network = refs.keys[index]
 end
 
---- Gewähltes Netz als { surface, name } oder nil.
+--- Selected network as { surface, name } or nil.
 function Tab.selected(manager)
   local key = manager.network
   if not key then return nil end

@@ -1,4 +1,4 @@
---- Netz-Kombinator: Bau-/Abriss-Events, Blaupausen, Kopieren, Heartbeat-Aufgabe.
+--- Network combinator: build/removal events, blueprints, copying, heartbeat task.
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
@@ -12,7 +12,7 @@ local Output = require("scripts.readout.output")
 local TAG = "utl_readout"
 local filter = { { filter = "name", name = C.network_combinator } }
 
--- Filter aller Handler eines Events werden zusammengeführt (events.lua) – deshalb Name prüfen.
+-- Filters of all handlers of an event are merged (events.lua) – so check the name.
 local function on_built(event)
   local entity = event.entity or event.destination
   if not (entity and entity.valid and entity.name == C.network_combinator) then return end
@@ -38,7 +38,7 @@ Events.on(defines.events.on_object_destroyed, function(event)
   if event.type == defines.target_type.entity and event.useful_id then Readouts.remove(event.useful_id) end
 end)
 
--- Shift-Kopieren zwischen zwei Netz-Kombinatoren
+-- Shift copy between two network combinators
 Events.on(defines.events.on_entity_settings_pasted, function(event)
   local source, destination = event.source, event.destination
   if not (source.valid and destination.valid) then return end
@@ -50,20 +50,20 @@ Events.on(defines.events.on_entity_settings_pasted, function(event)
   end
 end)
 
--- Blaupausen: Einstellungen als Tag „utl_readout“ (scripts/stations/blueprint.lua)
+-- blueprints: settings as the tag "utl_readout" (scripts/stations/blueprint.lua)
 Blueprint.register(C.network_combinator, TAG, function(entity)
   local entry = Readouts.get(entity.unit_number)
   return entry and entry.config
 end)
 
--- Summen je Netz mitführen: geänderte Stationen (Dispatcher-Index), Netzwechsel, Abriss
+-- keep the totals per network up to date: changed stations (dispatcher index), network change, removal
 Index.on_change(Aggregate.sync)
 Registry.on_config_changed(function(station) Aggregate.sync(station.unit, station) end)
 Registry.on_lost(function(station) Aggregate.sync(station.unit, nil) end)
 
 Heartbeat.add_task("network-combinator", 1, Output.step)
 
--- Nach Mod-Updates: Summen neu aufbauen und alle Kombinatoren neu schreiben (Sicherheitsnetz)
+-- After mod updates: rebuild the totals and rewrite all combinators (safety net)
 Events.on_configuration_changed(function()
   Aggregate.rebuild()
   for _, entry in pairs(Readouts.data().by_unit) do entry.last = nil end

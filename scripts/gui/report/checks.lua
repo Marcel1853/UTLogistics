@@ -1,6 +1,6 @@
---- Fenster „Fehler melden“, Schritt 1: „Erst prüfen – vielleicht ist es gar kein Fehler.“ Sammelt, was oft eine
---- eigene Einstellung ist: Stationen ohne Kabel/Rolle/Anforderung, wartende Bedarfe mit Grund, Netze ohne Depot
---- oder Züge, dazu die letzten UTL-Warnungen. Läuft unabhängig von „UTL: Hilfen anzeigen“.
+--- Window "Report a bug", step 1: "Check first – maybe it is not a bug at all." Collects what is often one's
+--- own setting: stations without wire/role/request, waiting requests with the reason, networks without a depot
+--- or trains, plus the latest UTL warnings. Works independently of "UTL: show hints".
 local Hints = require("scripts.gui.station.hints")
 local NetCheck = require("scripts.gui.manager.network-check")
 local Why = require("scripts.dispatcher.why")
@@ -9,7 +9,7 @@ local Checks = {}
 
 local MAX = 12
 
---- Liste { text = LocalisedString, surface = n, position = MapPosition } für das Team des Spielers.
+--- List { text = LocalisedString, surface = n, position = MapPosition } for the team of the player.
 function Checks.collect(player)
   local force = player.force_index
   local list = {}
@@ -39,7 +39,7 @@ function Checks.collect(player)
     end
   end
 
-  -- letzte UTL-Warnungen des eigenen Teams (die Liste ist schon nach Zeit sortiert, neueste zuerst)
+  -- latest UTL warnings of the own team (the list is already sorted by time, newest first)
   local alerts = 0
   for _, entry in ipairs(storage.alert_log or {}) do
     if alerts >= 4 then break end

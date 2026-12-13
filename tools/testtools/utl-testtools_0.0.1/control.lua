@@ -1,10 +1,10 @@
--- Werkzeug-Mod für den großen grafischen Test (tools/testtools.sh, nur mit Grafik und Spieler).
--- Fährt in den Szenarien „UTL-Beispiele“ und „UTL-Schiffe“ alles aus 0.0.9 ab: prüft Werte per
--- Script (Zeilen „[TT] PASS/FAIL …“ im Log) und nimmt Screenshots auf
--- (script-output/utl-tt/<szenario>-NN-name.png). Klicks (Sortieren, Anheften) kann ein Script nicht
--- auslösen – die prüft Marcel selbst.
+-- Tool mod for the big graphical test (tools/testtools.sh, only with graphics and a player).
+-- Goes through everything from 0.0.9 in the scenarios "UTL-Beispiele" and "UTL-Schiffe": checks values by
+-- script (lines "[TT] PASS/FAIL …" in the log) and takes screenshots
+-- (script-output/utl-tt/<scenario>-NN-name.png). A script cannot trigger clicks (sorting, pinning) –
+-- those are checked by hand.
 local R = { 1920, 1080 }
-local FAST = 8          -- Spieltempo beim Warten
+local FAST = 8          -- game speed while waiting
 local results = {}
 local steps, index, next_tick, prefix = nil, 0, nil, "x"
 local watched = { incoming = false }
@@ -28,7 +28,7 @@ end
 
 local function close() remote.call("utl", "close_windows", 1) end
 
---- Signale am Ausgang (Auftrags-/Depot-Ausgabe) neben einer Haltestelle: { [Name] = Wert }
+--- Signals on the output (job/depot output) next to a train stop: { [name] = value }
 local function output_of(stop, name)
   local out = stop.surface.find_entities_filtered({ name = name, position = stop.position, radius = 5 })[1]
   local values = {}
@@ -46,7 +46,7 @@ local function stop_named(surface, name)
   return nil
 end
 
---- Zug, der gerade an einer Haltestelle dieses Namens wartet
+--- Train that is waiting at a train stop of this name right now
 local function train_at(surface, name)
   for _, t in pairs(game.train_manager.get_trains({ surface = surface })) do
     if t.station and t.station.backer_name == name and t.state == defines.train_state.wait_station then return t end
@@ -57,7 +57,7 @@ end
 local function wait(seconds) return { ticks = seconds * 60, fn = function() game.speed = FAST end } end
 local function step(fn) return { ticks = 90, fn = function() game.speed = 1; fn() end } end
 
--- Gemeinsam: Rezept-Hinweis, Manager-Reiter, Einstellungen
+-- common: recipe notice, manager tabs, settings
 local function common(list, surface)
   list[#list + 1] = step(function() close(); remote.call("utl", "show_recipe_notice", 1) end)
   list[#list + 1] = step(function()
@@ -86,11 +86,11 @@ local function common(list, surface)
   end)
 end
 
---- Depot-Ausgabe und Mindest-Treibstoff an einem Depot mit wartendem Zug
---- `alert` = true: keine Tankstelle erreichbar → Zug bleibt, Warnung; false: er fährt tanken.
---- Warnfall (Schiffe-Szenario, Zugstrecke): Der Zug fährt durch „direkt der nächste Auftrag“ nie
---- ins Depot. Deshalb zuerst fast leer machen (12 Kohle = 8 %, reicht noch für die Heimfahrt) –
---- dann nimmt er keine Anschlussfahrt mehr, fährt heim und bleibt dort mit Warnung.
+--- Depot output and minimum fuel at a depot with a waiting train
+--- `alert` = true: no fuel station reachable → the train stays, alert; false: it goes refuelling.
+--- Alert case (ship scenario, rail line): because of "directly the next job" the train never drives
+--- to the depot. So first make it almost empty (12 coal = 8 %, still enough for the way home) –
+--- then it takes no more follow-up trips, drives home and stays there with an alert.
 local function no_fuel_checks(list, surface, depot_name)
   local st = {}
   list[#list + 1] = step(function()
@@ -132,7 +132,7 @@ end
 
 local function depot_checks(list, surface, depot_name, alert)
   local st = {}
-  -- erst warten, bis ein Zug im Depot steht (höchstens 2 Minuten Spielzeit)
+  -- first wait until a train is in the depot (at most 2 minutes of game time)
   list[#list + 1] = { ticks = 60, fn = function() game.speed = FAST end,
     until_ok = function() return train_at(surface, depot_name) ~= nil end, timeout = 7200 }
   list[#list + 1] = step(function()
@@ -152,7 +152,7 @@ local function depot_checks(list, surface, depot_name, alert)
     if unit then remote.call("utl", "open_station", 1, unit, 2) end
   end)
   list[#list + 1] = step(function() if st.stop then shot("depot-werte-reiter") end end)
-  -- Mindest-Treibstoff: Zug fast leer machen → bleibt stehen, Warnung
+  -- minimum fuel: make the train almost empty → it stays, alert
   list[#list + 1] = step(function()
     close()
     if not (st.train and st.train.valid) then return end
@@ -188,7 +188,7 @@ local function depot_checks(list, surface, depot_name, alert)
       check("fast leerer zug fährt tanken statt zu warten", not at_depot, tostring(target))
     end
     shot("warnung-treibstoff")
-    -- Treibstoff zurück
+    -- fuel back
     for _, entry in ipairs(st.fuel or {}) do
       if entry.loco.valid then
         local inv = entry.loco.get_fuel_inventory()
@@ -199,7 +199,7 @@ local function depot_checks(list, surface, depot_name, alert)
   end)
 end
 
---- Was hat der Spieler in der Hand? Ware (Stapel oder Geist) und Qualität als Namen.
+--- What does the player have in their hand? Item (stack or ghost) and quality as names.
 local function in_hand(p)
   local stack = p.cursor_stack
   if stack and stack.valid_for_read then return stack.name, stack.quality.name end
@@ -210,8 +210,8 @@ local function in_hand(p)
   return name, quality
 end
 
---- Pipette (Q) auf gefüllten Anforderungs-Slots im Stationsfenster (gesperrte Knöpfe, UTL pipettiert selbst).
---- Den Tastendruck kann ein Script nicht auslösen; pipette_request_slot ruft denselben Handler auf.
+--- Pipette (Q) on filled request slots in the station window (locked buttons, UTL does the pipette itself).
+--- A script cannot trigger the key press; pipette_request_slot calls the same handler.
 local function pipette_checks(list, surface)
   local st = {}
   list[#list + 1] = step(function()
@@ -248,7 +248,7 @@ local function pipette_checks(list, surface)
     check("pipette: leerer slot 3 gibt nichts", remote.call("utl", "pipette_request_slot", 1, 3) == false)
     check("pipette: leerer slot 3, hand bleibt leer", in_hand(p) == nil)
     shot("pipette-anforderungen")
-    -- gefüllter Slot bleibt gesperrt: Klick öffnet weiter den Mengen-Editor statt der Auswahl
+    -- a filled slot stays locked: a click still opens the amount editor instead of the selection
     local locked = nil
     local function find(el)
       if el.tags and el.tags.utl_action == "req_slot" and el.tags.slot == 1 then locked = el.locked return end
@@ -275,7 +275,7 @@ end)
 
 local function beispiele(surface)
   local list = { wait(90) }
-  -- Netz-Kombinator am Startplatz (Modus Züge, Lampe) und Modus „Bedarf“
+  -- network combinator at the starting point (mode trains, lamp) and mode "demand"
   list[#list + 1] = step(function()
     local readout = surface.find_entities_filtered({ name = "utl-network-combinator" })[1]
     check("netz-kombinator im szenario", readout ~= nil)
@@ -295,14 +295,14 @@ local function beispiele(surface)
     local readout = surface.find_entities_filtered({ name = "utl-network-combinator" })[1]
     local r = remote.call("utl", "get_readout", readout.unit_number) --[[@as table]]
     check("netz-kombinator modus bedarf", r.config.mode == "demand", serpent.line(r.values))
-    shot("netz-kombinator-bedarf") -- das Bild entsteht erst am Ende des Takts: danach nicht schließen
+    shot("netz-kombinator-bedarf") -- the picture is only taken at the end of the tick: do not close afterwards
   end)
   list[#list + 1] = step(function()
     local readout = surface.find_entities_filtered({ name = "utl-network-combinator" })[1]
     remote.call("utl", "configure_readout", readout.unit_number, { mode = "trains" })
     close()
   end)
-  -- „Züge unterwegs hierher“: laufend beobachtet (watch), hier ausgewertet
+  -- "Trains on their way here": watched continuously (watch), evaluated here
   list[#list + 1] = step(function() check("auftrags-ausgabe: züge unterwegs hierher", watched.incoming) end)
   pipette_checks(list, surface)
   depot_checks(list, surface, "Depot", false)
@@ -311,7 +311,7 @@ local function beispiele(surface)
 end
 
 local function schiffe(surface)
-  local list = { wait(300) } -- Schiffe sind langsam
+  local list = { wait(300) } -- ships are slow
   list[#list + 1] = step(function()
     local bodies = surface.find_entities_filtered({ name = "cargo_ship" })
     check("zwei frachtschiffe mit rumpf", #bodies == 2, #bodies)
@@ -324,7 +324,7 @@ local function schiffe(surface)
       ship_deliveries = ship_deliveries + (entry and entry.deliveries or 0)
     end
     check("schiffe haben geliefert", ship_deliveries >= 1, ship_deliveries)
-    -- Zugstrecke: Kohle in beiden Loks, keine geklaut
+    -- rail line: coal in both locomotives, none stolen
     local ok = true
     for _, loco in pairs(surface.find_entities_filtered({ name = "locomotive" })) do
       if loco.get_fuel_inventory().get_item_count("coal") < 50 then ok = false end
@@ -342,7 +342,7 @@ local function schiffe(surface)
     check("utl-hafen: panel am hafenfenster", p.gui.relative["utl_station_window"] ~= nil or p.opened ~= nil)
     shot("hafen-panel")
   end)
-  -- Blaupause Gleis ↔ Wasserweg in der Hand
+  -- blueprint rail ↔ waterway in the hand
   list[#list + 1] = step(function()
     close()
     local p = player()
@@ -359,12 +359,12 @@ local function schiffe(surface)
     shot("blaupause-wasserweg")
   end)
   list[#list + 1] = step(function() player().clear_cursor() end)
-  no_fuel_checks(list, surface, "Zug-Depot") -- Züge erreichen keine Tankstelle: Warnung
+  no_fuel_checks(list, surface, "Zug-Depot") -- trains reach no fuel station: alert
   common(list, surface)
   return list
 end
 
---- Erstes GUI-Element unter `root` mit dem Tag utl_mgr = action (Tiefensuche).
+--- First GUI element below `root` with the tag utl_mgr = action (depth-first search).
 local function find_tagged(root, action)
   if not (root and root.valid) then return nil end
   if root.tags and root.tags.utl_mgr == action then return root end
@@ -375,7 +375,7 @@ local function find_tagged(root, action)
   return nil
 end
 
---- Reiter-Schlüssel des offenen Managers („tab-depots“ …).
+--- Tab key of the open manager ("tab-depots" …).
 local function manager_tabs()
   local frame = player().gui.screen["utl_manager"]
   local pane = frame and find_tagged(frame, "tabs")
@@ -392,7 +392,7 @@ local function open(tab, select)
   remote.call("utl", "open_manager", 1, tab, select)
 end
 
--- Szenario „UTL-Rechte“: Reiter „Rechte“ als Admin, ohne Admin (Reiter weg, Knöpfe gesperrt) und mit Recht
+-- scenario "UTL-Rechte": tab "Permissions" as admin, without admin (tab gone, buttons locked) and with the permission
 local function rechte()
   local list = {}
   list[#list + 1] = step(function()
@@ -428,7 +428,7 @@ local function rechte()
     check("ohne recht: verbinden gesperrt", field == nil or not field.enabled)
     shot("netze-ohne-recht")
   end)
-  -- eigener Schritt: das Bild entsteht erst am Ende des Ticks
+  -- a step of its own: the picture is only taken at the end of the tick
   list[#list + 1] = step(function()
     remote.call("utl", "set_rights", "player", 1, "pause", { "Nord" })
     remote.call("utl", "set_rights", "player", 1, "links", true)
@@ -482,7 +482,7 @@ script.on_nth_tick(60, function(e)
   end
 end)
 
---- Laufend: sieht eine Auftrags-Ausgabe „Züge unterwegs hierher“ ≥ 1?
+--- Continuously: does a job output see "Trains on their way here" ≥ 1?
 local function watch(surface)
   if watched.incoming then return end
   for _, out in pairs(surface.find_entities_filtered({ name = "utl-station-output" })) do
@@ -506,7 +506,7 @@ script.on_event(defines.events.on_tick, function(e)
     log(("[TT] fertig: %d prüfungen, %d fehlgeschlagen"):format(#results, failed))
     return
   end
-  -- Warte-Schritt: bleibt stehen, bis die Bedingung erfüllt ist (oder die Zeit abläuft)
+  -- waiting step: stays until the condition is met (or the time runs out)
   if s.until_ok then
     s.started = s.started or e.tick
     if not s.until_ok() and e.tick - s.started < s.timeout then

@@ -1,7 +1,7 @@
---- Anteile einer Lieferung je Ladehalt (zweiter Anbieter: Kartenwert „utl-multi-pickup“).
+--- Shares of a delivery per loading stop (second provider: map value "utl-multi-pickup").
 local Shares = {}
 
---- Anteil des ersten Anbieters: Gesamtmenge minus Anteil des zweiten.
+--- Share of the first provider: total minus the share of the second.
 function Shares.first(delivery)
   local second = delivery.second
   if not second then return delivery.manifest end
@@ -13,7 +13,7 @@ function Shares.first(delivery)
   return share
 end
 
---- Was an dem Ladehalt geladen wird, an dem der Zug gerade steht.
+--- What is loaded at the loading stop where the train is standing right now.
 function Shares.current(delivery)
   if delivery.leg == 2 and delivery.second then return delivery.second.manifest end
   return Shares.first(delivery)

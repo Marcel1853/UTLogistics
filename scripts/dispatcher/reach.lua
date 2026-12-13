@@ -1,21 +1,21 @@
---- Erreichbarkeits-Cache: Kann ein Zug aus Depot A die Haltestelle B erreichen?
---- Die Pfadsuche ist der teuerste Schritt beim Anlegen einer Lieferung (auf großen Karten
---- mehrere ms). Schlüssel ist der Depot-*Name* + Oberfläche: gleichnamige Depot-Haltestellen
---- liegen praktisch immer zusammen, so reicht eine Suche für alle Züge dieses Depots.
---- Verworfen wird alles, sobald sich das Gleisnetz ändert (Gleise, Signale gebaut/abgerissen),
---- und sicherheitshalber jede Stunde.
+--- Reachability cache: can a train from depot A reach train stop B?
+--- The path search is the most expensive step when creating a delivery (several ms on large
+--- maps). The key is the depot *name* + surface: depot stops with the same name are
+--- practically always next to each other, so one search is enough for all trains of that depot.
+--- Everything is dropped as soon as the rail network changes (rails, signals built/removed),
+--- and every hour to be safe.
 local Log = require("scripts.lib.log")
 
 local Reach = {}
 
 local MAX_AGE = 60 * 60 * 60
--- Höchstens so viele *neue* Pfadsuchen pro Dispatcher-Lauf (je ~1–4 ms auf großen Karten; Lasttest: 1);
--- der Rest kommt im nächsten Lauf dran. Verhindert Ruckler, wenn viele Anfragen auf einmal kommen.
+-- At most this many *new* path searches per dispatcher run (~1–4 ms each on large maps; load test: 1);
+-- the rest follows in the next run. Prevents stutter when many requests arrive at once.
 local SEARCHES_PER_RUN = 1
 local searches_left = SEARCHES_PER_RUN
 local PATH_STEPS = 20000
 
--- Gleise und Signale: Bau/Abriss ändert, was erreichbar ist.
+-- Rails and signals: building/removing changes what can be reached.
 Reach.TOPOLOGY_TYPES = {
   "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail", "rail-ramp",
   "elevated-straight-rail", "elevated-curved-rail-a", "elevated-curved-rail-b",
@@ -32,37 +32,37 @@ local function cache()
   return reach.from
 end
 
---- Zu Beginn jedes Dispatcher-Laufs: Budget für neue Pfadsuchen auffüllen.
+--- At the start of every dispatcher run: refill the budget for new path searches.
 function Reach.begin_run()
   searches_left = SEARCHES_PER_RUN
 end
 
---- Budget für neue Pfadsuchen in diesem Lauf aufgebraucht?
+--- Budget for new path searches used up in this run?
 function Reach.exhausted()
   return searches_left <= 0
 end
 
---- Gleisnetz geändert: alles vergessen.
+--- Rail network changed: forget everything.
 function Reach.invalidate()
   storage.dispatch.reach = nil
 end
 
---- Erreicht `train` (steht im Depot `depot_stop`) die Haltestelle `stop`?
---- Nur beim ersten Mal je Depot-Name wird wirklich gesucht. Liefert nil, wenn das
---- Such-Budget dieses Laufs aufgebraucht ist (dann im nächsten Lauf erneut).
+--- Can `train` (standing in the depot `depot_stop`) reach the train stop `stop`?
+--- A real search only happens the first time per depot name. Returns nil when the
+--- search budget of this run is used up (then try again in the next run).
 function Reach.check(train, depot_stop, stop, ignore_budget)
-  -- Haltestelle ohne Gleis (z. B. Blaupause: Halt steht vor dem Gleis): kein Ziel. Nicht cachen,
-  -- das Gleis kann gleich dazukommen. request_train_path bräche hier mit einem Fehler ab.
+  -- Train stop without a rail (e.g. blueprint: the stop is built before the rail): not a destination. Do not
+  -- cache, the rail may follow any moment. request_train_path would abort with an error here.
   if not (stop and stop.valid and stop.connected_rail) then
     Log.debug_once("no-rail:" .. (stop and stop.valid and stop.unit_number or "?"),
-      "Haltestelle " .. Log.stop_name(stop) .. " hat kein Gleis: wird nicht angefahren, bis eins anliegt.")
+      "Train stop " .. Log.stop_name(stop) .. " has no rail: no train is sent there until there is one.")
     return false
   end
   if not (depot_stop and depot_stop.valid) then return false end
   local from = cache()
-  -- Schlüssel mit Team: zwei Teams können gleichnamige Depots auf derselben Oberfläche haben.
-  -- Nur Depots teilen sich den Eintrag über den Namen; andere Start-Halte (Anschlussfahrt ab dem
-  -- Abnehmer, Tank-/Cleanup-Station) können gleichnamig auf getrennten Gleisnetzen liegen.
+  -- Key with team: two teams can have depots with the same name on the same surface.
+  -- Only depots share the entry by name; other starting stops (follow-up trip from the
+  -- requester, fuel/cleanup station) can have the same name on separate rail networks.
   local unit_of = storage.stations.by_stop[depot_stop.unit_number]
   local station = unit_of and storage.stations.by_unit[unit_of]
   local key = (station and station.config.roles.depot)
@@ -88,21 +88,21 @@ function Reach.check(train, depot_stop, stop, ignore_budget)
   known = result.found_path == true
   by_stop[unit] = known
   if not known and Log.on() then
-    Log.debug("Zug " .. train.id .. " erreicht " .. Log.stop_name(stop) .. " von " .. Log.stop_name(depot_stop)
-      .. " aus nicht (Pfadsuche, bis zur nächsten Gleisänderung gemerkt).")
+    Log.debug("Train " .. train.id .. " cannot reach " .. Log.stop_name(stop) .. " from " .. Log.stop_name(depot_stop)
+      .. " (path search, remembered until the rails change).")
   end
   return known
 end
 
---- Erreicht `train` von der Haltestelle `from` aus die Haltestelle `to`? Für Fahrten mit mehreren
---- Halten (zweiter Anbieter): der Zug fährt an `from` in Haltestellen-Richtung ab, mit Loks an beiden
---- Enden auch rückwärts. Gecacht je Start-Haltestelle wie `check`, gleiches Such-Budget.
+--- Can `train` reach the train stop `to` from the train stop `from`? For trips with several
+--- stops (second provider): the train leaves `from` in the direction of the stop, with locomotives at
+--- both ends also backwards. Cached per starting stop like `check`, same search budget.
 function Reach.between(train, from, to, ignore_budget)
   if not (from and from.valid and to and to.valid) then return false end
   local rail = from.connected_rail
   if not (rail and to.connected_rail) then
     Log.debug_once("no-rail:" .. (rail and to.unit_number or from.unit_number),
-      "Haltestelle " .. Log.stop_name(rail and to or from) .. " hat kein Gleis: wird nicht angefahren, bis eins anliegt.")
+      "Train stop " .. Log.stop_name(rail and to or from) .. " has no rail: no train is sent there until there is one.")
     return false
   end
   local both = #train.locomotives.front_movers > 0 and #train.locomotives.back_movers > 0

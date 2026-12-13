@@ -1,8 +1,8 @@
--- Selbsttest R53 (13.12.2026, GitHub #22): Tankstelle mit „Treibstoff anbieten“ und „anfordern“. Eigene Oberfläche.
---   * angeboten wird nur Lok-Treibstoff über der angeforderten Menge (Reserve),
---   * solange ein Zug dort tankt, sind seine Wagen gesperrt, danach wieder frei,
---   * „max. Züge“ = 1: während er tankt, bekommt der zweite Zug keinen Auftrag dorthin,
---   * Zug mit wenig Treibstoff holt dort ab: kein zusätzlicher Tankhalt vor dem Laden,
+-- Self-test R53 (GitHub #22): fuel station with "offer fuel" and "request fuel". Own surface.
+--   * only locomotive fuel above the requested amount (reserve) is offered,
+--   * as long as a train refuels there, its wagons are locked, after that free again,
+--   * "max. trains" = 1: while it refuels, the second train gets no job there,
+--   * a train low on fuel picks up there: no additional refuelling stop before loading,
 local FuelRound = {}
 
 local W = defines.wire_connector_id
@@ -24,7 +24,7 @@ end
 
 local function station_of(e) return remote.call("utl", "get_station", e.unit_number) --[[@as table]] end
 
---- Zug (Lok, Wagen, Lok) mit der vorderen Lok bei `x`, Heimat `depot`, je Lok `coal` Kohle.
+--- Train (locomotive, wagon, locomotive) with the front locomotive at `x`, home `depot`, `coal` coal per locomotive.
 local function train(s, force, x, depot, coal)
   local l1 = s.create_entity({ name = "locomotive", position = { x, LINE }, direction = 4, force = force }) --[[@as LuaEntity]]
   local wagon = s.create_entity({ name = "cargo-wagon", position = { x - 7, LINE }, direction = 4, force = force }) --[[@as LuaEntity]]
@@ -56,7 +56,7 @@ function FuelRound.build()
   local force = game.forces["player"]
   for x = -85, 85, 2 do s.create_entity({ name = "straight-rail", position = { x, LINE }, direction = 4, force = force }) end
   local depot = stop(s, force, "R53-Depot", 10, LINE + 2, true)
-  local back = stop(s, force, "R53-Depot", -10, LINE - 2, false) -- Rückweg aus dem Osten: Halt in Gegenrichtung
+  local back = stop(s, force, "R53-Depot", -10, LINE - 2, false) -- way back from the east: stop in the opposite direction
   local depot2 = stop(s, force, "R53-Depot 2", -30, LINE + 2, true)
   local fuel = stop(s, force, "R53-Tankstelle", 60, LINE + 2, true)
   local req = stop(s, force, "R53-Abnehmer", -60, LINE - 2, false)
@@ -81,7 +81,7 @@ local function delivery_of(r)
   return nil
 end
 
---- Liefert true, wenn R53 fertig ist.
+--- Returns true when R53 is finished.
 function FuelRound.watch(r, check)
   if not r or r.done then return true end
   local t = r.first.l1.valid and r.first.l1.train
@@ -97,12 +97,12 @@ function FuelRound.watch(r, check)
     r.free = game.tick
     check("R53 max. züge zählt den tankenden zug mit", at_fuel and delivery_of(r) == nil)
     remote.call("utl", "set_request", r.req.unit_number, 1, nil, 0)
-    for _, e in pairs(r.second) do e.destroy() end -- steht dem ersten Zug sonst im Weg
-    set_coal(r.first, 150) -- voll: fährt weiter ins Depot
+    for _, e in pairs(r.second) do e.destroy() end -- otherwise in the way of the first train
+    set_coal(r.first, 150) -- full: drives on to the depot
   elseif r.free and not r.ordered and t and t.state == defines.train_state.wait_station and not at_fuel then
     check("R53 wagen nach dem tanken wieder frei", bar(r.first) > 1, bar(r.first))
     r.ordered = game.tick
-    set_coal(r.first, 30) -- wieder knapp: die Tankstelle ist jetzt zugleich der Anbieter
+    set_coal(r.first, 30) -- low again: the fuel station is now the provider at the same time
     remote.call("utl", "set_request", r.req.unit_number, 1, { type = "item", name = "coal" }, 1000)
   elseif r.ordered and not r.loading then
     local d = delivery_of(r)

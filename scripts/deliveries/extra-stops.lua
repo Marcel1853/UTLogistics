@@ -1,14 +1,14 @@
---- Zusätzliche Halte in einer laufenden Lieferung (Schnittstelle add_delivery_stop), z. B. ein
---- Umbau-Bahnhof vor dem Anbieter. Sie sind temporär wie alle UTL-Halte und verschwinden bei einem
---- Abbruch mit der Lieferung (Schedule.clear). Für den Ablauf der Lieferung zählen sie nicht:
---- on_arrive erkennt nur Anbieter und Abnehmer.
+--- Additional stops in a running delivery (interface add_delivery_stop), e.g. a
+--- conversion station in front of the provider. They are temporary like all UTL stops and disappear
+--- with the delivery when it is aborted (Schedule.clear). They do not count for the sequence of the
+--- delivery: on_arrive only recognises provider and requester.
 local Registry = require("scripts.stations.registry")
 local Reservations = require("scripts.deliveries.reservations")
 local Schedule = require("scripts.trains.schedule")
 
 local ExtraStops = {}
 
--- Wo darf eingefügt werden, je nach Stand der Lieferung?
+-- Where may a stop be inserted, depending on the state of the delivery?
 local ALLOWED = {
   before_provider = { to_provider = true },
   after_provider = { to_provider = true, loading = true },
@@ -21,16 +21,16 @@ local function stop_name(unit)
   return stop and stop.valid and stop.backer_name or nil
 end
 
--- Gleistypen für Wegpunkte per Position
+-- rail types for waypoints by position
 local RAIL_TYPES = { "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail", "legacy-straight-rail",
   "legacy-curved-rail", "elevated-straight-rail", "elevated-curved-rail-a", "elevated-curved-rail-b",
   "elevated-half-diagonal-rail" }
 
--- Höchstens so viele Schritte je Pfadsuche (wie bei UTLs Lieferungen, dispatcher/reach.lua)
+-- at most this many steps per path search (as for UTL's deliveries, dispatcher/reach.lua)
 local PATH_STEPS = 20000
 
---- Fahrtrichtung auf `rail`, in der `train` das Gleis erreicht: EINE Pfadsuche mit beiden Richtungen als
---- Ziel (liefert Richtung und Erreichbarkeit zugleich). Rückgabe: Richtung, erreichbar (true/false/nil).
+--- Direction of travel on `rail` in which `train` reaches the rail: ONE path search with both directions as
+--- the goal (gives direction and reachability at once). Returns: direction, reachable (true/false/nil).
 local function direction_for(train, rail)
   if not (train and train.valid) then return defines.rail_direction.front, nil end
   local front, back = defines.rail_direction.front, defines.rail_direction.back
@@ -40,10 +40,10 @@ local function direction_for(train, rail)
   return result.goal_index == 2 and back or front, true
 end
 
---- Ziel aus der Anfrage: `stop` = Haltestelle (LuaEntity oder unit_number) bzw. `station` = UTL-
---- Station (unit), `rail` (+ `rail_direction`) oder `position` = { x, y } (+ `surface`, Standard: die des
---- Zugs) – UTL sucht dann das Gleis dort. Ohne `rail_direction` nimmt UTL die Richtung, in der `train`
---- das Gleis erreicht. Alles optional: Haltestellen bekommen ihren Wegpunkt davor von UTL selbst.
+--- Target from the request: `stop` = train stop (LuaEntity or unit_number) or `station` = UTL
+--- station (unit), `rail` (+ `rail_direction`) or `position` = { x, y } (+ `surface`, default: that of the
+--- train) – UTL then looks for the rail there. Without `rail_direction` UTL uses the direction in which `train`
+--- reaches the rail. All optional: UTL adds the waypoint in front of train stops itself.
 function ExtraStops.target_of(spec, train)
   if spec.station then
     local station = Registry.get(spec.station)
@@ -74,29 +74,29 @@ function ExtraStops.target_of(spec, train)
   if rail and rail.valid then
     if spec.rail_direction then return { rail = rail, rail_direction = spec.rail_direction } end
     local dir, reached = direction_for(train, rail)
-    -- `reached`: Ergebnis der Pfadsuche vom Zug aus – ExtraStops.reachable braucht dann keine zweite
+    -- `reached`: result of the path search from the train – ExtraStops.reachable then does not need a second one
     return { rail = rail, rail_direction = dir, reached = reached }
   end
   return nil
 end
 
---- Ziel als Pfad-Ziel bzw. Start (Haltestelle oder Gleis + Richtung).
+--- Target as a path goal or start (train stop or rail + direction).
 local function goal_of(target)
   if target.object_name == "LuaEntity" then return { train_stop = target } end
   return { rail = target.rail, direction = target.rail_direction }
 end
 
---- Erreicht `train` das Ziel `target`? Ohne `from`: vom Zug aus; mit `from` (vorheriges Ziel): von dort, in
---- beide Richtungen (der Zug darf an einem Halt wenden) – so fallen getrennte Gleisnetze sicher auf, ohne
---- dass gültige Fahrten mit Wenden abgelehnt werden.
+--- Can `train` reach the target `target`? Without `from`: from the train; with `from` (previous target): from
+--- there, in both directions (the train may turn around at a stop) – that way separate rail networks are noticed
+--- reliably without rejecting valid trips that turn around.
 function ExtraStops.reachable(train, from, target)
   if not (train and train.valid) then return false end
-  -- Gleis-Ziel (Tabelle, keine Haltestelle): schon beim Bestimmen der Richtung gesucht
+  -- rail target (table, not a train stop): already searched when determining the direction
   if not from and target.object_name ~= "LuaEntity" and target.reached ~= nil then return target.reached end
   local request = { train = train, goals = { goal_of(target) }, steps_limit = PATH_STEPS }
   if from then
     local rail = from.object_name == "LuaEntity" and from.connected_rail or from.rail
-    if not (rail and rail.valid) then return true end -- ohne Gleis keine Aussage: nicht ablehnen
+    if not (rail and rail.valid) then return true end -- no statement without a rail: do not reject
     request.starts = {
       { rail = rail, direction = defines.rail_direction.front, is_front = true },
       { rail = rail, direction = defines.rail_direction.back, is_front = true },
@@ -105,7 +105,7 @@ function ExtraStops.reachable(train, from, target)
   return game.train_manager.request_train_path(request).found_path == true
 end
 
---- Index des temporären Halts mit Namen `name` ab `from` (nil = nicht gefunden).
+--- Index of the temporary stop named `name` starting at `from` (nil = not found).
 local function find(records, from, name)
   for i = from, #records do
     local record = records[i]
@@ -114,8 +114,8 @@ local function find(records, from, name)
   return nil
 end
 
---- Halt einfügen. Liefert true oder false und einen Grund („unknown-delivery“, „bad-target“,
---- „bad-position“, „no-schedule“, „stop-not-found“).
+--- Insert a stop. Returns true or false and a reason ("unknown-delivery", "bad-target",
+--- "bad-position", "no-schedule", "stop-not-found").
 function ExtraStops.add(delivery, spec)
   if not (delivery and delivery.train and delivery.train.valid) then return false, "unknown-delivery" end
   spec = spec or {}
@@ -138,7 +138,7 @@ function ExtraStops.add(delivery, spec)
   else
     local found = find(records, current, stop_name(Reservations.pickup_unit(delivery)))
     if found and where == "before_provider" then
-      -- Schienen-Wegpunkt direkt vor dem Anbieter gehört zu ihm: davor einfügen
+      -- the rail waypoint right in front of the provider belongs to it: insert before that
       local before = records[found - 1]
       if found - 1 >= current and before and before.temporary and before.rail then found = found - 1 end
       index = found
@@ -150,7 +150,7 @@ function ExtraStops.add(delivery, spec)
 
   local heading = schedule.current == index
   Schedule.insert(schedule, index, target, spec.wait)
-  if heading then schedule.go_to_station(index) end -- fuhr schon zum Anbieter: erst zum neuen Halt
+  if heading then schedule.go_to_station(index) end -- was already going to the provider: to the new stop first
   delivery.extra_stops = (delivery.extra_stops or 0) + 1
   return true
 end

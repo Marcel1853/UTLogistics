@@ -1,13 +1,13 @@
---- „Tanken bis (%)“ (Karteneinstellung utl-fuel-target): Ein Zug an einer UTL-Tankstelle fährt weiter, sobald
---- seine leerste Lok diesen Füllstand erreicht – statt bis „voll“ zu warten. 100 = wie bisher (voll oder 30 s
---- ohne Bewegung, schedule.lua FUEL_WAIT).
+--- "Refuel until (%)" (map setting utl-fuel-target): a train at a UTL fuel station leaves as soon as
+--- its emptiest locomotive reaches this level – instead of waiting until "full". 100 = wait until full (or 30 s
+--- without activity, schedule.lua FUEL_WAIT).
 ---
---- Der Zug wird losgelassen, indem die Bedingung „Treibstoff voll“ seines Tankhalts zu „0 s vergangen“ wird; er
---- verlässt den Halt also ganz normal, und UTLs übrige Abläufe (Abfahrt, nächster Auftrag) bleiben unberührt.
---- Ziel mindestens „Tanken unter“ + 10 Punkte: sonst kommt der Zug knapp darunter im Depot an, UTL meldet
---- „konnte nicht volltanken“ und schickt ihn gleich wieder tanken (Idee und Messung: Mod „K2SO co-op tweaks“, T39).
+--- The train is released by changing the condition "fuel full" of its fuel stop to "0 s passed"; so it
+--- leaves the stop quite normally, and the other processes of UTL (departure, next job) are not affected.
+--- The target is at least "Refuel below" + 10 points: otherwise the train arrives in the depot just below it, UTL reports
+--- "could not fill up" and sends it to refuel again right away (idea and measurement: mod "K2SO co-op tweaks", T39).
 ---
---- Leistung: nur Züge, die gerade an einer UTL-Tankstelle warten (storage.trains.refueling), geprüft im Heartbeat.
+--- Performance: only trains waiting at a UTL fuel station right now (storage.trains.refueling), checked in the heartbeat.
 local Config = require("scripts.core.config")
 local Fuel = require("scripts.trains.fuel")
 local Registry = require("scripts.stations.registry")
@@ -15,10 +15,10 @@ local RefuelLock = require("scripts.trains.refuel-lock")
 
 local RefuelTarget = {}
 
-local MARGIN = 10 -- Prozentpunkte über „Tanken unter“
-local FUEL_INACTIVITY = 30 * 60 -- wie FUEL_WAIT in schedule.lua
+local MARGIN = 10 -- percentage points above "Refuel below"
+local FUEL_INACTIVITY = 30 * 60 -- like FUEL_WAIT in schedule.lua
 
---- Wirksames Ziel in Prozent (100 = aus).
+--- Effective target in percent (100 = off).
 function RefuelTarget.target()
   local cfg = Config.get()
   local target = cfg and cfg.fuel_target or 100
@@ -26,7 +26,7 @@ function RefuelTarget.target()
   return math.min(100, math.max(target, (cfg.fuel_threshold or 0) + MARGIN))
 end
 
---- Index des UTL-Tankhalts, an dem der Zug gerade wartet, und die Station; sonst nil.
+--- Index of the UTL fuel stop where the train is waiting right now, and the station; otherwise nil.
 local function fuel_wait_index(train)
   if not (train.valid and train.state == defines.train_state.wait_station) then return nil end
   local stop = train.station
@@ -44,7 +44,7 @@ local function fuel_wait_index(train)
   return index, station
 end
 
---- Zugzustand geändert (trains/init.lua): Ankunft an einer Tankstelle merken, Abfahrt vergessen.
+--- Train state changed (trains/init.lua): remember the arrival at a fuel station, forget it at departure.
 function RefuelTarget.state_changed(train)
   local refueling = storage.trains.refueling
   if not refueling then
@@ -54,13 +54,13 @@ function RefuelTarget.state_changed(train)
   local _, station = fuel_wait_index(train)
   if station then
     refueling[train.id] = train
-    RefuelLock.set(train, station) -- Station bietet auch Treibstoff an: Wagen sperren, solange er tankt
+    RefuelLock.set(train, station) -- the station provides fuel too: lock the wagons while it refuels
   else
     refueling[train.id] = nil
   end
 end
 
---- Heartbeat: wartende Züge prüfen und losschicken, sobald das Ziel erreicht ist.
+--- Heartbeat: check waiting trains and let them go as soon as the target is reached.
 function RefuelTarget.check()
   RefuelLock.sweep()
   local refueling = storage.trains.refueling

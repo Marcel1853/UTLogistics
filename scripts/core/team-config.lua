@@ -1,13 +1,13 @@
---- Werte je Team (Force): Mehrere Teams auf einem Server können z. B. unterschiedliche Lade-Werte
---- haben. Fehlt ein Team-Wert, gilt der Kartenwert (Config). Einstellbar im UTL-Manager, Reiter
---- „Einstellungen“ – von den Team-Leitern (teams.lua). Gibt es keine Teams (alle Spieler in einer
---- Force), zählen nur die Kartenwerte.
+--- Values per team (force): several teams on one server can e.g. have different loading values.
+--- If a team value is missing, the map value applies (Config). Can be set in the UTL Manager, tab
+--- "Settings" – by the team leaders (teams.lua). If there are no teams (all players in one
+--- force), only the map values count.
 local Config = require("scripts.core.config")
 local Teams = require("scripts.core.teams")
 
 local TeamConfig = {}
 
---- Team-Werte mit zugehöriger Karten-Einstellung (Standard) – Reihenfolge wie im Manager.
+--- Team values with the matching map setting (default) – order as in the manager.
 TeamConfig.KEYS = {
   { key = "load_timeout", setting = "utl-load-timeout" },
   { key = "unload_timeout", setting = "utl-unload-timeout" },
@@ -19,7 +19,7 @@ local function force_index(force)
   return force and force.valid and force.index or nil
 end
 
---- Wert für ein Team: eigener Wert (nur wenn es Teams gibt) oder der Kartenwert.
+--- Value for a team: its own value (only if there are teams) or the map value.
 function TeamConfig.get(force, key)
   local index = force_index(force)
   local own = index and Teams.active() and storage.team_config[index]
@@ -28,14 +28,14 @@ function TeamConfig.get(force, key)
   return cfg and cfg[key]
 end
 
---- Hat das Team einen eigenen Wert? (Ohne Teams zählen nur die Kartenwerte.)
+--- Does the team have its own value? (Without teams only the map values count.)
 function TeamConfig.is_own(force, key)
   local index = Teams.active() and force_index(force) or nil
   local own = index and storage.team_config[index]
   return own ~= nil and own[key] ~= nil
 end
 
---- Eigenen Wert setzen; nil = zurück auf den Kartenwert.
+--- Set an own value; nil = back to the map value.
 function TeamConfig.set(force, key, value)
   local index = force_index(force)
   if not index then return end
@@ -44,7 +44,7 @@ function TeamConfig.set(force, key, value)
   storage.team_config[index] = next(own) and own or nil
 end
 
---- Force gelöscht oder zusammengelegt: Werte der alten Force verwerfen.
+--- Force deleted or merged: drop the values of the old force.
 function TeamConfig.forget(index)
   storage.team_config[index] = nil
 end

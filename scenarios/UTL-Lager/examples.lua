@@ -1,12 +1,12 @@
---- Szenario „UTL-Lager“: vier kleine Beispiele auf eigenen Strecken unterhalb des Rundkurses, jedes
---- in einem eigenen Netz (stören sich nicht untereinander und nicht mit dem Rundkurs):
----   A „Zwei Lager“      – zu voll gibt einmal an zu leer, dann Ruhe; danach Kisten zurücksetzen
----   B „Restladung“      – kein Cleanup im Netz: der Zug bringt den Rest ins Lager, das ihn als
----                         Reserve wieder anbietet
----   C „Cleanup-Stufen“  – Anbieter (näher) und Cleanup (weiter weg); die Stufe wechselt je Lieferung
----   D „Zwei Waren“      – Lager mit Grenzen für Eisen und Kupfer, auf Wunsch beides in einer Fahrt
---- Gesteuert wird nur, was ein Spieler sonst von Hand täte (Kisten zurücksetzen, Rest in den Zug,
---- Stufe umstellen, Kohle nachfüllen); das Erklärfenster sagt es jeweils.
+--- Scenario "UTL-Lager": four small examples on lines of their own below the circular track, each
+--- in a network of its own (they do not disturb each other or the circular track):
+---   A "Two storages"       – too full gives once to too empty, then it is quiet; after that the chests are reset
+---   B "Leftover cargo"     – no cleanup in the network: the train brings the rest to the storage, which offers it
+---                            again as a reserve
+---   C "Cleanup ranks"      – provider (closer) and cleanup (further away); the rank changes with every delivery
+---   D "Two items"          – storage with limits for iron and copper, both in one trip if possible
+--- Only what a player would otherwise do by hand is controlled (reset chests, put leftovers into the train,
+--- change the rank, refill coal); the explanation window says so each time.
 local Lines = require("__UTLogistics__/scenarios/UTL-Lager/lines")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
@@ -31,15 +31,15 @@ end
 Examples.count = count
 
 local function depot(line, network, name)
-  -- bei x = 9: ein geparkter Zug (x −12 … 9) steht dann nicht vor den Greifarmen des linken
-  -- Bahnhofs (x −22 … −16) – sonst zögen sie der hinteren Lok die Kohle heraus
+  -- at x = 9: a parked train (x −12 … 9) is then not in front of the inserters of the left
+  -- station (x −22 … −16) – otherwise they would pull the coal out of the rear locomotive
   local stop = Lines.stop(line, name, 9, true)
   configure(stop, { mode = "depot", network = network })
   return stop
 end
 
---- Lade- und Entlade-Greifarm mit Umlade-Greifarm dazwischen (wie am Lager im Rundkurs), am
---- Wagenplatz einer Haltestelle nach Osten. Geschaltet über utl-loading.
+--- Loading and unloading inserter with a transfer inserter in between (like the storage on the circular track), at
+--- the wagon position of a train stop facing east. Controlled via utl-loading.
 local function two_way(stop, line)
   local x = stop.position.x - Lines.X0
   local y, cy = line + 1.5, line + 2.5
@@ -67,7 +67,7 @@ function Examples.build(surface, force)
   for _, line in pairs(LINES) do Lines.rails(line) end
   local ex = {}
 
-  -- A: zwei Lager
+  -- A: two storages
   local L = LINES.two
   local a = { name = "two", depot = depot(L, "Zwei Lager", "Depot A") }
   a.full = Lines.stop(L, "Lager voll", 29, true)
@@ -82,7 +82,7 @@ function Examples.build(surface, force)
   a.round, a.calm = 1, nil
   ex.two = a
 
-  -- B: Restladung ins Lager
+  -- B: leftover cargo into the storage
   L = LINES.rest
   local b = { name = "rest", depot = depot(L, "Restladung", "Depot B") }
   b.storage = Lines.stop(L, "Lager nimmt Rest", 29, true)
@@ -97,7 +97,7 @@ function Examples.build(surface, force)
   b.given, b.taken = 1, 0
   ex.rest = b
 
-  -- C: Cleanup-Stufen
+  -- C: cleanup ranks
   L = LINES.tiers
   local c = { name = "tiers", depot = depot(L, "Cleanup-Stufen", "Depot C") }
   c.provider = Lines.stop(L, "Kupfer-Anbieter", 13, true)
@@ -116,7 +116,7 @@ function Examples.build(surface, force)
   c.results = {}
   ex.tiers = c
 
-  -- D: Lager mit zwei Waren
+  -- D: storage with two items
   L = LINES.multi
   local d = { name = "multi", depot = depot(L, "Zwei Waren", "Depot D") }
   d.provider = Lines.stop(L, "Anbieter Eisen + Kupfer", 29, true)
@@ -132,15 +132,15 @@ function Examples.build(surface, force)
   d.trips, d.both, d.seen = 0, 0, {}
   ex.multi = d
 
-  -- Schilder am Anfang jeder Strecke
+  -- signs at the start of every line
   for key, line in pairs(LINES) do
     Signs.place(surface, { Lines.X0 - 20, line - 7 }, "lager-ex-" .. key, IRON)
   end
   return ex
 end
 
---- Rote Kabel der Auftrags-Ausgabe an die geschalteten Greifarme (Beispiel B). false, solange die
---- Ausgabe noch fehlt (UTL legt sie einen Moment nach dem Einstellen an).
+--- Red wires of the job output to the controlled inserters (example B). false as long as the
+--- output is still missing (UTL creates it a moment after configuring).
 function Examples.wire(ex)
   local b = ex.rest
   local p = b.storage.position
@@ -165,7 +165,7 @@ local function refuel(train)
   end
 end
 
---- Einmal pro Sekunde: Ablauf steuern und je Beispiel die Anzeige fürs Fenster liefern:
+--- Once per second: control the sequence and return the display for the window per example:
 --- { current, follow, big, note }.
 function Examples.tick(ex, deliveries)
   local by = {}
@@ -184,7 +184,7 @@ function Examples.tick(ex, deliveries)
     step = 4
     a.calm = a.calm or game.tick
     if game.tick - a.calm > 40 * 60 then
-      -- neue Runde: „Lager voll“ wieder auf 1600, „Lager leer“ ausräumen
+      -- new round: "storage full" back to 1600, clear out "storage empty"
       for _, chest in pairs(a.full_bay.chests) do chest.clear_items_inside(); chest.insert({ name = "iron-plate", count = 800 }) end
       for _, chest in pairs(a.empty_bay.chests) do chest.clear_items_inside() end
       a.round, a.calm, a.reset = a.round + 1, nil, game.tick
@@ -212,7 +212,7 @@ function Examples.tick(ex, deliveries)
     elseif cargo > 0 and not db then
       step = (at == b.depot) and 1 or 2
     elseif stock < 50 and not db and at == b.depot then
-      -- Lager leer, Zug frei: neuer Rest „vom letzten Auftrag“
+      -- storage empty, train free: new leftover "from the last job"
       b.wait = b.wait or game.tick
       if game.tick - b.wait > 10 * 60 then
         b.wagon.insert({ name = "copper-plate", count = 300 })
@@ -227,8 +227,8 @@ function Examples.tick(ex, deliveries)
   local c = ex.tiers
   refuel(c.train)
   local dc = by["Cleanup-Stufen"]
-  -- Lieferung beendet (aus der Liste verschwunden; das Entladen ist kürzer als eine Sekunde):
-  -- Ergebnis merken, nächste Stufe, Cleanup wieder auffüllen
+  -- Delivery finished (disappeared from the list; unloading is shorter than one second):
+  -- remember the result, next rank, refill the cleanup
   local before = c.tier
   if c.active and (not dc or dc.id ~= c.active.id) then
     c.results[c.active.tier] = c.active.provider == c.cleanup.unit_number and "cleanup" or "provider"
@@ -237,7 +237,7 @@ function Examples.tick(ex, deliveries)
     for _, chest in pairs(c.cleanup_bay.chests) do chest.clear_items_inside(); chest.insert({ name = "copper-plate", count = 400 }) end
   end
   if dc and (not c.active or dc.id ~= c.active.id) then
-    -- eine Anschlussfahrt entsteht beim Entladen, also noch unter der vorigen Stufe
+    -- a follow-up trip is created while unloading, so still under the previous rank
     c.active = { id = dc.id, provider = dc.provider, tier = dc.chained and before or c.tier }
   elseif not dc then
     c.active = nil
@@ -250,8 +250,8 @@ function Examples.tick(ex, deliveries)
   -- D
   local d = ex.multi
   refuel(d.train)
-  -- die „Fabrik“: verbraucht beides gleichmäßig (4 Eisen, 2 Kupfer je Sekunde, passend zu den
-  -- Grenzen) – so fallen beide Waren zugleich unter Mindest und kommen in einer Fahrt
+  -- the "factory": uses both evenly (4 iron, 2 copper per second, matching the
+  -- limits) – so both items fall below the minimum at the same time and arrive in one trip
   local need = { ["iron-plate"] = 4, ["copper-plate"] = 2 }
   for _, chest in pairs(d.bay.chests) do
     for item, n in pairs(need) do

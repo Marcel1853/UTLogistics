@@ -1,9 +1,9 @@
---- Stationsfenster: drei Reiter „Station“, „Werte“, „Optionen“.
----   links:  Status, Vorschau, Netzwerk, Rollen, Mengen-Editor, Anforderungs-Slots, Live-Waren
----   rechts: Abschnitte Allgemein / Anbieter / Abnehmer / Depot mit Symbol-Zeilen
---- UTL-Combinator:  eigenes Fenster, beide Kästen nebeneinander.
---- UTL-Haltestelle: Panel links am Vanilla-Haltestellenfenster (rechts sitzt das Schaltungs-Panel), Kästen untereinander,
----                  ohne Vorschau (die zeigt Vanilla schon).
+--- Station window: three tabs "Station", "Values", "Options".
+---   left:  status, preview, network, roles, amount editor, request slots, live items
+---   right: sections general / provider / requester / depot with icon rows
+--- UTL combinator:  own window, both boxes side by side.
+--- UTL train stop:  panel on the left of the vanilla train stop window (the circuit panel is on the right), boxes one
+---                  below the other, without a preview (vanilla already shows it).
 local C = require("scripts.core.constants")
 local Builder = require("scripts.gui.common.builder")
 local Main = require("scripts.gui.station.panel-main")
@@ -20,22 +20,22 @@ local Fields = require("scripts.stations.fields")
 local Window = {}
 
 local NAME = "utl_station_window"
--- Im freien Modus: kleines Panel am Vanilla-Haltestellenfenster nur mit den Positions-Knöpfen. Das freie Fenster
--- liegt nach dem Öffnen hinter dem Haltestellenfenster (Factorio legt das zuletzt geöffnete/angeklickte nach vorn)
--- – ohne dieses Panel kam man nicht mehr ans Andocken (Fehlermeldung 00swinter, 04.11.2026).
+-- In free mode: small panel at the vanilla train stop window with only the position buttons. After opening, the free
+-- window is behind the train stop window (Factorio puts the one opened/clicked last in front)
+-- – without this panel it would be impossible to dock it again.
 local DOCK = "utl_station_dock"
--- Bei jedem Umbau des Fensters erhöhen: offene Fenster aus alten Spielständen werden dann
--- geschlossen statt mit falschem Aufbau aufgefrischt.
-local GUI_VERSION = 25 -- 25: Reiter auch beim Kombinator · 24: Reiter „Optionen“ (Ausgabe, Platz, pausiert) · 23: Reiter scrollen statt über den Bildschirm hinaus · 22: Schalter „pausiert“ · 21: 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
--- 20: Andock-Panel im freien Modus (Knöpfe links/rechts/frei am Haltestellenfenster)
--- 19: Rollen und Abschnitte von Add-ons (Schnittstelle für andere Mods)
--- 18: Position des Panels wählbar (links/rechts/frei), Tankstelle „Treibstoff anfordern“
--- 17: Rolle „Aktiver Anbieter“, Rollen im Rahmen
--- 16: Schalter „über den Weltraumaufzug liefern“ (nur mit Space Exploration)
--- 15: Depot-Ausgabe, Panel auch am UTL-Hafen
+-- Increase on every change of the window layout: open windows from old saves are then
+-- closed instead of being refreshed with the wrong layout.
+local GUI_VERSION = 25 -- 25: tabs for the combinator too · 24: "Options" tab (output, position, paused) · 23: tabs scroll instead of going beyond the screen · 22: switch "paused" · 21: hints and "Why is no train coming?" below the status · 11: network section tidied up · 12: cleanup offer · 13: storage · 14: calculating with s
+-- 20: docking panel in free mode (buttons left/right/free at the train stop window)
+-- 19: roles and sections of add-ons (interface for other mods)
+-- 18: position of the panel can be chosen (left/right/free), fuel station "Request fuel"
+-- 17: role "Active provider", roles in a frame
+-- 16: switch "deliver via the space elevator" (only with Space Exploration)
+-- 15: depot output, panel at the UTL port too
 
---- Namen der UTL-Haltestellen, an deren Fenster das Panel hängt – nur die, die es als Prototyp
---- gibt (den UTL-Hafen nur mit Cargo Ships).
+--- Names of the UTL train stops to whose window the panel is attached – only those that exist as a
+--- prototype (the UTL port only with Cargo Ships).
 local function anchor_names()
   local names = {}
   for name in pairs(C.utl_stops) do
@@ -44,16 +44,16 @@ local function anchor_names()
   table.sort(names)
   return names
 end
--- Breiten passend zum Inhalt (Kasten-Innenrand 2 × 12 px):
-local WIDTH = 10 * 40 + 24 -- eine Spalte: 10 Slots
+-- widths to match the content (inner border of the box 2 × 12 px):
+local WIDTH = 10 * 40 + 24 -- one column: 10 slots
 local COLUMN_GAP = 12
 
 function Window.is_window(element)
   return element and element.valid and element.name == NAME
 end
 
---- Wo das Panel an der UTL-Haltestelle sitzt (je Spieler, Wunsch Marcel): "left" (Standard),
---- "right" oder "free" (eigenes, verschiebbares Fenster).
+--- Where the panel sits at the UTL train stop (per player): "left" (default),
+--- "right" or "free" (own movable window).
 local POSITIONS = { "left", "right", "free" }
 function Window.position(player_index)
   local p = storage.station_window_pos and storage.station_window_pos[player_index]
@@ -72,7 +72,7 @@ function Window.close(player_index)
   storage.guis[player_index] = nil
   local frame = gui and gui.frame
   if frame and frame.valid then
-    -- freies Fenster: Stelle merken
+    -- free window: remember the position
     if gui.free and frame.parent and frame.parent.name == "screen" then
       storage.station_window_pos = storage.station_window_pos or {}
       local p = storage.station_window_pos[player_index] or { side = "free" }
@@ -84,7 +84,7 @@ function Window.close(player_index)
   if gui and gui.dock and gui.dock.valid then gui.dock.destroy() end
 end
 
---- Alle UTL-Fenster schließen (nach Mod-Update); auch verwaiste ohne storage-Eintrag.
+--- Close all UTL windows (after a mod update); also orphaned ones without a storage entry.
 function Window.close_all()
   for player_index in pairs(storage.guis) do Window.close(player_index) end
   for _, player in pairs(game.players) do
@@ -96,8 +96,8 @@ function Window.close_all()
   end
 end
 
---- Pfeile „links / rechts / frei“ in der Titelleiste des Haltestellen-Panels (wie Vanilla
---- „zurück/weiter“); die aktive Stellung ist gedrückt.
+--- Arrows "left / right / free" in the title bar of the train stop panel (like vanilla
+--- "back/forward"); the active position is pressed.
 local function position_buttons(bar, player)
   local side = Window.position(player.index)
   local sprites = { left = "utility/backward_arrow", right = "utility/forward_arrow", free = "utility/expand" }
@@ -107,7 +107,7 @@ local function position_buttons(bar, player)
   end
 end
 
---- Andock-Panel am Vanilla-Haltestellenfenster (nur im freien Modus): Titel und die Knöpfe links/rechts/frei.
+--- Docking panel at the vanilla train stop window (only in free mode): title and the buttons left/right/free.
 local function dock_panel(player)
   local panel = player.gui.relative.add({
     type = "frame",
@@ -123,8 +123,8 @@ local function dock_panel(player)
   return panel
 end
 
---- `standalone`: Haltestellen-Panel als eigenes Fenster statt am Vanilla-Haltestellenfenster (Tipps-
---- Szenen: dort schöbe das Schaltungsfenster der Haltestelle das Panel aus dem Bild).
+--- `standalone`: train stop panel as a window of its own instead of at the vanilla train stop window (tips
+--- scenes: there the circuit window of the train stop would push the panel out of the picture).
 local function create_frame(player, station, standalone)
   local side = Window.position(player.index)
   if station.kind == "stop" and not standalone and side ~= "free" then
@@ -134,12 +134,12 @@ local function create_frame(player, station, standalone)
       direction = "vertical",
       anchor = {
         gui = defines.relative_gui_type.train_stop_gui,
-        -- Standard links (rechts sitzt das Schaltungs-Panel); wählbar über die Knöpfe oben im Panel
+        -- left by default (the circuit panel is on the right); can be chosen with the buttons at the top of the panel
         position = side == "right" and defines.relative_gui_position.right or defines.relative_gui_position.left,
-        names = anchor_names(), -- UTL-Haltestelle und (mit Cargo Ships) UTL-Hafen
+        names = anchor_names(), -- UTL train stop and (with Cargo Ships) UTL port
       },
     })
-    -- eigene Titelleiste (statt caption): Platz für die Positions-Pfeile wie bei Vanilla „zurück/weiter“
+    -- own title bar (instead of caption): room for the position arrows like vanilla "back/forward"
     local bar = panel.add({ type = "flow", style = "flib_titlebar_flow" })
     bar.add({ type = "label", style = "frame_title", caption = { "utl-gui.station-title" }, ignored_by_interaction = true })
     bar.add({ type = "empty-widget", style = "flib_horizontal_pusher", ignored_by_interaction = true })
@@ -151,15 +151,15 @@ local function create_frame(player, station, standalone)
   if station.kind == "stop" and side == "free" and saved and saved.location then
     frame.location = saved.location
   elseif station.kind == "stop" and side == "free" and not standalone then
-    -- erstes freies Fenster links oben statt mittig: so verdeckt es das Haltestellenfenster nicht
+    -- first free window at the top left instead of centred: that way it does not cover the train stop window
     frame.location = { x = math.floor(24 * player.display_scale), y = math.floor(player.display_resolution.height * 0.12) }
   else
     frame.auto_center = true
   end
   local bar = Builder.titlebar(frame, { "utl-gui.station-title" }, "close")
-  frame.bring_to_front() -- freies Fenster: möglichst vor dem Haltestellen-Fenster
+  frame.bring_to_front() -- free window: in front of the train stop window if possible
   if station.kind == "stop" and not standalone then
-    -- Positions-Pfeile vor dem Schließen-Knopf
+    -- position arrows before the close button
     local close = bar.children[#bar.children]
     position_buttons(bar, player)
     close.destroy()
@@ -170,8 +170,8 @@ local function create_frame(player, station, standalone)
 end
 
 
---- Inhalt eines Reiters: scrollt, statt höher als der Bildschirm zu werden. Sonst schöbe Factorio das
---- Haltestellenfenster nach unten (Lager mit 20 Waren plus Hinweise, Marcel 12.12.2026).
+--- Content of a tab: scrolls instead of getting higher than the screen. Otherwise Factorio would push the
+--- train stop window down (storage with 20 items plus hints).
 local function tab_page(tabs, player)
   local page = tabs.add({ type = "scroll-pane", direction = "vertical", horizontal_scroll_policy = "never",
     vertical_scroll_policy = "auto", style = "flib_naked_scroll_pane_no_padding" })
@@ -188,7 +188,7 @@ local function box(parent, width)
   return flow
 end
 
---- Spalten eines Reiters: eine (zweimal dieselbe) oder zwei nebeneinander.
+--- Columns of a tab: one (the same one twice) or two side by side.
 local function columns(page, single)
   if single then
     local only = box(page, WIDTH)
@@ -200,7 +200,7 @@ local function columns(page, single)
 end
 
 function Window.open(player, station, standalone)
-  -- Neuaufbau derselben Station (Enter, ⟲, Rolle …): Reiter und verschobene Position behalten
+  -- rebuild of the same station (Enter, ⟲, role …): keep the tab and the moved position
   local previous = storage.guis[player.index]
   local keep_tab, keep_location = nil, nil
   if previous and previous.unit == station.unit then
@@ -209,19 +209,19 @@ function Window.open(player, station, standalone)
     if old and old.valid and old.parent == player.gui.screen then keep_location = old.location end
   end
   Window.close(player.index)
-  -- Reste alter Fenster/Panels ohne storage-Eintrag (z. B. aus älteren Spielständen).
+  -- remains of old windows/panels without a storage entry (e.g. from older saves).
   for _, root in ipairs({ player.gui.screen, player.gui.relative }) do
     for _, name in ipairs({ NAME, DOCK }) do
       if root[name] then root[name].destroy() end
     end
   end
 
-  Fields.fill(station.config) -- fehlende Werte älterer Stationen ergänzen
+  Fields.fill(station.config) -- add missing values of older stations
   local is_stop = station.kind == "stop"
   local frame = create_frame(player, station, standalone)
   if keep_location and frame.parent == player.gui.screen then frame.location = keep_location end
-  -- Drei Reiter statt alles untereinander. Das Panel an der Haltestelle ist schmal (eine Spalte); das eigene Fenster
-  -- des Kombinators hat Platz für zwei Spalten.
+  -- Three tabs instead of everything one below the other. The panel at the train stop is narrow (one column); the own
+  -- window of the combinator has room for two columns.
   local tabs = frame.add({ type = "tabbed-pane" })
   local pages = {}
   for i, name in ipairs({ "station", "values", "options" }) do
@@ -234,7 +234,7 @@ function Window.open(player, station, standalone)
   local left, left2 = columns(pages[1], is_stop)
   local main = Main.build(left, station, not is_stop)
   if is_stop then left.add({ type = "line" }) end
-  -- Lager: Mindest/Höchst je Ware statt Anforderungs-Slots
+  -- storage: minimum/maximum per item instead of request slots
   local requests = nil
   if not StorageSection.build(left2, station) then requests = RequestsSection.build(left2, station) end
   local goods = Goods.build(left2, station)
@@ -243,14 +243,14 @@ function Window.open(player, station, standalone)
   local values, right = columns(pages[2], is_stop)
   Values.build(values, right, station)
   CleanupSection.build(right, station)
-  -- Abschnitte von Add-ons (register_gui_section): leeren Flow übergeben, das Add-on baut darin
+  -- sections of add-ons (register_gui_section): hand over an empty flow, the add-on builds in it
   for _, entry in ipairs(Addons.list("sections")) do
     local flow = right.add({ type = "flow", direction = "vertical", tags = { utl_addon = entry.mod } })
     Addons.call(entry.mod, entry.interface, entry.build, flow, station.unit, player.index)
     if flow.valid and #flow.children == 0 then flow.destroy() end
   end
 
-  -- Beim Combinator ersetzt unser Fenster das Vanilla-Fenster.
+  -- For the combinator our window replaces the vanilla window.
   if standalone or not is_stop then player.opened = frame end
   local free = station.kind == "stop" and not standalone and Window.position(player.index) == "free"
   storage.guis[player.index] = {
@@ -260,11 +260,11 @@ function Window.open(player, station, standalone)
   Window.refresh(player.index)
 end
 
---- Aktualisiert Status und Live-Waren. Schließt das Fenster, wenn die Station weg ist.
+--- Updates status and live items. Closes the window if the station is gone.
 function Window.refresh(player_index)
   local gui = storage.guis[player_index]
   if not gui then return end
-  if gui.version ~= GUI_VERSION then -- Fenster aus älterer Mod-Fassung
+  if gui.version ~= GUI_VERSION then -- window from an older mod version
     Window.close(player_index)
     return
   end
@@ -277,7 +277,7 @@ function Window.refresh(player_index)
   Goods.refresh(gui.goods, station)
 end
 
---- Heartbeat-Aufgabe: nur offene Fenster auffrischen.
+--- Heartbeat task: only refresh open windows.
 function Window.refresh_all()
   for player_index in pairs(storage.guis) do
     local player = game.get_player(player_index)
@@ -285,7 +285,7 @@ function Window.refresh_all()
   end
 end
 
---- Reiter wählen (1 = Station, 2 = Werte, 3 = Optionen).
+--- Select a tab (1 = Station, 2 = Values, 3 = Options).
 function Window.select_tab(player_index, index)
   local gui = Window.get(player_index)
   if gui and gui.tabs and gui.tabs.valid then gui.tabs.selected_tab_index = index end

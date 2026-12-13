@@ -1,5 +1,5 @@
---- Netz-Kombinator mit Lampe am Startplatz des Beispiel-Szenarios: Modus „Züge“, die Lampe
---- leuchtet, solange ein Zug einen Auftrag fährt. Zum Nachbauen – Fenster per Klick öffnen.
+--- Network combinator with a lamp at the starting point of the example scenario: mode "Trains", the lamp
+--- is lit while a train is doing a job. To be copied – open the window with a click.
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
 local W = defines.wire_connector_id

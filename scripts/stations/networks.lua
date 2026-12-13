@@ -1,37 +1,37 @@
---- Netzwerke: Jede Station hat ein Heimatnetz (`cfg.network`, Standard „default“). Netze lassen
---- sich zu einem **Stern** verbinden: ein Zentrum und bis zu drei Partner (je nach Forschung).
+--- Networks: every station has a home network (`cfg.network`, default "default"). Networks can
+--- be linked to a **star**: one centre and up to three partners (depending on research).
 ---
----   * Zentrum und Partner helfen sich gegenseitig: Züge, Depots, Tankstellen und Cleanups des
----     einen bedienen auch den anderen.
----   * Partner helfen sich **nicht** untereinander.
----   * Ein Netz gehört zu höchstens einem Stern – als Zentrum oder als Partner. Ein Partner kann
----     keine eigenen Partner haben und nirgends sonst Partner sein. So entstehen keine Ketten.
----   * Die Zahl der Netze ist frei; begrenzt ist nur die Zahl der Partner je Zentrum.
----   * Sterne gelten je Ort = Oberfläche + Team: auf Vulcanus kann man eigene bilden, und jedes
----     Team hat seine eigenen (gleich benannte Netze verschiedener Teams arbeiten nie zusammen).
+---   * Centre and partners help each other: trains, depots, fuel stations and cleanups of
+---     one also serve the other.
+---   * Partners do **not** help each other.
+---   * A network belongs to at most one star – as centre or as partner. A partner cannot have
+---     partners of its own and cannot be a partner anywhere else. So there are no chains.
+---   * The number of networks is unlimited; only the number of partners per centre is limited.
+---   * Stars apply per place = surface + team: you can build your own ones on Vulcanus, and every
+---     team has its own (networks of different teams with the same name never work together).
 ---
---- Die Funktionen nehmen einen **Ort** (`Networks.place`) statt einer Oberfläche.
---- Speicher: storage.network_links[place] = {
----   partners = { [zentrum] = { [partner] = true } },
----   center_of = { [partner] = zentrum },
+--- The functions take a **place** (`Networks.place`) instead of a surface.
+--- Storage: storage.network_links[place] = {
+---   partners = { [centre] = { [partner] = true } },
+---   center_of = { [partner] = centre },
 --- }
 local Networks = {}
 
--- Ort = Oberfläche * 2^20 + Team. Force-Indizes wachsen mit jeder erzeugten Force weiter und
--- werden nie neu vergeben, deshalb reichlich Luft (Lua rechnet bis 2^53 genau).
+-- Place = surface * 2^20 + team. Force indexes keep growing with every force that is created and
+-- are never reused, hence plenty of room (Lua is exact up to 2^53).
 local FORCES = 1048576
 
---- Ort aus Oberfläche und Team (Force-Index).
+--- Place from surface and team (force index).
 function Networks.place(surface_index, force_index)
   return surface_index * FORCES + force_index
 end
 
---- Ort einer Haltestelle/Lok.
+--- Place of a train stop/locomotive.
 function Networks.place_of(entity)
   return entity.surface_index * FORCES + entity.force_index
 end
 
---- Oberfläche und Team eines Orts.
+--- Surface and team of a place.
 function Networks.split_place(place)
   return math.floor(place / FORCES), place % FORCES
 end
@@ -57,7 +57,7 @@ local function count(set)
   return n
 end
 
---- Arbeiten zwei Netze zusammen? Gleiches Netz oder Zentrum ↔ Partner.
+--- Do two networks work together? Same network or centre ↔ partner.
 function Networks.related(surface_index, a, b)
   if a == b then return true end
   local links = links_of(surface_index)
@@ -66,7 +66,7 @@ function Networks.related(surface_index, a, b)
   return center_of[a] == b or center_of[b] == a
 end
 
---- Das Netz selbst und alle Netze, die ihm helfen (für die Zug-Pools des Dispatchers).
+--- The network itself and all networks that help it (for the train pools of the dispatcher).
 function Networks.related_list(surface_index, name)
   local list = { name }
   local links = links_of(surface_index)
@@ -80,8 +80,8 @@ function Networks.related_list(surface_index, name)
   return list
 end
 
---- Rolle eines Netzes: { role = "center" | "partner" | nil, center = …, partners = { … } }.
---- Partner alphabetisch sortiert.
+--- Role of a network: { role = "center" | "partner" | nil, center = …, partners = { … } }.
+--- Partners sorted alphabetically.
 function Networks.star(surface_index, name)
   local links = links_of(surface_index)
   local result = { partners = {} }
@@ -97,8 +97,8 @@ function Networks.star(surface_index, name)
   return result
 end
 
---- Kann `partner` mit `center` verbunden werden? Liefert true oder einen Locale-Schlüssel mit
---- dem Grund (utl-gui.link-…).
+--- Can `partner` be linked to `center`? Returns true or a locale key with
+--- the reason (utl-gui.link-…).
 function Networks.can_link(surface_index, center, partner, limit)
   if not partner or partner == "" or partner == center then return "link-self" end
   local links = links_of(surface_index)
@@ -113,7 +113,7 @@ function Networks.can_link(surface_index, center, partner, limit)
   return true
 end
 
---- Zwei Netze verbinden (Zentrum ↔ Partner). Liefert true oder den Grund.
+--- Link two networks (centre ↔ partner). Returns true or the reason.
 function Networks.link(surface_index, center, partner, limit)
   local ok = Networks.can_link(surface_index, center, partner, limit)
   if ok ~= true then return ok end
@@ -125,7 +125,7 @@ function Networks.link(surface_index, center, partner, limit)
   return true
 end
 
---- Verbindung zwischen zwei Netzen lösen (egal in welcher Richtung angegeben).
+--- Remove the link between two networks (no matter in which direction it is given).
 function Networks.unlink(surface_index, a, b)
   local links = links_of(surface_index)
   if not links then return false end
@@ -141,8 +141,8 @@ function Networks.unlink(surface_index, a, b)
   return true
 end
 
---- Text für Manager und Stationsliste, z. B. „Eisen ↔ Kupfer, Kohle“ oder „Kupfer → Eisen“;
---- leer, wenn das Netz in keinem Stern ist.
+--- Text for manager and station list, e.g. "Iron ↔ Copper, Coal" or "Copper → Iron";
+--- empty if the network is not in a star.
 function Networks.link_text(surface_index, name)
   local star = Networks.star(surface_index, name)
   if star.role == "partner" then return "→ " .. star.center end
@@ -150,10 +150,10 @@ function Networks.link_text(surface_index, name)
   return ""
 end
 
---- Sortierte Liste aller Netznamen: Heimatnetze der Stationen und alle verbundenen Netze.
---- Bewusst ohne Lua-Zwischenspeicher: der wäre nach dem Beitreten eines Spielers ein anderer als
---- beim Server, und Auswahllisten, die daraus gebaut werden, liefen im Mehrspieler auseinander.
---- Aufgerufen wird es nur beim Öffnen/Auffrischen von Fenstern.
+--- Sorted list of all network names: home networks of the stations and all linked networks.
+--- Deliberately without a Lua cache: after a player joins, it would be different from the one on
+--- the server, and drop-downs built from it would desync in multiplayer.
+--- It is only called when windows are opened/refreshed.
 function Networks.known()
   local set = { default = true }
   for _, station in pairs(storage.stations.by_unit) do

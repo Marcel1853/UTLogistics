@@ -1,4 +1,4 @@
---- Anzeige-Helfer für Züge: Zusammensetzung „<L CC L>“, Zustand, Ladung.
+--- Display helpers for trains: composition "<L CC L>", state, cargo.
 local Deliveries = require("scripts.deliveries.deliveries")
 local Stuck = require("scripts.deliveries.stuck")
 local Util = require("scripts.lib.util")
@@ -8,7 +8,7 @@ local Info = {}
 local S = defines.train_state
 local LETTERS = { ["cargo-wagon"] = "C", ["fluid-wagon"] = "F", ["artillery-wagon"] = "A" }
 
---- „<L“ = Lok in Fahrtrichtung, „L>“ = Lok rückwärts, C/F/A = Güter-/Flüssigkeits-/Artilleriewagen.
+--- "<L" = locomotive in the direction of travel, "L>" = locomotive backwards, C/F/A = cargo/fluid/artillery wagon.
 function Info.composition(train)
   local front = {}
   for _, loco in pairs(train.locomotives.front_movers) do front[loco.unit_number] = true end
@@ -23,7 +23,7 @@ function Info.composition(train)
   return table.concat(parts)
 end
 
---- Zustand als { Überschrift, Stationsname oder nil }.
+--- State as { heading, station name or nil }.
 function Info.status(train)
   local id = train.id
   local delivery = Deliveries.of_train(id)
@@ -58,7 +58,7 @@ function Info.status(train)
   return { "utl-manager.status-returning" }, nil
 end
 
---- Ladung als [key] = Menge; ist der Zug noch leer, die geplante Liefermenge (zweiter Wert true).
+--- Cargo as [key] = amount; if the train is still empty, the planned delivery amount (second value true).
 function Info.cargo(train)
   local cargo = {}
   local any = false

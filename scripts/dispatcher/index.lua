@@ -1,13 +1,13 @@
---- Anbieter-Index pro Ware und Menge der Abnehmer – inkrementell gepflegt.
---- Nur Stationen, deren Angebot/Bedarf sich geändert hat (stations.dirty), werden neu
---- eingetragen. Nie den ganzen Index neu bauen: das kostet bei vielen Stationen.
---- Entfernte Stationen fallen beim nächsten Zugriff heraus (lazy).
+--- Provider index per item and the set of requesters – maintained incrementally.
+--- Only stations whose supply/demand has changed (stations.dirty) are entered
+--- again. Never rebuild the whole index: that is expensive with many stations.
+--- Removed stations drop out on the next access (lazy).
 local Fields = require("scripts.stations.fields")
 
 local Index = {}
 
--- Wer geänderte Stationen mitbekommen will (Netz-Kombinator: Summen je Netz), meldet sich hier.
--- fn(unit, station) – station = nil, wenn die Station weg ist.
+-- Whoever wants to know about changed stations (network combinator: totals per network) subscribes here.
+-- fn(unit, station) – station = nil when the station is gone.
 local listeners = {}
 function Index.on_change(fn)
   listeners[#listeners + 1] = fn
@@ -48,10 +48,10 @@ local function reindex(dispatch, station)
     end
     dispatch.provider_keys[unit] = keys
   end
-  -- Lager zählen auch mit „Auffüllen“ (nur aus aktiven Anbietern) als Abnehmer
+  -- Storage also counts as a requester when "filling up" (only from active providers)
   dispatch.requesters[unit] = (station.request_count > 0 or next(station.fill or {}) ~= nil) or nil
   dispatch.active[unit] = (station.provide_count > 0 and Fields.is_active(station.config)) or nil
-  -- Wartezeiten für Waren, die nicht mehr gebraucht werden, verwerfen (Warnung „kein Zug“).
+  -- Drop waiting times for items that are no longer needed ("no train" warning).
   local waiting = dispatch.waiting[unit]
   if waiting then
     for key in pairs(waiting) do
@@ -61,7 +61,7 @@ local function reindex(dispatch, station)
   end
 end
 
---- Geänderte Stationen übernehmen.
+--- Take over changed stations.
 function Index.update()
   local stations = storage.stations
   local dirty = stations.dirty
@@ -83,7 +83,7 @@ function Index.update()
   end
 end
 
---- Station ist weg: sofort austragen.
+--- Station is gone: remove it right away.
 function Index.remove(unit)
   local dispatch = storage.dispatch
   unindex(dispatch, unit)

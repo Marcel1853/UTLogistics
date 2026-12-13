@@ -1,6 +1,6 @@
---- Reiter „Alarme“: die letzten Warnungen zum Nachlesen.
---- Zeit | Symbol | Meldung (mit Anzahl bei Wiederholung) | Ort (Klick → Karte).
---- Zeigt alle Warnungen, auch Gruppen, die der Spieler als Factorio-Warnung abgeschaltet hat.
+--- "Alerts" tab: the latest warnings to look up.
+--- Time | icon | message (with a count when repeated) | place (click → map).
+--- Shows all warnings, also groups that the player has switched off as Factorio alerts.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Filter = require("scripts.gui.manager.surface-filter")
@@ -41,7 +41,7 @@ local function fill(row, entry)
   if entry.count > 1 then caption = { "", caption, "  ", { "utl-manager.alerts-repeat", entry.count } } end
   local text = List.cell(row, COLUMNS[3].width, { type = "label", caption = caption })
   text.style.single_line = false
-  -- Ort: „Zeigen“ zum Anklicken, darunter klein die Position
+  -- place: "Show" to click, the position in small print below
   local cell = List.cell(row, COLUMNS[4].width, { type = "flow", direction = "vertical" })
   cell.style.vertical_spacing = 0
   local place = cell.add({
@@ -63,7 +63,7 @@ function Tab.refresh(refs, manager)
   end
   refs.count.caption = { "utl-manager.alerts-count", #list }
   List.sync(refs.rows, list, fill, COLUMNS, function(entry)
-    -- gleiche Warnung wird hochgezählt; Minute dazu, falls die Zeile eine Zeitangabe zeigt
+    -- the same warning is counted up; add the minute in case the row shows a duration
     return (entry.key or "") .. ":" .. (entry.count or 1) .. ":" .. (entry.tick or 0) .. ":" .. math.floor(game.tick / 3600)
   end)
 end

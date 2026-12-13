@@ -1,10 +1,10 @@
---- Fenster „Debug-Log“ (/utl-debug, nur Admins): dieselben Blöcke wie /utl-log, aber live im Spiel.
+--- Window "Debug log" (/utl-debug, admins only): the same blocks as /utl-log, but live in the game.
 ---
---- Leistung (Regel 5): Ohne offenes Fenster passiert nichts. Sonst sieht sich jeder Heartbeat höchstens BUDGET
---- Lieferungen an, für alle Fenster zusammen. Ist eine Runde durch, wird einmal neu angezeigt und mindestens PAUSE
---- Ticks gewartet. Gezeigt werden höchstens SHOW Blöcke, die wichtigsten zuerst.
+--- Performance: without an open window nothing happens. Otherwise every heartbeat looks at no more than BUDGET
+--- deliveries, for all windows together. When a round is complete, the display is updated once and then waits for at
+--- least PAUSE ticks. At most SHOW blocks are shown, the most important ones first.
 ---
---- Das Fenster wird nicht über `player.opened` geöffnet: es bleibt offen, während man weiterbaut.
+--- The window is not opened via `player.opened`: it stays open while you keep building.
 local TrainLog = require("scripts.gui.report.train-log")
 
 local Debug = {}
@@ -19,7 +19,7 @@ local SHOW = 25
 local COLORS = { STUCK = { 1, 0.45, 0.35 }, WAIT = { 1, 0.85, 0.4 }, OK = { 0.7, 0.9, 0.7 } }
 
 --- storage.debug_windows[player_index] = { frame, counts, rows, live, only_problems, scan, next_tick }
---- scan = { ids, at, blocks, total, STUCK, WAIT, OK } – die laufende Runde
+--- scan = { ids, at, blocks, total, STUCK, WAIT, OK } – the current round
 local function windows()
   storage.debug_windows = storage.debug_windows or {}
   return storage.debug_windows
@@ -80,11 +80,11 @@ function Debug.open(player)
   windows()[player.index] = { frame = frame, counts = counts, rows = rows, live = true, only_problems = false }
 end
 
---- Zeile `index` holen oder anlegen. Vorhandene Zeilen werden weiterbenutzt, damit die Liste beim Auffrischen nicht springt.
+--- Get or create row `index`. Existing rows are reused so that the list does not jump on a refresh.
 local function row_at(rows, index)
   local row = rows.children[index]
   if row then return row end
-  -- ein Kasten je Zug: farbige Kopfzeile mit „Zeigen“ rechts, darunter die Einzelheiten
+  -- one box per train: coloured header with "Show" on the right, the details below
   row = rows.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   row.style.padding = { 4, 8, 6, 8 }
   row.style.horizontally_stretchable = true
@@ -119,7 +119,7 @@ local function show(w, scan)
     jump.tags = { [TAG] = "goto", delivery = block.id }
     used = i
   end
-  -- letzte Zeile: nichts da bzw. wie viele noch fehlen
+  -- last row: nothing there, or how many are still missing
   local wanted = w.only_problems and scan.STUCK + scan.WAIT or scan.total
   if wanted > used or used == 0 then
     used = used + 1
@@ -133,14 +133,14 @@ local function show(w, scan)
   for i = #rows.children, used + 1, -1 do rows.children[i].destroy() end
 end
 
---- Neue Runde: alle Lieferungen dieses Teams vormerken.
+--- New round: mark all deliveries of this team.
 local function start_scan()
   local ids = {}
   for id in pairs(storage.deliveries.active) do ids[#ids + 1] = id end
   return { ids = ids, at = 0, blocks = {}, total = 0, STUCK = 0, WAIT = 0, OK = 0 }
 end
 
---- Bis zu BUDGET Lieferungen ansehen. Liefert true, wenn die Runde fertig ist.
+--- Look at up to BUDGET deliveries. Returns true when the round is finished.
 local function advance(w, scan, force_index)
   for _ = 1, BUDGET do
     scan.at = scan.at + 1
@@ -154,7 +154,7 @@ local function advance(w, scan, force_index)
       scan.total = scan.total + 1
       scan[block.level] = scan[block.level] + 1
       if not (w.only_problems and block.level == "OK") then scan.blocks[#scan.blocks + 1] = block end
-      if #scan.blocks >= 2 * SHOW then -- nur die wichtigsten behalten
+      if #scan.blocks >= 2 * SHOW then -- only keep the most important ones
         table.sort(scan.blocks, TrainLog.before)
         for i = #scan.blocks, SHOW + 1, -1 do scan.blocks[i] = nil end
       end
@@ -163,7 +163,7 @@ local function advance(w, scan, force_index)
   return false
 end
 
---- Heartbeat-Aufgabe: ein offenes Fenster weiterführen (mehrere reihum).
+--- Heartbeat task: continue one open window (several round-robin).
 function Debug.step()
   local all = storage.debug_windows
   if not all or next(all) == nil then return end

@@ -1,6 +1,6 @@
---- Szenario „UTL-Lager“: Erklärfenster (scripts/lib/explain-panel.lua) mit drei Teilen – Lager,
---- Laden und Entladen am selben Bahnhof, Cleanup gibt zurück. Die Schritte sind eine Legende:
---- hervorgehoben ist, was gerade zu sehen ist; die Kamera folgt dem beteiligten Zug bzw. Greifarm.
+--- Scenario "UTL-Lager": explanation window (scripts/lib/explain-panel.lua) with three parts – storage,
+--- loading and unloading at the same station, cleanup gives back. The steps are a legend:
+--- what can be seen right now is highlighted; the camera follows the train or inserter involved.
 local Explain = require("__UTLogistics__/scripts/lib/explain-panel")
 
 local Panel = {}
@@ -10,7 +10,7 @@ local NEXT = "next"
 local CHAPTERS = { "storage", "switch", "cleanup", "two", "rest", "tiers", "multi" }
 Panel.CHAPTER_COUNT = #CHAPTERS
 
-local last -- letzter Stand aus control.lua (für den Knopf zwischen zwei Sekunden)
+local last -- last state from control.lua (for the button between two seconds)
 
 function Panel.create(player)
   Explain.create(player, {
@@ -28,7 +28,7 @@ local function steps(chapter, count)
   return list
 end
 
---- Je Teil: aktueller Schritt, Kameraziel, große Zeile und Notiz.
+--- Per part: current step, camera target, big line and note.
 local VIEW = {
   storage = function(v)
     local by, current, follow = v.by, 6, v.stops.storage
@@ -44,8 +44,8 @@ local VIEW = {
       { "utl-lager.storage-note", v.counts.into, v.counts.out, v.counts.workshop }
   end,
   switch = function(v)
-    -- Spielstände, die vor 0.0.8 (Wende-Greifarm entfernt) gestartet wurden, haben noch die alte
-    -- control.lua des Szenarios im Spielstand: sie liefert `revs` statt `sets`
+    -- Saves started before 0.0.8 (turning inserter removed) still have the old
+    -- control.lua of the scenario in the save: it returns `revs` instead of `sets`
     local sets = v.sets or v.revs or {}
     local by, current, follow = v.by, 1, sets.storage
     if by.into and by.into.state == "unloading" then
@@ -78,7 +78,7 @@ local VIEW = {
       { "utl-lager.cleanup-note", v.counts.rest, v.counts.returned }
   end,
 }
--- Beispiel-Strecken: examples.lua liefert Schritt, Kamera, große Zeile und Notiz fertig
+-- example lines: examples.lua returns step, camera, big line and note ready to use
 for _, key in ipairs({ "two", "rest", "tiers", "multi" }) do
   VIEW[key] = function(v)
     local e = v.examples and v.examples[key]
@@ -104,14 +104,14 @@ function Panel.refresh(player, v)
   })
 end
 
---- `v` = Stand aus control.lua; ohne `v` der letzte (Knopf gedrückt).
+--- `v` = state from control.lua; without `v` the last one (button pressed).
 function Panel.refresh_all(v)
   last = v or last
   if not last then return end
   for _, player in pairs(game.connected_players) do Panel.refresh(player, last) end
 end
 
---- Liefert true, wenn „Nächster Teil“ gedrückt wurde.
+--- Returns true if "Next part" was pressed.
 function Panel.on_click(event)
   return Explain.on_click(event) == NEXT
 end

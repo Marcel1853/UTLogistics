@@ -1,5 +1,5 @@
---- Baut nur das Gleisnetz des Szenarios „UTL-Lasttest“ (Gleise und Signale), damit
---- tools/lasttest-map.sh es als Karte (blueprint.zip) ins Szenario übernehmen kann.
+--- Only builds the rail network of the scenario "UTL-Lasttest" (rails and signals) so that
+--- tools/lasttest-map.sh can put it into the scenario as a map (blueprint.zip).
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Lasttest = require("__UTLogistics__/scenarios/UTL-Lasttest/lasttest")
 

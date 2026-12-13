@@ -1,7 +1,7 @@
---- Schnittstelle „utl“ für Add-ons (seit der API-Beta), eingebunden in api/remote.lua: Züge umbauen,
---- festhalten, Halte in Lieferungen einfügen, Züge an einer Station. UTL kuppelt selbst nie und
---- plant nichts für das Add-on – es führt nur Fahrpläne aus und meldet, was passiert.
---- Rückgaben sind Kopien; Züge über `train.id`, Stationen über die `unit_number` des Kombinators.
+--- Interface "utl" for add-ons (since the API beta), included in api/remote.lua: rebuild trains,
+--- hold them, insert stops into deliveries, trains at a station. UTL never couples itself and
+--- plans nothing for the add-on – it only carries out schedules and reports what happens.
+--- Return values are copies; trains via `train.id`, stations via the `unit_number` of the combinator.
 local Deliveries = require("scripts.deliveries.deliveries")
 local ExtraStops = require("scripts.deliveries.extra-stops")
 local Registry = require("scripts.stations.registry")
@@ -16,8 +16,8 @@ local Networks = require("scripts.stations.networks")
 local Roles = require("scripts.stations.roles")
 local util = require("util")
 
--- Stand der Schnittstelle: steigt, wenn Funktionen oder Ereignisse dazukommen.
--- 1: erste öffentliche Fassung (API-Beta 1, 10.10.2026) · 2: get_rights/set_rights (Reiter „Rechte“, 10.12.2026)
+-- Version of the interface: goes up when functions or events are added.
+-- 1: first public version (API beta 1, 2026-10-10) · 2: get_rights/set_rights ("Rights" tab, 2026-12-10)
 local API_VERSION = 2
 
 local Addons = {}
@@ -26,35 +26,35 @@ local function train_by_id(id)
   return type(id) == "number" and game.train_manager.get_train_by_id(id) or nil
 end
 
---- Stand der Schnittstelle (Zahl). Add-ons prüfen damit, ob es eine Funktion schon gibt.
+--- Version of the interface (number). Add-ons use it to check whether a function exists yet.
 function Addons.api_version()
   return API_VERSION
 end
 
---- Umbau beginnt (Wagen an- oder abkuppeln): `ids` = Zug-ID oder Liste der IDs, die gleich
---- verschwinden. Bis end_train_change bricht UTL deren Lieferungen nicht ab.
+--- Rebuild starts (coupling or uncoupling wagons): `ids` = train ID or list of the IDs that are about to
+--- disappear. Until end_train_change UTL does not abort their deliveries.
 function Addons.begin_train_change(ids)
   TrainChange.begin(ids)
   return true
 end
 
---- Umbau fertig: Die Einträge (Lieferung, Depot, festgehalten …) der alten IDs ziehen auf `train`
---- (LuaTrain) um. Fehlen die UTL-Halte danach im Fahrplan, setzt UTL sie neu.
+--- Rebuild finished: the entries (delivery, depot, held …) of the old IDs move to `train`
+--- (LuaTrain). If the UTL stops are missing from the schedule afterwards, UTL sets them again.
 function Addons.end_train_change(old_ids, train)
   return TrainChange.finish(old_ids, train)
 end
 
---- Zug für UTL vergessen (z. B. abgekuppelter Teil). Eine Lieferung daran wird abgebrochen.
+--- Forget a train for UTL (e.g. uncoupled part). A delivery on it is aborted.
 function Addons.forget_train(train_id)
   return TrainChange.forget(train_id)
 end
 
---- Zug festhalten: UTL schickt ihn nirgendwohin, verkettet ihn nicht, nimmt ihn nicht in den
---- Depot-Pool und bricht nichts ab (auch nicht im Handbetrieb). Eine laufende Lieferung bleibt und
---- geht nach release_train weiter. Liefert false, wenn ein anderer Mod ihn schon festhält.
+--- Hold a train: UTL does not send it anywhere, gives it no follow-up job, does not put it into the
+--- depot pool and aborts nothing (not even in manual mode). A running delivery stays and
+--- continues after release_train. Returns false if another mod is already holding it.
 function Addons.hold_train(train_id, mod)
   if type(mod) ~= "string" or not train_by_id(train_id) then return false end
-  local owner = Held.belongs_to(train_id) -- festgehalten oder im Depot eines anderen Add-ons
+  local owner = Held.belongs_to(train_id) -- held or in the depot of another add-on
   if owner and owner ~= mod then return false end
   storage.trains.held[train_id] = mod
   Depot.remove(train_id)
@@ -62,8 +62,8 @@ function Addons.hold_train(train_id, mod)
   return true
 end
 
---- Zug wieder freigeben. Steht er ohne Lieferung in einem Depot, ist er sofort wieder frei;
---- sonst fährt er nach seinem Fahrplan weiter.
+--- Release a train again. If it is in a depot without a delivery, it is free again right away;
+--- otherwise it continues with its schedule.
 function Addons.release_train(train_id)
   if not Held.is(train_id) then return false end
   storage.trains.held[train_id] = nil
@@ -76,23 +76,23 @@ function Addons.release_train(train_id)
   return true
 end
 
---- Name des Mods, der den Zug festhält, sonst nil.
+--- Name of the mod that holds the train, otherwise nil.
 function Addons.is_held(train_id)
   return Held.owner(train_id)
 end
 
---- Halt in eine laufende Lieferung einfügen. `spec`:
----   where = "before_provider" | "after_provider" (Standard) | "after_requester"
----   station = UTL-Station (unit) oder stop = Haltestelle (LuaEntity/unit_number) oder
----   rail = Gleis (LuaEntity) + rail_direction
----   wait = Wartebedingungen (wie in LuaSchedule; leer = durchfahren)
---- Liefert true oder false und einen Grund.
+--- Insert a stop into a running delivery. `spec`:
+---   where = "before_provider" | "after_provider" (default) | "after_requester"
+---   station = UTL station (unit) or stop = train stop (LuaEntity/unit_number) or
+---   rail = rail (LuaEntity) + rail_direction
+---   wait = wait conditions (as in LuaSchedule; empty = pass through)
+--- Returns true or false and a reason.
 function Addons.add_delivery_stop(delivery_id, spec)
   return ExtraStops.add(storage.deliveries.active[delivery_id], spec)
 end
 
---- Züge an einer UTL-Station: { here = { Zug-IDs, die dort warten }, coming = { Zug-IDs mit einer
---- Lieferung, die als Nächstes dorthin fährt } }. nil, wenn es die Station nicht gibt.
+--- Trains at a UTL station: { here = { train IDs waiting there }, coming = { train IDs with a
+--- delivery that goes there next } }. nil if the station does not exist.
 function Addons.get_trains_at_station(unit)
   local station = Registry.get(unit)
   if not station then return nil end
@@ -115,19 +115,19 @@ function Addons.get_trains_at_station(unit)
   return { here = here, coming = coming }
 end
 
--- ── Eigene Rollen, Fenster, Manager ──────────────────────────────────────────────────────────
+-- ── Own roles, windows, manager ──────────────────────────────────────────────────────────────
 
---- Eigene Rolle für Bahnhöfe: { mod, name, caption, tooltip, base, own_trains }.
----   base nil = eigene Rolle, UTL vermittelt dort nichts (nur Ereignisse); sonst verhält sich die
----   Station für den Dispatcher wie "provider" | "requester" | "provider_requester" | "depot" |
----   "fuel" | "cleanup" | "storage". own_trains = true (nur mit base "depot"): Züge dort gehören dem
----   Add-on, UTL nimmt sie nie (frei: get_idle_trains{ role = "mod/name" }, Ereignis on_train_idle).
---- In on_init und on_configuration_changed aufrufen. Liefert true oder false und einen Grund.
+--- Own role for stations: { mod, name, caption, tooltip, base, own_trains }.
+---   base nil = role of its own, UTL dispatches nothing there (only events); otherwise the
+---   station behaves for the dispatcher like "provider" | "requester" | "provider_requester" | "depot" |
+---   "fuel" | "cleanup" | "storage". own_trains = true (only with base "depot"): trains there belong to the
+---   add-on, UTL never takes them (free: get_idle_trains{ role = "mod/name" }, event on_train_idle).
+--- Call it in on_init and on_configuration_changed. Returns true or false and a reason.
 function Addons.register_role(spec)
   return AddonRegistry.register_role(spec)
 end
 
---- Station auf eine Add-on-Rolle setzen ("mod/name") oder mit nil zurück auf „ohne Aufgabe“.
+--- Set a station to an add-on role ("mod/name") or back to "no task" with nil.
 function Addons.set_station_role(unit, key)
   local station = Registry.get(unit)
   if not station then return false end
@@ -138,29 +138,29 @@ function Addons.set_station_role(unit, key)
   return true
 end
 
---- Abschnitt im Stationsfenster: { mod, interface, build }. UTL ruft
---- remote.call(interface, build, flow, station_unit, player_index) mit einem leeren Flow; bleibt er
---- leer, verschwindet er wieder. Eigene GUI-Ereignisse behandelt das Add-on selbst.
+--- Section in the station window: { mod, interface, build }. UTL calls
+--- remote.call(interface, build, flow, station_unit, player_index) with an empty flow; if it stays
+--- empty, it disappears again. The add-on handles its own GUI events itself.
 function Addons.register_gui_section(spec)
   return AddonRegistry.register_section(spec)
 end
 
---- Reiter im UTL-Manager: { mod, interface, build, caption }. Wird der Reiter gewählt (oder ⟲),
---- ruft UTL remote.call(interface, build, flow, player_index) mit dem geleerten Inhalt.
+--- Tab in the UTL Manager: { mod, interface, build, caption }. When the tab is selected (or ⟲),
+--- UTL calls remote.call(interface, build, flow, player_index) with the emptied content.
 function Addons.register_manager_tab(spec)
   return AddonRegistry.register_tab(spec)
 end
 
---- Bei der Zugwahl mitreden: { mod, interface, filter }. Nur wenn Anbieter oder Abnehmer einer
---- Fahrt eine Add-on-Rolle haben, ruft UTL einmal je Vermittlung
---- remote.call(interface, filter, train_ids, { provider, requester, key, provider_role, requester_role })
---- auf; Rückgabe = erlaubte Zug-IDs in Wunschreihenfolge (nil = alle wie bisher).
+--- Have a say in choosing the train: { mod, interface, filter }. Only if the provider or requester of a
+--- trip has an add-on role, UTL calls once per dispatch
+--- remote.call(interface, filter, train_ids, { provider, requester, key, provider_role, requester_role });
+--- return value = allowed train IDs in the preferred order (nil = all, unchanged).
 function Addons.register_train_filter(spec)
   return AddonRegistry.register_filter(spec)
 end
 
---- Laderaum eines freien Zugs neu messen (z. B. nachdem das Add-on ihn im Depot umgebaut hat,
---- ohne dass sich die Zug-ID geändert hat). Liefert true, wenn UTL den Zug als frei kennt.
+--- Measure the cargo space of a free train again (e.g. after the add-on has rebuilt it in the depot
+--- without the train ID changing). Returns true if UTL knows the train as free.
 function Addons.remeasure_train(train_id)
   local record = Depot.get(train_id)
   if not (record and record.train.valid) then return false end
@@ -169,17 +169,17 @@ function Addons.remeasure_train(train_id)
   return true
 end
 
--- ── Signale für Netz-Kombinatoren ──────────────────────────────────────────────────────────
+-- ── Signals for network combinators ────────────────────────────────────────────────────────
 
---- Ort (Oberfläche + Team) eines Netzes.
+--- Place (surface + team) of a network.
 local function place_of(surface_index, force_name)
   local force = game.forces[force_name or "player"]
   if not (force and game.get_surface(surface_index)) then return nil end
   return Networks.place(surface_index, force.index)
 end
 
---- Zusätzliche Signale für alle Netz-Kombinatoren eines Netzes: `signals` = Liste { signal = SignalID,
---- count = Zahl } oder nil zum Löschen. Gilt je Mod (mehrere Add-ons addieren sich). Liefert true/false.
+--- Additional signals for all network combinators of a network: `signals` = list { signal = SignalID,
+--- count = number } or nil to delete. Applies per mod (several add-ons add up). Returns true/false.
 function Addons.set_network_signals(surface_index, force_name, network, mod, signals)
   local place = place_of(surface_index, force_name)
   if not (place and type(network) == "string" and type(mod) == "string") then return false end
@@ -198,17 +198,17 @@ function Addons.set_network_signals(surface_index, force_name, network, mod, sig
   return true
 end
 
---- Zusätzliche Signale eines Netzes, je Mod: { [mod] = { [key] = Menge } } (Kopie) oder nil.
+--- Additional signals of a network, per mod: { [mod] = { [key] = amount } } (copy) or nil.
 function Addons.get_network_signals(surface_index, force_name, network)
   local place = place_of(surface_index, force_name)
   local by_net = place and AddonSignals.get(place, network)
   return by_net and util.table.deepcopy(by_net) or nil
 end
 
--- ── Daten je Station ────────────────────────────────────────────────────────────────────────
+-- ── Data per station ────────────────────────────────────────────────────────────────────────
 
---- Eigener Wert an einer Station (reist in Blaupausen und beim Einstellungen-Kopieren mit).
---- `value` = Zahl, Text, Wahrheitswert, Tabelle daraus oder nil (löschen).
+--- Own value at a station (travels along in blueprints and when copying settings).
+--- `value` = number, text, boolean, table of these or nil (delete).
 function Addons.set_station_data(unit, mod, key, value)
   local station = Registry.get(unit)
   if not (station and type(mod) == "string" and key ~= nil) then return false end
@@ -221,18 +221,18 @@ function Addons.set_station_data(unit, mod, key, value)
   return true
 end
 
---- Alle Werte eines Mods an einer Station (Kopie) oder nil.
+--- All values of a mod at a station (copy) or nil.
 function Addons.get_station_data(unit, mod)
   local station = Registry.get(unit)
   local ext = station and station.config.ext
   return ext and ext[mod] and util.table.deepcopy(ext[mod]) or nil
 end
 
--- ── Aufträge ────────────────────────────────────────────────────────────────────────────────
+-- ── Jobs ────────────────────────────────────────────────────────────────────────────────────
 
---- Zug über eigene Halte schicken: stops = { { station = unit | stop = Haltestelle | rail +
---- rail_direction, wait = Wartebedingungen }, … }. Der Zug ist so lange festgehalten; am Ende kommt
---- on_job_finished und er fährt mit seinem Fahrplan weiter. Liefert die Auftrags-ID oder nil + Grund.
+--- Send a train through own stops: stops = { { station = unit | stop = train stop | rail +
+--- rail_direction, wait = wait conditions }, … }. The train is held for that time; at the end
+--- on_job_finished is raised and it continues with its schedule. Returns the job ID or nil + reason.
 function Addons.send_job(train_id, mod, stops)
   return Jobs.send(train_id, mod, stops)
 end
@@ -244,14 +244,14 @@ function Addons.cancel_job(id)
   return true
 end
 
---- { id, mod, train_id, stops, started } oder nil.
+--- { id, mod, train_id, stops, started } or nil.
 function Addons.get_job(id)
   local job = Jobs.get(id)
   return job and Jobs.info(job) or nil
 end
 
---- Normale UTL-Lieferung anstoßen: { provider = unit, requester = unit, type, name, quality, amount,
---- train = Zug-ID (optional, sonst der nächste freie) }. Liefert die Lieferungs-ID oder nil + Grund.
+--- Start a normal UTL delivery: { provider = unit, requester = unit, type, name, quality, amount,
+--- train = train ID (optional, otherwise the nearest free one) }. Returns the delivery ID or nil + reason.
 function Addons.create_delivery(spec)
   return CreateDelivery.create(spec)
 end

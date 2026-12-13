@@ -1,6 +1,6 @@
---- Ladefilter und Auftrags-Ausgabe: neue Felder je Station und zwei neue Tabellen im Speicher.
---- Läuft einmal je Spielstand und vor on_configuration_changed, deshalb alles vorher prüfen.
---- Die Ausgabe-Objekte selbst legt on_configuration_changed an (dort ist `game` sicher nutzbar).
+--- Wagon filters and job output: new fields per station and two new tables in storage.
+--- Runs once per save and before on_configuration_changed, so check everything first.
+--- The output entities themselves are created by on_configuration_changed (`game` is safe to use there).
 if not storage then return end
 
 if storage.trains then
@@ -14,7 +14,7 @@ if storage.stations and storage.stations.by_unit then
   for _, station in pairs(storage.stations.by_unit) do
     local cfg = station.config
     if cfg then
-      -- Standard: beides an – wie in den Map-Einstellungen vorgegeben.
+      -- Default: both on – as given by the map settings.
       if cfg.filter_load == nil then cfg.filter_load = true end
       if cfg.output == nil then cfg.output = true end
     end

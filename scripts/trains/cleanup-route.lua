@@ -1,16 +1,16 @@
---- Cleanup-Route (welche Waren eine Station annimmt, steht im Stationsfenster):
---- Jede Restware braucht eine Cleanup-Station, die sie annimmt. Stationen, die die Ware
---- ausdrücklich eingetragen haben, kommen vor „Alle Items“/„Alle Flüssigkeiten“; reicht eine
---- Station nicht, fährt der Zug mehrere nacheinander an. Unter den passenden nimmt eine
---- Pfadsuche jeweils die nächste erreichbare.
+--- Cleanup route (which items a station accepts is set in the station window):
+--- Every leftover item needs a cleanup station that accepts it. Stations that have the item
+--- entered explicitly come before "All items"/"All fluids"; if one station is not enough,
+--- the train visits several one after the other. Among the suitable ones a path search
+--- always takes the nearest reachable one.
 local Fields = require("scripts.stations.fields")
 local ServiceStops = require("scripts.trains.service-stops")
 
 local CleanupRoute = {}
 
-local MAX_STOPS = 4 -- mehr Halte (und Pfadsuchen) pro Zug nicht
+local MAX_STOPS = 4 -- no more stops (and path searches) per train
 
---- Restladung als Liste { kind, name, quality }.
+--- Leftover cargo as a list { kind, name, quality }.
 local function wares_of(train)
   local wares = {}
   for _, item in pairs(train.get_contents()) do
@@ -22,8 +22,8 @@ local function wares_of(train)
   return wares
 end
 
---- Stationen aus `candidates` (ohne bereits genutzte), die `ware` annehmen; `specific` = nur
---- ausdrücklich eingetragene.
+--- Stations from `candidates` (without those already used) that accept `ware`; `specific` = only
+--- those entered explicitly.
 local function accepting(candidates, used, ware, specific)
   local list = {}
   for _, candidate in ipairs(candidates) do
@@ -35,8 +35,8 @@ local function accepting(candidates, used, ware, specific)
   return list
 end
 
---- Route für die Restladung des Zugs. Liefert eine Liste { stop, wares } oder nil und die erste
---- Ware, für die keine passende, freie und erreichbare Cleanup-Station da ist.
+--- Route for the leftover cargo of the train. Returns a list { stop, wares } or nil and the first
+--- item for which there is no suitable, free and reachable cleanup station.
 function CleanupRoute.plan(train, network)
   local remaining = wares_of(train)
   if #remaining == 0 then return nil, nil end
@@ -44,7 +44,7 @@ function CleanupRoute.plan(train, network)
   local route, used = {}, {}
   while #remaining > 0 do
     if #route >= MAX_STOPS then return nil, remaining[1] end
-    -- zuerst eine Ware mit ausdrücklich passender Station, sonst die erste über „Alle …“
+    -- first an item with an explicitly matching station, otherwise the first via "All …"
     local target, pool
     for _, ware in ipairs(remaining) do
       local specific = accepting(candidates, used, ware, true)
@@ -70,7 +70,7 @@ function CleanupRoute.plan(train, network)
   return route, nil
 end
 
---- Ware als Rich-Text für Warnungen.
+--- Item as rich text for warnings.
 function CleanupRoute.rich(ware)
   if not ware then return "?" end
   return "[" .. ware.kind .. "=" .. ware.name .. "]"

@@ -1,7 +1,7 @@
--- Hilfs-Mod (nur mit Grafik, siehe tools/screenshots.sh): nimmt in einem Szenario automatisch Screenshots für das Wiki auf.
--- Wartet, bis das Szenario gebaut ist und Lieferungen laufen, dann Schritt für Schritt:
--- Fenster öffnen, im nächsten Schritt aufnehmen. Bilder: script-output/utl/<szenario>-NN-name.png
-local WAIT = 60 * 75   -- Vorlauf: Züge sollen schon gefahren sein (Verlauf, Unterwegs)
+-- Helper mod (only with graphics, see tools/screenshots.sh): takes screenshots for the wiki automatically in a scenario.
+-- Waits until the scenario is built and deliveries are running, then step by step:
+-- open a window, take the picture in the next step. Pictures: script-output/utl/<scenario>-NN-name.png
+local WAIT = 60 * 75   -- lead time: trains should already have been driving (history, under way)
 local STEP = 90
 local R = { 1920, 1080 }
 
@@ -21,7 +21,7 @@ end
 
 local function close() remote.call("utl", "close_windows", 1) end
 
--- Stationen der Spieler-Oberfläche einordnen
+-- sort the stations of the player's surface
 local function stations(surface)
   local found = { provider = {}, requester = {}, depot = {}, fuel = {}, cleanup = {} }
   for _, e in pairs(surface.find_entities_filtered({ name = { "utl-train-stop", "utl-station-combinator" } })) do
@@ -36,14 +36,14 @@ local function stations(surface)
   return found
 end
 
-local STAR = {} -- Netzname → hat Partner
+local STAR = {} -- network name → has partners
 
 local function linked(e)
   local name = (e.st.config.network ~= "" and e.st.config.network) or "default"
   return STAR[name]
 end
 
---- Erste passende Station; bevorzugt eine aus einem Netz mit Partnern.
+--- First matching station; prefers one from a network with partners.
 local function pick(list, kind)
   local first
   for _, e in ipairs(list) do
@@ -69,7 +69,7 @@ local function window(name, entry, tab, standalone)
   }
 end
 
---- Alle Scroll-Bereiche in den offenen Fenstern ganz nach unten
+--- Scroll all scroll areas in the open windows to the very bottom
 local function scroll_down(element)
   if element.type == "scroll-pane" then element.scroll_to_bottom() end
   for _, child in pairs(element.children) do scroll_down(child) end
@@ -83,7 +83,7 @@ local function manager(name, tab, select)
 end
 
 local function plan(surface)
-  -- Szenario mit Teams: Spieler ins Team Rot, damit Admin-Fenster und Einstellungen ein Team zeigen
+  -- scenario with teams: player into team red so that admin window and settings show a team
   local p = player()
   if game.forces["rot"] and p.force.name ~= "rot" then p.force = game.forces["rot"] end
   local s = stations(surface)
@@ -125,7 +125,7 @@ local function plan(surface)
   add(manager("manager-alarme", "alerts"))
   add(manager("manager-einstellungen", "settings"))
   add({ function() scroll_down(player().gui.screen) end, function() shot("manager-einstellungen-unten") end })
-  -- Weitere Planeten (Planeten-Test): je Übersicht und Manager, der den Planeten zeigt
+  -- further planets (planet test): an overview for each and the manager showing the planet
   for _, name in ipairs({ "vulcanus", "gleba" }) do
     local other = game.surfaces[name]
     local depot = other and other ~= surface and other.find_entities_filtered({ name = "utl-train-stop", limit = 1 })[1]
@@ -139,9 +139,9 @@ local function plan(surface)
     end
   end
   add({ function() close(); if player().surface ~= surface then player().teleport(surface.find_non_colliding_position("character", player().position, 20, 1) or { 0, 0 }, surface) end end })
-  -- Admin-Fenster: /utl-admin kann ein Script nicht eingeben. Die Remote-Funktion open_admin gibt es
-  -- im Mod noch nicht (für die 0.0.7-Bilder in einer Wegwerf-Kopie nachgerüstet); ohne sie fehlt
-  -- nur dieses Bild (Schritte sind mit pcall abgesichert).
+  -- Admin window: a script cannot type /utl-admin. The remote function open_admin does not exist
+  -- in the mod yet (it was added in a throwaway copy for the 0.0.7 pictures); without it only
+  -- this picture is missing (steps are protected with pcall).
   add({ function() close(); remote.call("utl", "open_admin", 1) end, function() shot("admin-fenster") end })
   add({ function() local p = player(); if p.gui.screen then for _, c in pairs(p.gui.screen.children) do if c.name ~= "" and string.find(c.name, "admin") then c.destroy() end end end end })
   return list

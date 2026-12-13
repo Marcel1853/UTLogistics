@@ -1,21 +1,21 @@
-# Baut bei jedem Push auf main die Mod-Zip und lädt sie aufs Mod-Portal – aber nur, wenn die
-# Version in info.json dort neu ist. Gibt es auf GitHub noch kein Release für die Version, legt er
-# eins an (Tag vX.Y.Z, Zip als Download, Text = Abschnitt der Version aus changelog.txt).
-# Gepackt wird mit tools/package.sh: ohne tools/, dev/, docs/, .github/, .vscode/, CLAUDE.md usw.
-# (dieselbe Zip wie lokal).
+# Builds the mod zip on every push to main and uploads it to the mod portal – but only if the
+# version in info.json is new there. If there is no release for the version on GitHub yet, it creates
+# one (tag vX.Y.Z, zip as a download, text = section of the version from changelog.txt).
+# It is packed with tools/package.sh: without tools/, dev/, docs/, .github/, .vscode/, CLAUDE.md etc.
+# (the same zip as locally).
 #
-# Voraussetzungen:
-#   - Secret FACTORIO_MOD_PORTAL_TOKEN (API-Schlüssel von factorio.com mit den Rechten
-#     „ModPortal: Upload Mods“ und – für die Beschreibung – „ModPortal: Edit Mods“).
-#   - Die ERSTE Veröffentlichung von Hand im Mod-Portal hochladen: init_upload geht nur für Mods,
-#     die es dort schon gibt. Danach laufen alle neuen Versionen über diesen Workflow.
+# Requirements:
+#   - Secret FACTORIO_MOD_PORTAL_TOKEN (API key from factorio.com with the permissions
+#     "ModPortal: Upload Mods" and – for the description – "ModPortal: Edit Mods").
+#   - Upload the FIRST release by hand on the mod portal: init_upload only works for mods
+#     that already exist there. After that all new versions go through this workflow.
 name: Release auf dem Mod-Portal
 
 on:
   push:
     branches:
       - main
-  workflow_dispatch: # von Hand starten, z. B. nur um die Beschreibung neu zu setzen
+  workflow_dispatch: # start by hand, e.g. only to set the description again
     inputs:
       beschreibung:
         description: "Beschreibung aus README.md aufs Portal schreiben, auch ohne neue Version"
@@ -23,7 +23,7 @@ on:
         default: true
 
 permissions:
-  contents: write # für Release-Branch, Tag und GitHub-Release
+  contents: write # for release branch, tag and GitHub release
 
 jobs:
   release:
@@ -97,9 +97,9 @@ jobs:
           RESPONSE=$(curl -s -X POST -F "file=@$ZIP" "${{ steps.init.outputs.upload_url }}")
           echo "Antwort des Portals: $RESPONSE"
           if echo "$RESPONSE" | jq -e '.error' >/dev/null 2>&1; then
-            # Die Versionsliste des Portals hinkt kurz hinterher: ein Push gleich nach einem
-            # Release wollte sonst dieselbe Version noch einmal hochladen und brach ab – dann
-            # kamen Release-Branch und Beschreibung nicht mehr dran.
+            # The version list of the portal lags behind for a moment: a push right after a
+            # release would otherwise try to upload the same version again and fail – then
+            # release branch and description were never reached.
             if echo "$RESPONSE" | grep -q "InvalidModRelease"; then
               echo "Diese Version liegt schon auf dem Portal – Hochladen übersprungen."
             else
@@ -117,9 +117,9 @@ jobs:
           git push origin release --force
 
       - name: Beschreibung auf dem Mod-Portal aktualisieren
-        continue-on-error: true # eine misslungene Beschreibung soll den Release nicht kippen
+        continue-on-error: true # a failed description should not break the release
         run: |
-          # Bei einer neuen Version immer; sonst nur, wenn dieser Push die README geändert hat.
+          # Always for a new version; otherwise only if this push changed the README.
           if [ "${{ steps.check.outputs.found }}" != "false" ] \
              && [ "${{ inputs.beschreibung }}" != "true" ] \
              && ! git diff --name-only HEAD^ HEAD | grep -qx "README.md"; then
@@ -149,7 +149,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${{ steps.info.outputs.version }}"
-          # Abschnitt dieser Version aus changelog.txt (bis zur nächsten Trennlinie)
+          # section of this version from changelog.txt (up to the next separator line)
           awk -v v="$VERSION" '
             /^-+$/ { if (found) exit; next }
             $0 ~ "^Version: " v "$" { found = 1; next }

@@ -1,9 +1,9 @@
--- Selbsttest R52 (13.12.2026, GitHub #25): Ein Anbieter darf nie mehr zugesagt bekommen, als in der Kiste liegt.
--- Echte Kiste mit zwei Qualitäten, eigene Oberfläche, ein Zug:
---   * nur die normale Ware wird bestellt, die seltene zählt nicht mit,
---   * die Auftrags-Ausgabe hängt am Kabel der Kiste: ihr Auftrag darf nicht als Bestand zählen,
---   * am Abnehmer erhöht der eigene Auftrag den Bedarf nicht,
---   * die Haltestelle gibt den Zuginhalt ans Kabel (Vanilla-Schalter): auch der ist kein Bestand.
+-- Self-test R52 (GitHub #25): a provider must never be promised for more than is in the chest.
+-- Real chest with two qualities, own surface, one train:
+--   * only the normal item is ordered, the rare one is not counted,
+--   * the job output is on the wire of the chest: its job must not count as stock,
+--   * at the requester its own job does not raise the demand,
+--   * the train stop puts the train contents on the wire (vanilla switch): that is not stock either.
 local Stock = {}
 
 local W = defines.wire_connector_id
@@ -53,7 +53,7 @@ local function station_of(entity) return remote.call("utl", "get_station", entit
 
 local function provided(r, key) return station_of(r.prov).provide[key] or 0 end
 
---- Liefert true, wenn R52 fertig ist.
+--- Returns true when R52 is finished.
 function Stock.watch(r, check)
   if not r or r.done then return true end
   local d = nil
@@ -80,8 +80,8 @@ function Stock.watch(r, check)
   elseif r.half and not r.full and game.tick - r.half > 200 then
     r.full = true
     check("R52 zuginhalt am kabel zählt nicht als bestand", provided(r, IRON) == 300, provided(r, IRON))
-    r.wagon.get_inventory(CARGO).insert({ name = "iron-plate", count = 300 }) -- voll: weiter zum Abnehmer
-    -- am Abnehmer Ausgabe und Eingang verbinden
+    r.wagon.get_inventory(CARGO).insert({ name = "iron-plate", count = 300 }) -- full: on to the requester
+    -- connect output and input at the requester
     local output = r.req.surface.find_entities_filtered({ name = "utl-station-output", position = r.req.position, radius = 4 })[1]
     if output then output.get_wire_connector(W.circuit_green, true).connect_to(r.req.get_wire_connector(W.circuit_green, true)) end
   elseif r.full and d and d.state == "unloading" then

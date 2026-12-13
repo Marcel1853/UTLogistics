@@ -1,6 +1,6 @@
---- 0.0.4: Netzwerke werden als Stern verbunden (storage.network_links, je Oberfläche). Eine frühe
---- Entwicklerfassung speicherte Zusatznetze je Station (`cfg.networks`) – das Feld fällt weg.
---- Läuft einmal je Spielstand und vor on_configuration_changed, deshalb alles vorher prüfen.
+--- 0.0.4: networks are linked as a star (storage.network_links, per surface). An early development
+--- version stored extra networks per station (`cfg.networks`) – that field is dropped.
+--- Runs once per save and before on_configuration_changed, so check everything first.
 if not storage then return end
 storage.network_links = storage.network_links or {}
 if storage.stations and storage.stations.by_unit then

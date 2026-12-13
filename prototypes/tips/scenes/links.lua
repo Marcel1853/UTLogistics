@@ -1,6 +1,6 @@
--- Szenen zum Netzverbund: ein Depot im Netz „Eisen“, Anbieter und Abnehmer im Netz „Kupfer“.
--- Anfangs fährt nichts – „Kupfer“ hat keinen Zug. Erst die Verbindung Eisen ↔ Kupfer schickt den
--- Eisen-Zug los. Gezeigt wird das einmal im Stationsfenster und einmal im Manager.
+-- Scenes about linked networks: a depot in the network "Iron", provider and requester in the network "Copper".
+-- At first nothing moves – "Copper" has no train. Only the link Iron ↔ Copper sends the
+-- iron train. This is shown once in the station window and once in the manager.
 local P = require("__UTLogistics__/prototypes/tips/scenes/common")
 
 local SETUP = [[
@@ -17,17 +17,17 @@ remote.call("utl", "configure_station", p_unit, { mode = "station", provide = tr
 remote.call("utl", "configure_station", r_unit, { mode = "station", provide = false, request = true,
   request_threshold = 100, network = "Kupfer" })
 remote.call("utl", "set_request", r_unit, 1, { type = "item", name = "copper-plate" }, 200)
--- „Netzverbund II“: zwei Partner erlaubt, danach zeigt das Fenster die Grenze
+-- "Linked networks II": two partners allowed, after that the window shows the limit
 force.technologies["utl-networks-1"].researched = true
 force.technologies["utl-networks-2"].researched = true
 sign(-3, 6, "links-iron", { type = "virtual", name = "utl-network" })
 sign(22, 8, "links-copper", { type = "item", name = "copper-plate" })
 sign(-16.5, -4.5, "links-copper-wait", { type = "item", name = "copper-plate" })
 train(-8, 150)
--- Ohne Simulation (tools/tipstest) gleich verbinden, damit der Test eine Lieferung sieht
+-- without the simulation (tools/tipstest) link right away so that the test sees a delivery
 if not game.simulation then remote.call("utl", "link_networks", s.index, "Eisen", "Kupfer") end
 
--- Element in UTLs Fenstern über seine tags finden (die Szene kann nicht wirklich klicken)
+-- find an element in UTL's windows by its tags (the scene cannot really click)
 local function find(root, key, value, target)
   if not (root and root.valid) then return nil end
   local tags = root.tags
@@ -41,12 +41,12 @@ end
 function gui(key, value, target)
   return find(player.gui.screen, key, value, target) or find(player.gui.relative, key, value, target)
 end
--- Jede Runde von vorn: Verbindungen lösen (die Szene läuft in Schleife)
+-- start every round from scratch: remove links (the scene runs in a loop)
 function reset_links()
   remote.call("utl", "unlink_networks", s.index, "Eisen", "Kupfer")
   remote.call("utl", "unlink_networks", s.index, "Eisen", "Kohle")
 end
--- Eintrag einer Auswahlliste sichtbar wählen
+-- visibly select an entry of a drop-down
 function pick(element, name)
   if not element then return end
   for i, item in ipairs(element.items) do
@@ -55,9 +55,9 @@ function pick(element, name)
 end
 ]]
 
--- Stationsfenster des Depots: „Kupfer“ aus der Liste wählen, dann mit „Neu“ das Netz „Kohle“
--- anlegen (Name wird getippt). Danach ist die Grenze erreicht, und der Zug fährt nach Kupfer.
--- Läuft in Schleife; jede Runde beginnt ohne Verbindungen.
+-- Station window of the depot: choose "Copper" from the list, then create the network "Coal" with
+-- "New" (the name is typed). After that the limit is reached and the train goes to Copper.
+-- Runs in a loop; every round starts without links.
 local WINDOW = [[
 local function open() remote.call("utl", "open_station", player.index, d_unit, nil, true) end
 local function link(name)
@@ -92,8 +92,8 @@ show({
 })
 ]]
 
--- Manager, Reiter „Netzwerke“: Netz „Eisen“ wählen, „Kupfer“ verbinden, dann die Sicht des
--- Partners und die Anzeige im Reiter „Stationen“.
+-- Manager, "Networks" tab: select the network "Iron", link "Copper", then the view of the
+-- partner and the display in the "Stations" tab.
 local MANAGER = [[
 local function manager(tab, select)
   return function() remote.call("utl", "open_manager", player.index, tab, select) end

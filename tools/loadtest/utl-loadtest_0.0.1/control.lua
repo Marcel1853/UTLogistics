@@ -1,10 +1,10 @@
---- Headless-Lasttest: nutzt den Code des Szenarios „UTL-Lasttest“ (scenarios/UTL-Lasttest/).
---- Gebaut wird in on_init (beim Erstellen des Spielstands), gemessen wird der Betrieb danach.
+--- Headless load test: uses the code of the scenario "UTL-Lasttest" (scenarios/UTL-Lasttest/).
+--- It is built in on_init (when the save is created); what is measured is the operation after that.
 local Lasttest = require("__UTLogistics__/scenarios/UTL-Lasttest/lasttest")
 
--- Zeitmessung der UTL-Aufgaben: für die ersten N Heartbeats …
+-- time measurement of the UTL tasks: for the first N heartbeats …
 local PROFILE = nil
--- … oder ab diesem Tick für 1200 Heartbeats (Dauerbetrieb). nil = aus.
+-- … or from this tick on for 1200 heartbeats (steady operation). nil = off.
 local PROFILE_AT = nil
 
 script.on_init(function()

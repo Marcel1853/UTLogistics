@@ -1,6 +1,6 @@
--- Sortiert alle Zug-Items in die UTL-Registerkarte – auch die anderer Mods.
--- Erkannt wird über den Typ der platzierten Entity, nicht über Namen.
--- Einstellung „utl-item-group“: auto (Standard) | utl | off – siehe settings/startup.lua.
+-- Sorts all train items into the UTL tab – also those of other mods.
+-- They are recognised by the type of the placed entity, not by name.
+-- Setting "utl-item-group": auto (default) | utl | off – see settings/startup.lua.
 local mode = settings.startup["utl-item-group"].value
 if mode == "off" then return end
 
@@ -8,13 +8,13 @@ local C = require("prototypes.constants")
 local GROUP = "utl-trains"
 local ITEM_TYPES = { "item", "item-with-entity-data", "rail-planner" }
 
---- Reiter und Zeile, in der ein Item gerade liegt.
+--- Tab and row an item is in right now.
 local function place_of(item)
   local subgroup = item and data.raw["item-subgroup"][item.subgroup or ""]
   return subgroup and subgroup.group, subgroup and subgroup.name
 end
 
--- Entity-Typ → Zeile in der Registerkarte.
+-- entity type → row in the tab.
 local SUBGROUP_BY_ENTITY_TYPE = {
   ["straight-rail"] = "utl-rails",
   ["curved-rail-a"] = "utl-rails",
@@ -38,7 +38,7 @@ local SUBGROUP_BY_ENTITY_TYPE = {
   ["infinity-cargo-wagon"] = "utl-wagons",
 }
 
--- Entity-Name → Zeile (einmal aufbauen, dann nur nachschlagen).
+-- entity name → row (build once, then only look up).
 local subgroup_by_entity = {}
 for entity_type, subgroup in pairs(SUBGROUP_BY_ENTITY_TYPE) do
   for name in pairs(data.raw[entity_type] or {}) do
@@ -46,9 +46,9 @@ for entity_type, subgroup in pairs(SUBGROUP_BY_ENTITY_TYPE) do
   end
 end
 
--- Automatisch: Liegt die Lok schon in einem fremden Reiter (weder „Logistik“ noch UTL), hat eine
--- andere Mod einen eigenen Zug-Reiter (z. B. Train Construction Site). Dann nichts umsortieren und
--- die UTL-Sachen dort zu den Haltestellen legen – ein Reiter statt zwei, die sich streiten.
+-- Automatic: if the locomotive is already in a foreign tab (neither "Logistics" nor UTL), another
+-- mod has a train tab of its own (e.g. Train Construction Site). Then do not move anything and
+-- put the UTL items next to the train stops there – one tab instead of two competing ones.
 if mode == "auto" then
   local loco = data.raw["item-with-entity-data"]["locomotive"] or data.raw["item"]["locomotive"]
   local foreign = place_of(loco)
@@ -60,7 +60,7 @@ if mode == "auto" then
     for name, subgroup in pairs(data.raw["item-subgroup"]) do
       if subgroup.group == GROUP then ours[name] = true end
     end
-    -- alles in UTL-Zeilen und alle eigenen UTL-Items (Kombinatoren, Hafen …) mitnehmen
+    -- take everything in UTL rows and all own UTL items (combinators, port …) along
     for _, item_type in ipairs(ITEM_TYPES) do
       for name, item in pairs(data.raw[item_type] or {}) do
         if (item.subgroup and ours[item.subgroup]) or (string.sub(name, 1, 4) == "utl-" and not item.hidden) then
@@ -71,8 +71,8 @@ if mode == "auto" then
     for _, recipe in pairs(data.raw["recipe"]) do
       if recipe.subgroup and ours[recipe.subgroup] then recipe.subgroup = target end
     end
-    -- Zug-Sachen, die der fremde Reiter nicht mitnimmt (z. B. Hochbahn-Rampe und -Stütze), dazulegen:
-    -- Schienen-Artiges zu den Schienen, der Rest zu den Haltestellen
+    -- Also add train items that the foreign tab does not take along (e.g. elevated rail ramp and support):
+    -- rail-like ones to the rails, the rest to the train stops
     local _, rail_subgroup = place_of(data.raw["rail-planner"]["rail"])
     for _, item_type in ipairs(ITEM_TYPES) do
       for _, item in pairs(data.raw[item_type] or {}) do
@@ -82,7 +82,7 @@ if mode == "auto" then
         end
       end
     end
-    -- UTL-Reiter entfernen, wenn nichts mehr darin liegt
+    -- remove the UTL tab if nothing is left in it
     local used = false
     for _, prototypes in pairs(data.raw) do
       for _, prototype in pairs(prototypes) do
@@ -93,13 +93,13 @@ if mode == "auto" then
       for name in pairs(ours) do data.raw["item-subgroup"][name] = nil end
       data.raw["item-group"][GROUP] = nil
     end
-    log("UTL: fremder Zug-Reiter „" .. foreign .. "“ erkannt – UTL-Sachen nach „" .. tostring(target)
-      .. "“, UTL-Reiter " .. (used and "bleibt" or "entfernt"))
+    log('UTL: train tab "' .. foreign .. '" of another mod found – UTL items go to "' .. tostring(target)
+      .. '", UTL tab ' .. (used and "stays" or "removed"))
     return
   end
 end
 
--- Zug-Steuerung, die kein Zug-Typ ist (eigene Bauteile und feste Kennungen aus anderen Mods).
+-- Train control that is not a train type (own entities and fixed identifiers from other mods).
 local TRAIN_CIRCUITS = {
   C.station_combinator,
   C.network_combinator,
@@ -111,7 +111,7 @@ for _, name in ipairs(TRAIN_CIRCUITS) do
 end
 
 local moved = {} -- [item-name] = subgroup
-local was = {}   -- [item-name] = Zeile vor dem Umzug (für Rezepte, die ihrem Item folgen)
+local was = {}   -- [item-name] = row before the move (for recipes that follow their item)
 for _, item_type in ipairs(ITEM_TYPES) do
   for name, item in pairs(data.raw[item_type] or {}) do
     local place_result = item.place_result
@@ -125,9 +125,9 @@ for _, item_type in ipairs(ITEM_TYPES) do
   end
 end
 
--- Ganze Zeilen anderer Mods umhängen – aber nur, wenn dort **ausschließlich** Zug-Items stehen
--- (z. B. Zugfabriken, Train Construction Site). Früher entschied der Name („train“/„rail“), das
--- riss auch gemischte Zeilen fremder Mods aus ihrem Reiter.
+-- Move whole rows of other mods – but only if they contain **only** train items
+-- (e.g. train factories, Train Construction Site). Deciding by name ("train"/"rail") would
+-- also tear mixed rows of other mods out of their tab.
 local in_subgroup, train_in_subgroup = {}, {}
 for _, item_type in ipairs(ITEM_TYPES) do
   for name, item in pairs(data.raw[item_type] or {}) do
@@ -150,10 +150,10 @@ for name, subgroup in pairs(data.raw["item-subgroup"]) do
   end
 end
 
--- Rezepte mit fest eingetragener Zeile ebenfalls umziehen (sonst bleiben sie im alten Reiter) – aber
--- nur, wenn sie in derselben Zeile standen wie ihr Item. Rezepte, die eine andere Mod bewusst in eine
--- eigene Zeile legt, bleiben dort: Voidcraft z. B. baut zu jedem eigenen Rezept eine Kopie in der
--- Zeile „<zeile>-qual“ und legt diese Zeilen nur für seine eigenen an („utl-rails-qual“ gäbe es nicht).
+-- Also move recipes with a fixed row (otherwise they stay in the old tab) – but
+-- only if they were in the same row as their item. Recipes that another mod deliberately puts into a
+-- row of their own stay there: Voidcraft e.g. builds a copy of every own recipe in the
+-- row "<row>-qual" and creates these rows only for its own ones ("utl-rails-qual" would not exist).
 for _, recipe in pairs(data.raw["recipe"]) do
   if recipe.subgroup and recipe.results then
     local main = recipe.main_product or (#recipe.results == 1 and recipe.results[1].name)

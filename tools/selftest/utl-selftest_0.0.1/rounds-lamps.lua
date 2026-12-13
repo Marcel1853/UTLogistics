@@ -1,7 +1,7 @@
--- Selbsttest R47 (11.10.2026): Zustandsanzeige an Haltestellen. Jede Haltestelle hat ein Anzeigefeld am
--- Kabel; UTL schreibt das Farbsignal (Standardfarben): „R47-Leer“ gelb, „R47-Aus“ (per Schaltung aus)
--- rot, „R47-Ziel“ erst blau (Zug kommt), dann grün (Zug steht da), „R47-Depot“ türkis (Zug wartet).
--- Ein Feld mit eigener Nachricht bleibt unberührt. Lampen (Start-Einstellung) nur, wenn eingeschaltet.
+-- Self-test R47: status display at train stops. Every train stop has a display panel on
+-- the wire; UTL writes the colour signal (default colours): "R47-Leer" yellow, "R47-Aus" (switched off by circuit)
+-- red, "R47-Ziel" first blue (train is coming), then green (train is there), "R47-Depot" cyan (train waits).
+-- A panel with a message of its own stays untouched. Lamps (startup setting) only if turned on.
 local Lamps = {}
 
 local W = defines.wire_connector_id
@@ -14,7 +14,7 @@ local function stop(s, force, name, x, y, east)
   return e
 end
 
---- Anzeigefeld neben der Haltestelle (auf der dem Gleis abgewandten Seite), per rotem Kabel angeschlossen.
+--- Display panel next to the train stop (on the side away from the rail), connected by red wire.
 local function panel(s, force, st, dx)
   local dy = st.direction == 12 and -3.5 or 3.5
   local p = s.create_entity({ name = "display-panel", position = { st.position.x + dx, st.position.y + dy },
@@ -23,7 +23,7 @@ local function panel(s, force, st, dx)
   return p
 end
 
---- Farbe im Anzeigefeld („blue“, „green“ …) oder nil.
+--- Colour in the display panel ("blue", "green" …) or nil.
 local function panel_color(p)
   local behavior = p.get_control_behavior() --[[@as LuaDisplayPanelControlBehavior?]]
   local record = behavior and behavior.records_count > 0 and behavior.get_record(1)
@@ -31,7 +31,7 @@ local function panel_color(p)
   return name and name:gsub("^signal%-", "") or nil
 end
 
---- Anzahl der Lampen an `entity`.
+--- Number of lamps at `entity`.
 local function lamp_count(entity)
   local count = 0
   for _, object in pairs(rendering.get_all_objects("UTLogistics")) do
@@ -55,7 +55,7 @@ function Lamps.build()
   s.request_to_generate_chunks({ 0, 0 }, 4)
   s.force_generate_chunk_requests()
   local force = game.forces["player"]
-  -- Strecke 1 (westwärts): Ziel, Leer, Aus. Strecke 2 (ostwärts, y + 20): Depot mit Zug.
+  -- Line 1 (westbound): Ziel, Leer, Aus. Line 2 (eastbound, y + 20): depot with a train.
   for x = -85, 85, 2 do s.create_entity({ name = "straight-rail", position = { x, LINE }, direction = 4, force = force }) end
   local target = stop(s, force, "R47-Ziel", -60, LINE - 2, false)
   local empty = stop(s, force, "R47-Leer", 60, LINE + 2, true)
@@ -67,12 +67,12 @@ function Lamps.build()
   behavior.circuit_enable_disable = true
   behavior.circuit_condition = { first_signal = { type = "virtual", name = "signal-A" }, comparator = ">", constant = 0 }
   local p_target, p_empty, p_off = panel(s, force, target, -1.5), panel(s, force, empty, 1.5), panel(s, force, off, 1.5)
-  -- eigenes Feld: hat schon eine Nachricht → UTL lässt es in Ruhe
+  -- own panel: already has a message → UTL leaves it alone
   local p_own = panel(s, force, own, -1.5)
   local own_behavior = p_own.get_or_create_control_behavior() --[[@as LuaDisplayPanelControlBehavior]]
   own_behavior.records = { { text = "eigen", icon = { type = "virtual", name = "signal-pink" },
     condition = { first_signal = { type = "virtual", name = "signal-check" }, comparator = "=", constant = 0 } } }
-  -- Depot auf eigener Strecke
+  -- depot on a line of its own
   local y2 = LINE + 20
   for x = -85, 85, 2 do s.create_entity({ name = "straight-rail", position = { x, y2 }, direction = 4, force = force }) end
   local depot = stop(s, force, "R47-Depot", 20, y2 + 2, true)
@@ -91,10 +91,10 @@ function Lamps.build()
     p_off = p_off, p_own = p_own, p_depot = p_depot }
 end
 
---- Liefert true, wenn R47 fertig ist.
+--- Returns true when R47 is finished.
 function Lamps.watch(r, check)
   if not r or r.done then return true end
-  -- nach 20 s (Lampen-Runde hat alle Stationen gesehen) prüfen und den Zug losschicken
+  -- after 20 s (the lamp round has seen all stations) check and send the train off
   if not r.sent and game.tick - r.start > 1200 then
     r.sent = game.tick
     check("R47 anzeigefeld nichts los = gelb", panel_color(r.p_empty) == "yellow", tostring(panel_color(r.p_empty)))

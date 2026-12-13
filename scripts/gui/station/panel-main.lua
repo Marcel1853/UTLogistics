@@ -1,4 +1,4 @@
---- Linker Kasten: Status, Vorschau, Netzwerk, Rollen-Häkchen.
+--- Left box: status, preview, network, role checkboxes.
 local Builder = require("scripts.gui.common.builder")
 local Roles = require("scripts.stations.roles")
 local Nets = require("scripts.gui.station.section-networks")
@@ -9,31 +9,31 @@ local Pause = require("scripts.dispatcher.pause")
 
 local Main = {}
 
--- Häkchen in zwei Spalten: links Station (Anbieter/aktiver Anbieter/Abnehmer), rechts Sonderrollen.
+-- Checkboxes in two columns: station on the left (provider/active provider/requester), special roles on the right.
 local ROLE_COLUMNS = {
   { "provider", "active_provider", "requester" },
   { "depot", "fuel", "cleanup", "storage" },
 }
 
-local ADDON = "addon:" -- Häkchen einer Add-on-Rolle: "addon:mod/name"
+local ADDON = "addon:" -- checkbox of an add-on role: "addon:mod/name"
 
 local function role_checked(cfg, role)
   if role:sub(1, #ADDON) == ADDON then return cfg.addon_role == role:sub(#ADDON + 1) end
-  if cfg.addon_role then return false end -- Add-on-Rolle gesetzt: eingebaute Häkchen aus
-  -- „Anbieter“ und „Aktiver Anbieter“ schließen sich aus: nur ein Haken (aktiv ist intern auch Anbieter)
+  if cfg.addon_role then return false end -- add-on role set: built-in checkboxes off
+  -- "Provider" and "Active provider" exclude each other: only one checkmark (internally active is a provider too)
   if role == "provider" then return cfg.mode == "station" and cfg.provide and cfg.active_provider ~= true end
   if role == "requester" then return cfg.mode == "station" and cfg.request end
   if role == "active_provider" then return cfg.mode == "station" and cfg.provide and cfg.active_provider == true end
   return cfg.mode == role
 end
 
---- `with_preview` = false beim Panel an der UTL-Haltestelle (Vanilla zeigt sie schon).
+--- `with_preview` = false for the panel at the UTL train stop (vanilla already shows it).
 function Main.build(parent, station, with_preview)
   local cfg = station.config
   local refs = {}
 
   refs.status = Builder.status(parent)
-  refs.hints = Hints.build(parent) -- „nächster Schritt“ und „Warum kommt kein Zug?“
+  refs.hints = Hints.build(parent) -- "Next step" and "Why is no train coming?"
 
   if with_preview then
     local frame = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame" })
@@ -46,7 +46,7 @@ function Main.build(parent, station, with_preview)
 
   refs.net = Nets.build(parent, station)
 
-  -- Rollen (im Rahmen wie die Werte rechts)
+  -- roles (in a frame like the values on the right)
   local box = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   box.style.top_margin = 4
   box.style.padding = 6
@@ -57,7 +57,7 @@ function Main.build(parent, station, with_preview)
     flow.style.width = 184
     flow.style.vertical_spacing = 4
     for _, role in ipairs(column) do
-      -- Lager nur mit Forschung „UTL: Lager“ und eingeschaltetem Kartenschalter
+      -- storage only with the technology "UTL: Storage" and the map switch on
       local allowed = true
       if role == "storage" then
         allowed = storage.cfg.storage_enabled ~= false and Unlocks.storage(Unlocks.force_of(station))
@@ -72,7 +72,7 @@ function Main.build(parent, station, with_preview)
       })
     end
   end
-  -- Rollen von Add-ons (andere Mods): eine Zeile darunter, Beschriftung kommt vom Add-on
+  -- roles of add-ons (other mods): one line below, the label comes from the add-on
   local addon_roles = Addons.role_list()
   if addon_roles[1] then
     box.add({ type = "line" })
@@ -92,24 +92,24 @@ function Main.build(parent, station, with_preview)
   return refs
 end
 
---- Rolle umschalten. Depot/Tankstelle/Cleanup schließen sich gegenseitig und Anbieter/
---- Abnehmer aus. Rückgabe: true (Fenster neu aufbauen, Abschnitte ändern sich).
+--- Toggle a role. Depot/fuel station/cleanup exclude each other and provider/
+--- requester. Returns: true (rebuild the window, sections change).
 function Main.apply_role(cfg, role, state)
   if role:sub(1, #ADDON) == ADDON then
     Roles.apply_addon(cfg, state and Addons.role(role:sub(#ADDON + 1)) or nil)
     return
   end
-  cfg.addon_role = nil -- eingebaute Rolle gewählt: Add-on-Rolle fällt weg
+  cfg.addon_role = nil -- built-in role chosen: the add-on role is dropped
   if role == "provider" or role == "requester" or role == "active_provider" then
     cfg.mode = "station"
     if role == "requester" then
       cfg.request = state
     elseif role == "active_provider" then
       cfg.active_provider = state
-      cfg.provide = state -- aktiver Anbieter ist intern auch Anbieter (Werte, Abschnitt „Anbieter“)
+      cfg.provide = state -- internally an active provider is a provider too (values, section "Provider")
     else
       cfg.provide = state
-      cfg.active_provider = false -- „Anbieter“ angehakt = normaler Anbieter
+      cfg.active_provider = false -- "Provider" ticked = normal provider
     end
   elseif state then
     cfg.mode = role
@@ -119,7 +119,7 @@ function Main.apply_role(cfg, role, state)
   Roles.derive(cfg)
 end
 
---- Status: grün = bereit, gelb = Halt fehlt, grau = Station ohne Aufgabe.
+--- Status: green = ready, yellow = train stop missing, grey = station without a task.
 function Main.refresh(refs, station, player)
   local stop = station.stop
   local cfg = station.config

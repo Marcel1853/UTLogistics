@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Update-Test: Spielstände der veröffentlichten Version (main) mit dem aktuellen Stand laden.
-#   1. main als git worktree (Wegwerf-Kopie), je Szenario ein Server mit der alten Version,
-#      nach ~100 s speichern.
-#   2. Den Spielstand mit dem aktuellen Stand + Prüf-Mod (tools/updatetest) 3 Minuten laufen lassen:
-#      keine Fehler, gleich viele Stationen, Lieferungen laufen weiter.
-# Aufruf: tools/updatetest.sh [SZENARIO …]   (Standard: Beispiele, Lager, Netzverbund, Teams, Nachladen)
-#   OLD_REF=origin/main tools/updatetest.sh   – alte Version aus einem anderen Stand (Standard: main)
+# Update test: load saves of the published version (main) with the current state.
+#   1. main as a git worktree (throwaway copy), one server per scenario with the old version,
+#      save after ~100 s.
+#   2. Let the save run for 3 minutes with the current state + check mod (tools/updatetest):
+#      no errors, the same number of stations, deliveries continue.
+# Usage: tools/updatetest.sh [SCENARIO …]   (default: Beispiele, Lager, Netzverbund, Teams, Nachladen)
+#   OLD_REF=origin/main tools/updatetest.sh   – old version from another state (default: main)
 set -uo pipefail
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FACTORIO="${FACTORIO:-/mnt/6459bc3a-dd91-42e5-8723-71427d99d0ba/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio}"
@@ -32,7 +32,7 @@ for scenario in $SCENARIOS; do
   ln -s "$WORK/old/UTLogistics" "$OLD/mods/UTLogistics"
   for dep in "$MOD_DIR"/../flib_*.zip; do ln -s "$(realpath "$dep")" "$OLD/mods/"; done
   printf '[path]\nread-data=__PATH__executable__/../../data\nwrite-data=%s/data\n' "$OLD" > "$OLD/config.ini"
-  # Server mit der alten Version; Befehle über stdin, nach den Befehlen warten (sonst verschluckt)
+  # server with the old version; commands via stdin, wait after the commands (otherwise they get lost)
   { sleep 100; echo "/server-save upd"; sleep 10; echo "/quit"; sleep 5; } | \
     "$FACTORIO" -c "$OLD/config.ini" --mod-directory "$OLD/mods" --start-server-load-scenario "UTLogistics/$scenario" \
     --server-settings "$WORK/server.json" --port 34297 > "$OLD/server.txt" 2>&1

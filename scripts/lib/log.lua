@@ -1,4 +1,4 @@
---- Protokoll in factorio-current.log. Debug-Ausgaben nur mit Einstellung „utl-debug-log“.
+--- Logging to factorio-current.log. Debug output only with the setting "utl-debug-log".
 local Config = require("scripts.core.config")
 
 local Log = {}
@@ -7,8 +7,8 @@ function Log.info(message)
   log("[UTL] " .. message)
 end
 
---- Ist das Debug-Protokoll an? An häufig durchlaufenen Stellen vorher fragen, damit der Text
---- ohne Debug gar nicht erst gebaut wird (Regel 5).
+--- Is the debug log on? Ask first in places that run often, so that the text is not even
+--- built without debug.
 function Log.on()
   local cfg = Config.get()
   return cfg ~= nil and cfg.debug_log == true
@@ -20,20 +20,20 @@ function Log.debug(message)
   end
 end
 
--- Schon gemeldete Schlüssel (nur für das Protokoll, nicht in storage: beeinflusst das Spiel nicht)
+-- Keys already reported (only for the log, not in storage: does not affect the game)
 local said = {}
 
---- Debug-Meldung nur einmal je Schlüssel (z. B. je Haltestelle), damit das Protokoll nicht volläuft.
+--- Debug message only once per key (e.g. per train stop), so that the log does not fill up.
 function Log.debug_once(key, message)
   if said[key] or not Log.on() then return end
   said[key] = true
   log("[UTL][debug] " .. message)
 end
 
---- Name einer Haltestelle für das Protokoll (auch ungültig oder nil).
+--- Name of a train stop for the log (also invalid or nil).
 function Log.stop_name(stop)
-  if not (stop and stop.valid) then return "(ungültig)" end
-  return "„" .. stop.backer_name .. "“ (" .. stop.unit_number .. ")"
+  if not (stop and stop.valid) then return "(invalid)" end
+  return '"' .. stop.backer_name .. '" (' .. stop.unit_number .. ")"
 end
 
 return Log

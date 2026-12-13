@@ -1,9 +1,9 @@
---- Warnungen: Factorio-Warnungen (rechts unten, anklickbar, auf der Karte),
---- pro Spieler in drei Gruppen abschaltbar (Einstellungen → Mod-Einstellungen → Spieler):
----   no_train  – Bedarf und Anbieter da, aber kein passender freier Zug
----   cargo     – Restladung, Fehlmenge beim Anbieter, Wagen ungleich beladen
----   train     – kein Weg, kein freies Depot, Tanken fehlgeschlagen, Lieferung abgebrochen, Zug steckt fest
---- Gleiche Warnung (Schlüssel) höchstens alle REPEAT_TICKS, damit nichts flackert oder spammt.
+--- Warnings: Factorio alerts (bottom right, clickable, on the map),
+--- each player can switch them off in three groups (Settings → Mod settings → Per player):
+---   no_train  – demand and provider exist, but no suitable free train
+---   cargo     – leftover cargo, missing amount at the provider, wagons loaded unevenly
+---   train     – no path, no free depot, refuelling failed, delivery aborted, train is stuck
+--- The same warning (key) at most every REPEAT_TICKS, so that nothing flickers or spams.
 local PublicEvents = require("scripts.api.public-events")
 
 local Alerts = {}
@@ -27,8 +27,8 @@ local ICONS = {
   stuck = { type = "virtual", name = "signal-alert" },
 }
 
---- Warnung an alle verbundenen Spieler der Force von `entity`, die diese Gruppe nicht
---- abgeschaltet haben. `icon` = Schlüssel aus ICONS, `key` = Schlüssel für die Wiederholsperre.
+--- Warning to all connected players of the force of `entity` who have not switched this group
+--- off. `icon` = key from ICONS, `key` = key for the repeat lock.
 function Alerts.raise(group, icon, entity, message, key)
   if not (entity and entity.valid) then return end
   local last = storage.alerts
@@ -48,8 +48,8 @@ function Alerts.raise(group, icon, entity, message, key)
   end
 end
 
---- Liste für den Manager-Reiter „Alarme“ (neueste zuerst, höchstens LOG_SIZE). Gleicher
---- Schlüssel: vorhandenen Eintrag nach oben holen und hochzählen statt neue Zeile.
+--- List for the manager tab "Alerts" (newest first, at most LOG_SIZE). Same key: move the
+--- existing entry to the top and count it up instead of adding a new row.
 local LOG_SIZE = 100
 
 function Alerts.log(group, icon, entity, message, key)
@@ -72,26 +72,26 @@ function Alerts.log(group, icon, entity, message, key)
   entry.tick = game.tick
   entry.entity = entity
   entry.surface = entity.surface_index
-  entry.force = entity.force_index -- jedes Team sieht nur seine Warnungen
+  entry.force = entity.force_index -- each team only sees its own warnings
   entry.position = entity.position
   table.insert(list, 1, entry)
   list[LOG_SIZE + 1] = nil
 end
 
---- Sprite-Pfad zum Symbol einer Warnung (für den Manager).
+--- Sprite path of the icon of a warning (for the manager).
 function Alerts.sprite(icon)
   local signal = ICONS[icon]
   return signal and ("virtual-signal/" .. signal.name) or "utility/warning_icon"
 end
 
---- Anzeigename eines Zugs: Name der vorderen Lok, sonst „Zug <id>“.
+--- Display name of a train: name of the front locomotive, otherwise "Train <id>".
 function Alerts.train_name(train)
   local front = train.valid and train.front_stock
   if front and front.backer_name and front.backer_name ~= "" then return front.backer_name end
   return { "utl-alert.train", train.valid and train.id or "?" }
 end
 
---- Wiederholsperren aufräumen (seltene Heartbeat-Aufgabe), damit storage nicht wächst.
+--- Clean up the repeat locks (rare heartbeat task) so that storage does not grow.
 function Alerts.cleanup()
   local now = game.tick
   for key, tick in pairs(storage.alerts) do

@@ -1,4 +1,4 @@
---- /utl-status: zeigt den Zustand des Mods (Version, Takt, Zähler).
+--- /utl-status: shows the state of the mod (version, interval, counters).
 local Heartbeat = require("scripts.core.heartbeat")
 
 local function status(command)

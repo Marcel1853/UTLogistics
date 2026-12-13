@@ -1,9 +1,9 @@
---- Szenario „UTL-Aufzug“ (nur mit Space Exploration, ohne Space Age): ein Weltraumaufzug zwischen
---- Nauvis und Nauvis Orbit, auf jeder Seite eine Einbahn-Schleife mit UTL-Stationen im selben Netz
---- „Aufzug“. Der Planet liefert Eisen in den Orbit, der Orbit Kupfer auf den Planeten.
---- Gebaut wird, sobald ein Spieler da ist (SE lässt Aufzüge nur für Teams mit Spielern zu).
---- Das Skript hält den Aufzug fertig gebaut und mit Strom; Greifarme setzt es bei der ersten Ankunft
---- eines Zugs an die Wagen.
+--- Scenario "UTL-Aufzug" (only with Space Exploration, without Space Age): a space elevator between
+--- Nauvis and Nauvis Orbit, on each side a one-way loop with UTL stations in the same network
+--- "Aufzug". The planet supplies iron to the orbit, the orbit copper to the planet.
+--- It is built as soon as a player is there (SE only allows elevators for teams with players).
+--- The script keeps the elevator finished and powered; it places inserters at the wagons on the first arrival
+--- of a train.
 local World = require("__utl-testtools__/scenarios/UTL-Aufzug/world")
 
 local SE = "space-exploration"
@@ -13,7 +13,7 @@ local NETWORK = "Aufzug"
 
 local function report(text) log("[AUF] " .. text) end
 
---- Fläche frei machen und mit festem Boden auslegen (Planet: Landfill, Orbit: Plattform-Gerüst).
+--- Clear the area and cover it with solid ground (planet: landfill, orbit: platform scaffold).
 local function prepare(surface, tile)
   surface.request_to_generate_chunks(CENTER, 9)
   surface.force_generate_chunk_requests()
@@ -32,7 +32,7 @@ local function configure(stop, changes)
   remote.call("utl", "configure_station", stop.unit_number, changes)
 end
 
---- Anbieter: Konstant-Kombinator (grün) meldet 10 000 Stück Vorrat.
+--- Provider: a constant combinator (green) reports a supply of 10 000 pieces.
 local function provide(stop, item)
   configure(stop, { mode = "station", provide = true, request = false })
   local c = stop.surface.create_entity({ name = "constant-combinator", force = stop.force,
@@ -49,7 +49,7 @@ local function request(stop, item)
   remote.call("utl", "set_request", stop.unit_number, 1, { type = "item", name = item }, 2000)
 end
 
---- Eine Seite: Schleife, Stationen, Züge. `roles` ordnet jeder Station eine Aufgabe zu.
+--- One side: loop, stations, trains. `roles` assigns a task to every station.
 local function side(surface, planner, layout, roles, trains)
   local result = World.loop(surface, game.forces["player"], CENTER, planner, layout)
   report(surface.name .. ": Schleife " .. (result.ok and "fertig" or "FEHLER") .. " – " .. result.info)
@@ -62,7 +62,7 @@ local function side(surface, planner, layout, roles, trains)
         if placed < trains and World.train(entry.stop, "nuclear-fuel") then placed = placed + 1 end
       elseif role.provide then
         storage.stops = storage.stops or {}
-        storage.stops[entry.name] = entry.stop -- für die Wiki-Bilder
+        storage.stops[entry.name] = entry.stop -- for the wiki pictures
         provide(entry.stop, role.provide)
         storage.docks[entry.stop.unit_number] = { load = true, item = role.provide }
       elseif role.request then
@@ -81,7 +81,7 @@ local function build(player)
   end
   local force = game.forces["player"]
   force.research_all_technologies()
-  -- zwei Satelliten: erst dann erlaubt SE Aufzüge (Fahrten zwischen Oberflächen)
+  -- two satellites: only then SE allows elevators (trips between surfaces)
   remote.call(SE, "launch_satellite", { force_name = force.name, surface = game.surfaces["nauvis"], count = 2 })
   local planet = game.surfaces["nauvis"]
   local zone = remote.call(SE, "get_zone_from_name", { zone_name = "Nauvis Orbit" }) --[[@as table?]]
@@ -102,7 +102,7 @@ local function build(player)
   end
   storage.elevator = elevator
   storage.docks = {}
-  -- genug Bauteile für den ganzen Aufzug (SE zählt fertige „Produkte“ der Planeten-Seite)
+  -- enough parts for the whole elevator (SE counts finished "products" of the planet side)
   elevator.products_finished = elevator.products_finished + 100000
   local ok1, t1 = side(planet, "rail", { top = { "Planet-Depot", "Planet-Depot" }, bottom = { "Planet-Abnehmer Kupfer", "Planet-Anbieter Eisen" } },
     { ["Planet-Depot"] = { depot = true }, ["Planet-Anbieter Eisen"] = { provide = "iron-plate" },
@@ -122,7 +122,7 @@ local function build(player)
   return true
 end
 
---- Aufzug fertig und mit Strom halten (beide Seiten), und Fortschritt melden.
+--- Keep the elevator finished and powered (both sides), and report progress.
 local function maintain()
   local elevator = storage.elevator
   if not (elevator and elevator.valid) then return end
@@ -142,7 +142,7 @@ local function maintain()
   end
 end
 
--- Greifarme bei der ersten Ankunft eines Zugs an Anbieter oder Abnehmer
+-- inserters on the first arrival of a train at provider or requester
 script.on_event(defines.events.on_train_changed_state, function(event)
   local train = event.train
   if not (storage.docks and train.valid and train.state == defines.train_state.wait_station and train.station) then return end
@@ -153,8 +153,8 @@ script.on_event(defines.events.on_train_changed_state, function(event)
   end
 end)
 
--- Wiki-Bilder: nur wenn tools/aufzug.sh im Bildermodus die Datei „shots.lua“ in den kopierten
--- Werkzeug-Mod legt (wer selbst spielt, bekommt keine Fenster geöffnet)
+-- wiki pictures: only if tools/aufzug.sh puts the file "shots.lua" into the copied
+-- tool mod in picture mode (whoever plays themselves gets no windows opened)
 local ok_shots, shots_wanted = pcall(require, "__utl-testtools__/scenarios/UTL-Aufzug/shots")
 local SHOTS = ok_shots and shots_wanted == true
 
@@ -164,7 +164,7 @@ local function shot(name, opts)
     resolution = { 1920, 1080 }, daytime = 0 })
 end
 
---- Bilderfolge ab 4 Minuten nach „Aufzug fertig“ (dann laufen Lieferungen), ein Schritt alle 2 s.
+--- Series of pictures from 4 minutes after "elevator finished" (deliveries are running then), one step every 2 s.
 local function shots_step()
   local step = storage.shot_step or 1
   local planet = game.surfaces["nauvis"]
@@ -204,7 +204,7 @@ script.on_nth_tick(60, function()
   if storage.built == -1 then return end
   maintain()
   if SHOTS and storage.ready and game.tick - storage.ready > 4 * 3600 and game.tick % 120 == 0 then shots_step() end
-  -- alle 60 s: Lieferungen und Aufzug-Fahrten fürs Log (für den Test)
+  -- every 60 s: deliveries and elevator trips for the log (for the test)
   if game.tick % 3600 == 0 then
     local stats = remote.call("utl", "get_statistics") --[[@as table]]
     local goods = {}

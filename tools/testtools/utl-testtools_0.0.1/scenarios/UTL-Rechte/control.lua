@@ -1,10 +1,10 @@
---- Szenario „UTL-Rechte“ (grafischer Test des Manager-Reiters „Rechte“, tools/testtools.sh UTL-Rechte):
---- ein Gleis mit drei UTL-Haltestellen in zwei Netzen („Nord“, „Süd“) auf Nauvis. Den Ablauf fährt der
---- Werkzeug-Mod (control.lua, rechte()), sobald die Haltestelle „RECHTE-A“ steht.
+--- Scenario "UTL-Rechte" (graphical test of the manager tab "Permissions", tools/testtools.sh UTL-Rechte):
+--- one track with three UTL train stops in two networks ("Nord", "Süd") on Nauvis. The tool mod runs the
+--- sequence (control.lua, rechte()) as soon as the train stop "RECHTE-A" is there.
 local function build()
   local surface = game.surfaces["nauvis"]
   local force = game.forces["player"]
-  force.technologies["utl-networks-1"].researched = true -- Verbinden braucht ein Limit ≥ 1
+  force.technologies["utl-networks-1"].researched = true -- linking needs a limit ≥ 1
   surface.request_to_generate_chunks({ 0, 0 }, 3)
   surface.force_generate_chunk_requests()
   local area = { { -20, -50 }, { 20, 50 } }

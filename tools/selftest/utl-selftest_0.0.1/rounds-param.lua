@@ -1,7 +1,7 @@
--- Selbsttest R40 (05.10.2026): Blaupausen-Parameter über den Einstellungs-Kombinator.
--- Vorlage: Abnehmer mit Anforderung parameter-1 = 500. In der Blaupause wird – wie es Factorio nach
--- dem Parameter-Dialog tut – parameter-1 durch Eisen 4000 und die Rolle 3 durch 5 (Depot) ersetzt.
--- Gebaut wird zweimal: Haltestelle zuerst und Einstellungs-Kombinator zuerst.
+-- Self-test R40: blueprint parameters via the settings combinator.
+-- Template: requester with request parameter-1 = 500. In the blueprint – as Factorio does after
+-- the parameter dialog – parameter-1 is replaced by iron 4000 and the role 3 by 5 (depot).
+-- It is built twice: train stop first and settings combinator first.
 local Param = {}
 
 local function is_settings(e) return (e.ghost_name or e.name) == "utl-station-settings" and 1 or 0 end

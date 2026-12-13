@@ -1,9 +1,9 @@
---- Verwaltet Stationen. Zwei Bauarten, gleiche Logik dahinter:
----   kind = "stop":       UTL-Haltestelle, liest ihr eigenes Schaltnetz.
----   kind = "combinator": UTL-Combinator, per Kabel (Ausgang) mit einer normalen Haltestelle verbunden.
---- Schlüssel ist die unit_number der Signalquelle (`entity`).
---- Abriss wird einheitlich über on_object_destroyed erkannt (Spieler, Roboter,
---- Script, Oberfläche gelöscht …).
+--- Manages stations. Two kinds with the same logic behind them:
+---   kind = "stop":       UTL train stop, reads its own circuit network.
+---   kind = "combinator": UTL combinator, connected by wire (output) to a normal train stop.
+--- The key is the unit_number of the signal source (`entity`).
+--- Removal is always detected via on_object_destroyed (player, robots,
+--- script, surface deleted …).
 local C = require("scripts.core.constants")
 local Heartbeat = require("scripts.core.heartbeat")
 local Util = require("scripts.lib.util")
@@ -15,9 +15,9 @@ local PublicEvents = require("scripts.api.public-events")
 
 local Registry = {}
 
--- Andere Bereiche (Lieferungen, Depots) hängen sich hier ein, ohne dass die Registry sie kennt.
-local lost_listeners = {}    -- fn(station): Station entfernt oder ohne Haltestelle
-local changed_listeners = {} -- fn(station): Einstellungen im Fenster/per API geändert
+-- Other areas (deliveries, depots) hook in here without the registry knowing them.
+local lost_listeners = {}    -- fn(station): station removed or without a train stop
+local changed_listeners = {} -- fn(station): settings changed in the window/via the API
 
 function Registry.on_lost(fn) lost_listeners[#lost_listeners + 1] = fn end
 function Registry.on_config_changed(fn) changed_listeners[#changed_listeners + 1] = fn end
@@ -56,27 +56,27 @@ local function insert(entity, kind)
   local station = {
     unit = unit,
     kind = kind,
-    entity = entity, -- Signalquelle
+    entity = entity, -- signal source
     stop = nil,
     stop_unit = nil,
     config = new_config(),
-    provide = {}, provide_count = 0, -- [key] = Menge über Schwelle
-    request = {}, request_count = 0, -- [key] = Bedarf über Schwelle
+    provide = {}, provide_count = 0, -- [key] = amount above the threshold
+    request = {}, request_count = 0, -- [key] = demand above the threshold
     version = 0,
     last_read = 0,
   }
   stations.by_unit[unit] = station
   stations.count = stations.count + 1
   script.register_on_object_destroyed(entity)
-  Log.debug("Station angelegt: " .. kind .. " " .. unit)
+  Log.debug("Station created: " .. kind .. " " .. unit)
   return station
 end
 
--- Der Combinator gehört zu der normalen Haltestelle, die per Kabel (rot oder grün) an seinem
--- AUSGANG hängt. Der Ausgang, damit Signale der Haltestelle nicht in den Bestand (Eingang) geraten.
+-- The combinator belongs to the normal train stop that is connected by wire (red or green) to its
+-- OUTPUT. The output, so that signals of the train stop do not get into the stock (input).
 local OUTPUTS = { defines.wire_connector_id.combinator_output_red, defines.wire_connector_id.combinator_output_green }
 
---- Normale Haltestelle am Ausgang des Combinators (erste gefundene) oder nil.
+--- Normal train stop at the output of the combinator (first one found) or nil.
 local function wired_stop(combinator)
   for _, id in ipairs(OUTPUTS) do
     local connector = combinator.get_wire_connector(id, false)
@@ -94,7 +94,7 @@ function Registry.get(unit)
   return storage.stations.by_unit[unit]
 end
 
---- Station zu einer angeklickten Entity (Combinator oder UTL-Haltestelle).
+--- Station for a clicked entity (combinator or UTL train stop).
 function Registry.get_or_add(entity)
   return Registry.get(entity.unit_number) or Registry.on_built(entity)
 end
@@ -117,8 +117,8 @@ function Registry.add_combinator(entity)
   return station
 end
 
---- Zuordnung Combinator ↔ Haltestelle nach dem Kabel am Ausgang aktualisieren (beim Bau und beim
---- regelmäßigen Lesen – Kabel lösen kein Event aus). Eine Haltestelle gehört höchstens einer Station.
+--- Update the assignment combinator ↔ train stop according to the wire at the output (when building and
+--- during the regular reading – wires do not raise an event). A train stop belongs to at most one station.
 function Registry.relink(station)
   if station.kind ~= "combinator" or not station.entity.valid then return end
   local stop = wired_stop(station.entity)
@@ -126,7 +126,7 @@ function Registry.relink(station)
   if stop then
     if stop.unit_number == station.stop_unit then return end
     local owner = by_stop[stop.unit_number]
-    if owner and owner ~= station.unit and storage.stations.by_unit[owner] then stop = nil end -- schon vergeben
+    if owner and owner ~= station.unit and storage.stations.by_unit[owner] then stop = nil end -- already taken
   end
   if not stop and not station.stop_unit then return end
   if station.stop_unit then
@@ -136,13 +136,13 @@ function Registry.relink(station)
   end
   if stop then
     link(station, stop)
-    notify(changed_listeners, station) -- z. B. Depot: dort wartende Züge erfassen
+    notify(changed_listeners, station) -- e.g. depot: pick up trains waiting there
   end
 end
 
---- Liefert die neue Station (falls eine entstanden ist).
+--- Returns the new station (if one was created).
 function Registry.on_built(entity)
-  State.ensure() -- Bau-Events können vor UTLs on_init kommen (Szenario-Script)
+  State.ensure() -- build events can come before UTL's on_init (scenario script)
   if not (entity and entity.valid) then return nil end
   local name = entity.name
   if C.utl_stops[name] then
@@ -153,13 +153,13 @@ function Registry.on_built(entity)
   return nil
 end
 
---- Schon gebaute UTL-Haltestellen und Kombinatoren erfassen, die UTL nicht kennt. Ein Szenario-Script
---- läuft vor UTLs on_init; Bau-Events, die es dabei auslöst, erreichen UTL noch nicht.
+--- Pick up UTL train stops and combinators that are already built and that UTL does not know. A scenario
+--- script runs before UTL's on_init; build events it raises at that point do not reach UTL yet.
 function Registry.scan()
   State.ensure()
   local names = { C.station_combinator }
   for name in pairs(C.utl_stops) do
-    if prototypes.entity[name] then names[#names + 1] = name end -- utl-port nur mit Cargo Ships
+    if prototypes.entity[name] then names[#names + 1] = name end -- utl-port only with Cargo Ships
   end
   for _, surface in pairs(game.surfaces) do
     for _, entity in pairs(surface.find_entities_filtered({ name = names })) do
@@ -168,10 +168,10 @@ function Registry.scan()
   end
 end
 
---- false, solange UTLs on_init/on_load noch nicht gelaufen ist (Szenario-Script startet zuerst).
+--- false as long as UTL's on_init/on_load has not run yet (the scenario script starts first).
 Registry.started = false
 
---- Ein registriertes Objekt ist weg. `unit` ist die unit_number (useful_id).
+--- A registered object is gone. `unit` is the unit_number (useful_id).
 function Registry.on_destroyed(unit)
   local stations = storage.stations
   local station = stations.by_unit[unit]
@@ -182,13 +182,13 @@ function Registry.on_destroyed(unit)
     stations.dirty[unit] = nil
     if stations.cursor == unit then stations.cursor = nil end
     stations.count = stations.count - 1
-    Log.debug("Station entfernt: " .. unit)
+    Log.debug("Station removed: " .. unit)
     PublicEvents.raise_data("on_station_removed", { station = unit, kind = station.kind })
     Heartbeat.update_registration()
     return
   end
 
-  -- Normale Haltestelle eines Combinators ist weg.
+  -- The normal train stop of a combinator is gone.
   local owner_unit = stations.by_stop[unit]
   if owner_unit then
     stations.by_stop[unit] = nil
@@ -196,7 +196,7 @@ function Registry.on_destroyed(unit)
     if owner then
       notify(lost_listeners, owner)
       owner.stop, owner.stop_unit = nil, nil
-      Registry.relink(owner) -- vielleicht hängt noch eine andere Haltestelle am Kabel
+      Registry.relink(owner) -- maybe another train stop is still on the wire
     end
   end
 end

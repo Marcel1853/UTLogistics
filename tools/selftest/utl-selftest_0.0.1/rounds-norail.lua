@@ -1,9 +1,9 @@
--- Selbsttest R42 (09.10.2026): Haltestelle ohne Gleis (Blaupause: Halt steht vor dem Gleis).
--- Ein Abnehmer ohne Gleis im selben Netz darf weder beim Losschicken noch bei der Anschlussfahrt
--- (Dispatch.chain → Reach.check) einen Absturz in request_train_path auslösen und bekommt keine
--- Lieferung; der Abnehmer mit Gleis wird normal beliefert. Gemeldet von Lt_Tinkle im Mod-Portal.
--- Dazu ein zweites „R42-Depot“ und ein Cleanup ohne Gleis: Nach dem Entladen bleibt Kupfer im Zug,
--- UTL sucht ein Cleanup (Dienststationen-Suche) und lenkt den Zug ins Depot (Depot-Suche).
+-- Self-test R42: train stop without a rail (blueprint: the stop exists before the rail).
+-- A requester without a rail in the same network must not cause a crash in request_train_path, neither when
+-- sending a train nor on the follow-up trip (Dispatch.chain → Reach.check), and gets no
+-- delivery; the requester with a rail is supplied normally. Reported on the mod portal.
+-- Plus a second "R42-Depot" and a cleanup without a rail: after unloading copper stays in the train,
+-- UTL looks for a cleanup (service station search) and directs the train to the depot (depot search).
 local NoRail = {}
 
 local W = defines.wire_connector_id
@@ -23,13 +23,13 @@ function NoRail.build(check)
   s.request_to_generate_chunks({ 0, 0 }, 4)
   s.force_generate_chunk_requests()
   local force = game.forces["player"]
-  -- Debug-Protokoll an: die neuen Meldungen laufen mit (Text „hat kein Gleis“ im Log, selftest.sh)
+  -- debug log on: the new messages run along (text "has no rail" in the log, selftest.sh)
   check("R42 debug-protokoll an", remote.call("utl", "set_map_config", "utl-debug-log", true) == true)
   for x = -85, 85, 2 do s.create_entity({ name = "straight-rail", position = { x, LINE }, direction = 4, force = force }) end
   local depot = stop(s, force, "R42-Depot", 10, LINE + 2, true)
   local prov = stop(s, force, "R42-Anbieter", 60, LINE + 2, true)
   local req = stop(s, force, "R42-Abnehmer", -60, LINE - 2, false)
-  local lonely = stop(s, force, "R42-OhneGleis", -30, LINE + 40, false) -- weit weg vom Gleis
+  local lonely = stop(s, force, "R42-OhneGleis", -30, LINE + 40, false) -- far away from the rail
   local lonely_depot = stop(s, force, "R42-Depot", 0, LINE + 40, true)
   local lonely_cleanup = stop(s, force, "R42-Cleanup", 30, LINE + 40, true)
   check("R42 haltestellen ohne gleis gebaut", lonely.connected_rail == nil and lonely_depot.connected_rail == nil
@@ -59,7 +59,7 @@ function NoRail.build(check)
   return { start = game.tick, loco = l1, wagon = wagon, req = req.unit_number }
 end
 
---- Liefert true, wenn R42 fertig ist.
+--- Returns true when R42 is finished.
 function NoRail.watch(r, check)
   if not r or r.done then return true end
   for _, d in pairs(remote.call("utl", "get_deliveries")) do
@@ -72,13 +72,13 @@ function NoRail.watch(r, check)
       elseif d.state == "unloading" and not r.unloaded then
         r.unloaded = game.tick
         inv.clear()
-        inv.insert({ name = "copper-plate", count = 50 }) -- Restladung: Cleanup-Suche
-        -- danach nur noch der Abnehmer ohne Gleis: Anschlussfahrt prüft ihn (früher Absturz)
+        inv.insert({ name = "copper-plate", count = 50 }) -- leftover cargo: cleanup search
+        -- after that only the requester without a rail: the follow-up trip checks it (used to crash)
         remote.call("utl", "configure_station", r.req, { request = false })
       end
     end
   end
-  -- nach dem Entladen noch 20 s laufen lassen (Abfahrt, Anschlussfahrt, weitere Dispatch-Läufe)
+  -- keep running for 20 s after unloading (departure, follow-up trip, further dispatch runs)
   if r.unloaded and game.tick - r.unloaded > 1200 then
     r.done = true
     check("R42 haltestelle ohne gleis: kein absturz, keine lieferung dorthin", not r.wrong)

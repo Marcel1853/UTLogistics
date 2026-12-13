@@ -1,4 +1,4 @@
---- /utl-report: Fenster „Fehler melden“ öffnen bzw. schließen.
+--- /utl-report: open or close the "Report a bug" window.
 local Report = require("scripts.gui.report.window")
 
 commands.add_command("utl-report", { "utl-command.report-help" }, function(command)

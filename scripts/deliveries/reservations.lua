@@ -1,9 +1,9 @@
---- Reservierungen der Lieferungen: beim Anbieter bis zur Abfahrt reserviert (outgoing), beim
---- Abnehmer bis zum Entladen unterwegs (incoming), dazu Züge je Station (trains_at).
+--- Reservations of the deliveries: reserved at the provider until departure (outgoing), on the way
+--- at the requester until unloading (incoming), plus trains per station (trains_at).
 ---
---- Zweiter Anbieter (Kartenwert „utl-multi-pickup“): `delivery.second = { unit, manifest, name,
---- released }` ist der zweite Ladehalt. `delivery.manifest` bleibt die Gesamtmenge; beim ersten
---- Anbieter ist nur sein Anteil reserviert (Gesamtmenge minus Anteil des zweiten).
+--- Second provider (map value "utl-multi-pickup"): `delivery.second = { unit, manifest, name,
+--- released }` is the second loading stop. `delivery.manifest` stays the total amount; at the first
+--- provider only its share is reserved (total minus the share of the second).
 local Output = require("scripts.stations.output")
 local Lamps = require("scripts.stations.lamps")
 local Shares = require("scripts.deliveries.shares")
@@ -12,7 +12,7 @@ local Trail = require("scripts.deliveries.trail")
 local Reservations = {}
 
 function Reservations.add(map, unit, key, amount)
-  Output.mark(unit) -- Auftrags-Ausgabe dieser Station neu schreiben
+  Output.mark(unit) -- rewrite the job output of this station
   local by_key = map[unit]
   if not by_key then
     by_key = {}
@@ -32,37 +32,37 @@ function Reservations.count_train(unit, delta)
   local trains_at = storage.deliveries.trains_at
   local value = (trains_at[unit] or 0) + delta
   trains_at[unit] = value > 0 and value or nil
-  Lamps.refresh_unit(unit) -- Lampe: blau, solange eine Lieferung hierher läuft
+  Lamps.refresh_unit(unit) -- lamp: blue as long as a delivery to here is running
 end
 local count_train = Reservations.count_train
 
---- Reservierte Menge beim Anbieter.
+--- Reserved amount at the provider.
 function Reservations.outgoing(unit, key)
   local by_key = storage.deliveries.outgoing[unit]
   return by_key and by_key[key] or 0
 end
 
---- Menge, die zum Abnehmer unterwegs ist.
+--- Amount on the way to the requester.
 function Reservations.incoming(unit, key)
   local by_key = storage.deliveries.incoming[unit]
   return by_key and by_key[key] or 0
 end
 
---- Züge, die gerade zu dieser Station unterwegs sind oder dort stehen.
+--- Trains that are on their way to this station or standing there.
 function Reservations.trains_at(unit)
   return storage.deliveries.trains_at[unit] or 0
 end
 
---- Anteil des ersten Anbieters: Gesamtmenge minus Anteil des zweiten.
+--- Share of the first provider: total minus the share of the second.
 Reservations.first_share = Shares.first
 
---- Station, bei der gerade geladen wird bzw. die der Zug als Nächstes zum Laden anfährt.
+--- Station where it is loading right now or to which the train goes next for loading.
 function Reservations.pickup_unit(delivery)
   if delivery.leg == 2 and delivery.second then return delivery.second.unit end
   return delivery.provider
 end
 
---- Neue Lieferung buchen.
+--- Book a new delivery.
 function Reservations.book(delivery)
   local deliveries = storage.deliveries
   for key, amount in pairs(Reservations.first_share(delivery)) do add(deliveries.outgoing, delivery.provider, key, amount) end
@@ -77,7 +77,7 @@ function Reservations.book(delivery)
   end
 end
 
---- Ladeliste auf `manifest` senken und die Reservierungen mitziehen (dispatcher/trim.lua).
+--- Lower the manifest to `manifest` and update the reservations (dispatcher/trim.lua).
 function Reservations.lower(delivery, manifest)
   for key, amount in pairs(delivery.manifest) do
     local less = amount - (manifest[key] or 0)
@@ -88,7 +88,7 @@ function Reservations.lower(delivery, manifest)
   Trail.add(delivery, "lowered to the stock:", manifest)
 end
 
---- Reservierung beim (ersten) Anbieter freigeben (einmalig).
+--- Release the reservation at the (first) provider (once).
 function Reservations.release_provider(delivery)
   if delivery.provider_released then return end
   for key, amount in pairs(Reservations.first_share(delivery)) do
@@ -98,7 +98,7 @@ function Reservations.release_provider(delivery)
   count_train(delivery.provider, -1)
 end
 
---- Reservierung beim zweiten Anbieter freigeben (einmalig).
+--- Release the reservation at the second provider (once).
 function Reservations.release_second(delivery)
   local second = delivery.second
   if not second or second.released then return end
@@ -107,7 +107,7 @@ function Reservations.release_second(delivery)
   count_train(second.unit, -1)
 end
 
---- „Unterwegs“ beim Abnehmer freigeben.
+--- Release "on the way" at the requester.
 function Reservations.release_requester(delivery)
   for key, amount in pairs(delivery.manifest) do add(storage.deliveries.incoming, delivery.requester, key, -amount) end
   count_train(delivery.requester, -1)

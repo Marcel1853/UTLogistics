@@ -1,7 +1,7 @@
---- Heimweg durch den Weltraumaufzug (Space Exploration): Ein Zug, der nach einer Lieferung über den
---- Aufzug auf der anderen Seite steht, findet sein Depot dort nicht. Vor den nächsten festen Halt
---- seines Fahrplans (in der Regel das Depot) kommt dann der Aufzug-Halt dieser Seite – hinter
---- Tank- und Cleanup-Halte, die UTL gerade eingefügt hat (die liegen auf dieser Seite).
+--- Way home through the space elevator (Space Exploration): a train that is on the other side after a
+--- delivery through the elevator cannot find its depot there. The elevator stop of this side is then
+--- put in front of the next permanent stop of its schedule (usually the depot) – after
+--- fuel and cleanup stops that UTL has just inserted (those are on this side).
 local Networks = require("scripts.stations.networks")
 local Elevators = require("scripts.compat.se-elevators")
 
@@ -9,8 +9,8 @@ local OwnRecords = require("scripts.trains.own-records")
 
 local Home = {}
 
---- Aufzug-Halt vor den nächsten festen Halt setzen, falls der Zug nicht auf der Seite seines
---- Heimatdepots steht. Liefert true, wenn ein Halt eingefügt wurde.
+--- Put the elevator stop in front of the next permanent stop if the train is not on the side of its
+--- home depot. Returns true if a stop was inserted.
 function Home.ensure(train)
   if not (storage.elevators and train.valid and not train.manual_mode) then return false end
   local front = train.front_stock
@@ -30,7 +30,7 @@ function Home.ensure(train)
   while index <= count do
     local record = schedule.get_record({ schedule_index = index })
     if not (record and record.temporary) then break end
-    if record.station == route.here.backer_name then return false end -- schon eingeplant
+    if record.station == route.here.backer_name then return false end -- already planned
     index = index + 1
   end
   OwnRecords.add(schedule, {

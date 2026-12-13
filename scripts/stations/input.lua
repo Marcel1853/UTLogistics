@@ -1,17 +1,17 @@
---- Liest die Eingangssignale einer Station – egal ob UTL-Combinator oder UTL-Haltestelle.
+--- Reads the input signals of a station – no matter whether UTL combinator or UTL train stop.
 local Util = require("scripts.lib.util")
 
 local Input = {}
 
 local W = defines.wire_connector_id
 
---- Anschlüsse je Stationsart: Combinator = Eingangsseite, Haltestelle = ihr Schaltnetz.
+--- Connectors per kind of station: combinator = input side, train stop = its circuit network.
 local CONNECTORS = {
   combinator = { W.combinator_input_red, W.combinator_input_green },
   stop = { W.circuit_red, W.circuit_green },
 }
 
---- Alle Signale (rot + grün zusammen) oder nil.
+--- All signals (red + green together) or nil.
 function Input.read(station)
   local entity = station.entity
   if not entity.valid then return nil end
@@ -19,14 +19,14 @@ function Input.read(station)
   return entity.get_signals(c[1], c[2])
 end
 
---- Nummer des Netzes am roten (1) bzw. grünen (2) Eingang, nil ohne Kabel.
+--- Number of the network at the red (1) or green (2) input, nil without a wire.
 function Input.network_id(station, index)
   local network = station.entity.get_circuit_network(CONNECTORS[station.kind][index])
   return network and network.network_id
 end
 
---- Menge einer Ware (Schlüssel) je Kabel: rot, grün. Für /utl-log: hängt dieselbe Kiste an beiden Farben, zählt sie
---- doppelt – hier sieht man es.
+--- Amount of an item (key) per wire: red, green. For /utl-log: if the same chest is connected to both colours, it
+--- counts twice – this shows it.
 function Input.per_wire(station, key)
   local entity = station.entity
   if not entity.valid then return 0, 0 end
@@ -40,7 +40,7 @@ function Input.per_wire(station, key)
   return counts[1], counts[2]
 end
 
---- Hängt überhaupt ein Kabel (rot oder grün) am Eingang? Für den Hinweis im Stationsfenster.
+--- Is there any wire (red or green) at the input? For the hint in the station window.
 function Input.wired(station)
   local entity = station.entity
   if not entity.valid then return false end

@@ -1,7 +1,7 @@
 # Architecture
 
 How UTL works inside, for people who want to change it. The code is the reference; this page tells you where to look
-and which decisions are deliberate. Comments in the code are still mostly German and are being translated.
+and which decisions are deliberate.
 
 ## Principles
 

@@ -1,4 +1,4 @@
---- Verdrahtet den UTL-Manager mit Shortcut, Tastenkürzel, GUI-Events und dem Takt.
+--- Wires the UTL Manager to the shortcut, hotkey, GUI events and the heartbeat.
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
 local C = require("scripts.core.constants")
@@ -17,10 +17,10 @@ local Report = require("scripts.gui.report.window")
 local Pause = require("scripts.dispatcher.pause")
 local Rights = require("scripts.core.rights")
 
--- Spieler, der gerade im Reiter „Einstellungen“ etwas ändert: sein Feld nicht neu schreiben
+-- player who is changing something in the "Settings" tab right now: do not rewrite their field
 local changing = nil
 
---- Änderung aus dem Reiter „Einstellungen“ übernehmen (merkt sich den ändernden Spieler).
+--- Take over a change from the "Settings" tab (remembers the player who makes the change).
 local function apply_setting(manager, player, action, tags, element)
   changing = player.index
   local ok = tags and Manager.tab("settings").apply(manager.refs.settings, player, action, tags.id, element)
@@ -42,7 +42,7 @@ Events.on(defines.events.on_lua_shortcut, function(event)
     if not player then return end
     local force = player.force
     if not Pause.may(player) then
-      -- Knopf bleibt, wie er war; nur Admins und Team-Leiter dürfen
+      -- the button stays as it was; only admins and team leaders may do this
       player.set_shortcut_toggled("utl-pause-all", Pause.all(force.index))
       player.print({ "utl-manager.pause-not-allowed" })
       return
@@ -55,7 +55,7 @@ Events.on(defines.events.on_lua_shortcut, function(event)
   end
 end)
 
--- neue/zurückkehrende Spieler und Teamwechsel: Knopf „Alles pausieren“ im Zustand des eigenen Teams zeigen
+-- new/returning players and team changes: show the button "Pause everything" in the state of their own team
 local function sync_pause_shortcut(event)
   local player = game.get_player(event.player_index)
   if player then player.set_shortcut_toggled("utl-pause-all", Pause.all(player.force_index)) end
@@ -64,7 +64,7 @@ Events.on(defines.events.on_player_joined_game, sync_pause_shortcut)
 Events.on(defines.events.on_player_changed_force, sync_pause_shortcut)
 Events.on("utl-toggle-manager", toggle)
 
---- tags + Manager eines Events aus unserem Fenster.
+--- tags + manager of an event from our window.
 local function context(event)
   local element = event.element
   if not (element and element.valid) then return nil end
@@ -76,7 +76,7 @@ local function context(event)
   return action, tags, manager
 end
 
---- Fernsicht öffnen, ohne dass das Manager-Fenster dabei zugeht.
+--- Open the remote view without closing the manager window.
 local function remote_view(player, manager, surface, position, entity)
   manager.jumping = true
   player.set_controller({ type = defines.controllers.remote, position = position, surface = surface })
@@ -85,7 +85,7 @@ local function remote_view(player, manager, surface, position, entity)
   if manager.frame.valid then player.opened = manager.frame end
 end
 
---- Gewähltes Netz im Reiter „Netzwerke“ mit `partner` verbinden (Grenze aus der Forschung).
+--- Link the selected network in the "Networks" tab with `partner` (limit from research).
 local function link_selected(player, manager, partner)
   local net = Manager.tab("networks").selected(manager)
   if not (net and partner and partner ~= "") then return end
@@ -168,7 +168,7 @@ Events.on(defines.events.on_gui_click, function(event)
   elseif action == "open_report" then
     Report.open(player)
   elseif action == "ware_pick" then
-    -- Ware angeklickt: Waren-Filter auf diese Ware (jede Qualität), wie über den Filter-Knopf
+    -- item clicked: item filter to this item (any quality), as via the filter button
     local kind, name = string.match(tags.key or "", "^([^|]+)|([^|]+)|")
     if kind and manager.ware_button and manager.ware_button.valid then
       manager.ware_button.elem_value = { type = kind, name = name }
@@ -197,7 +197,7 @@ Events.on(defines.events.on_gui_text_changed, function(event)
   local action, tags, manager = context(event)
   if not manager then return end
   if action == "team_value" or action == "map_value" then
-    -- Wert sofort übernehmen (wie die Stationswerte); das Feld selbst nicht neu schreiben
+    -- take over the value immediately (like the station values); do not rewrite the field itself
     local player = game.get_player(event.player_index)
     if player then apply_setting(manager, player, action, tags, event.element) end
     return
@@ -207,7 +207,7 @@ Events.on(defines.events.on_gui_text_changed, function(event)
   Manager.refresh(event.player_index)
 end)
 
--- Waren-Filter in der Titelleiste: "art|name" (bei Gegenständen fehlt `type` im Signal, nil = item)
+-- Item filter in the title bar: "kind|name" (for items `type` is missing in the signal, nil = item)
 Events.on(defines.events.on_gui_elem_changed, function(event)
   local action, _, manager = context(event)
   if action ~= "ware_filter" or not manager then return end
@@ -217,7 +217,7 @@ Events.on(defines.events.on_gui_elem_changed, function(event)
   Manager.refresh(event.player_index)
 end)
 
--- Größe in den Spieler-Einstellungen geändert: offenes Fenster in der neuen Größe neu aufbauen
+-- size changed in the player settings: rebuild an open window in the new size
 Events.on(defines.events.on_runtime_mod_setting_changed, function(event)
   if event.setting ~= "utl-manager-width" and event.setting ~= "utl-manager-height" then return end
   local player = event.player_index and game.get_player(event.player_index)
@@ -271,7 +271,7 @@ end)
 Events.on(defines.events.on_gui_confirmed, function(event)
   local action, _, manager = context(event)
   if (action == "team_value" or action == "map_value") and manager then
-    Manager.refresh(event.player_index) -- nach Enter den übernommenen (begrenzten) Wert zeigen
+    Manager.refresh(event.player_index) -- after Enter show the value taken over (limited)
     return
   end
   if action ~= "link_name" or not manager then return end
@@ -289,7 +289,7 @@ Events.on(defines.events.on_gui_closed, function(event)
   Manager.close(event.player_index)
 end)
 
--- Häkchen im Reiter „Einstellungen“
+-- checkbox in the "Settings" tab
 Events.on(defines.events.on_gui_checked_state_changed, function(event)
   local action, tags, manager = context(event)
   local player = game.get_player(event.player_index)
@@ -310,8 +310,8 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
   end
 end)
 
--- Kartenwert geändert (Einstellungsmenü oder Manager): offene Einstellungs-Reiter der anderen
--- Spieler neu füllen. Beim Spieler, der gerade tippt, nicht – sonst spränge sein Feld.
+-- Map value changed (settings menu or manager): refill open "Settings" tabs of the other
+-- players. Not for the player who is typing right now – otherwise their field would jump.
 Config.listen(function()
   for player_index in pairs(storage.managers) do
     local manager = Manager.get(player_index)
@@ -321,14 +321,14 @@ Config.listen(function()
   end
 end)
 
--- Teams und Team-Leiter mitführen (wer darf die Team-Werte ändern)
+-- keep teams and team leaders up to date (who may change the team values)
 Events.on(defines.events.on_player_created, Teams.on_player_created)
 Events.on(defines.events.on_player_changed_force, Teams.on_player_changed_force)
 Events.on(defines.events.on_player_removed, Teams.on_player_removed)
--- zugeteilte Rechte (Reiter „Rechte“) verfallen beim Teamwechsel, Verlassen des Spiels und Auflösen des Teams
+-- granted rights ("Rights" tab) expire on a team change, when leaving the game and when the team is dissolved
 Events.on(defines.events.on_player_changed_force, function(event) Rights.forget_player(event.player_index, event.force.index) end)
 Events.on(defines.events.on_player_removed, function(event) Rights.forget_player(event.player_index) end)
--- Entfernte Spieler: ihre Fenster-Einträge wegräumen (die Fenster selbst sind mit dem Spieler weg)
+-- removed players: clear their window entries (the windows themselves are gone with the player)
 Events.on(defines.events.on_player_removed, function(event)
   local index = event.player_index
   for _, name in pairs({ "guis", "managers", "manager_prefs", "admin_windows", "readout_guis", "debug_windows", "report_windows" }) do
@@ -338,25 +338,25 @@ Events.on(defines.events.on_player_removed, function(event)
 end)
 Events.on(defines.events.on_player_joined_game, Teams.on_player_joined)
 Events.on(defines.events.on_forces_merged, function(event)
-  TeamConfig.forget(event.source_index) -- Team-Werte der aufgelösten Force verwerfen
+  TeamConfig.forget(event.source_index) -- drop the team values of the dissolved force
   Rights.forget_force(event.source_index)
   Teams.on_forces_merged(event)
 end)
 Events.on_configuration_changed(Teams.rebuild)
--- Etwa alle 10 Minuten (3600 Heartbeats à 10 Ticks): zu lange abwesende Team-Leiter ablösen
+-- about every 10 minutes (3600 heartbeats of 10 ticks): replace team leaders who are away for too long
 Heartbeat.add_task("team-leaders", 3600, function()
   local cfg = Config.get()
   Teams.check_inactive(cfg and cfg.leader_inactive_days)
 end)
 
--- „Automatisch“ folgt dem Planeten: beim Wechsel (auch Fernsicht) sofort auffrischen.
+-- "Automatic" follows the planet: refresh immediately on a change (also remote view).
 Events.on(defines.events.on_player_changed_surface, function(event)
   if Manager.get(event.player_index) and Filter.follows_player(event.player_index) then
     Manager.refresh(event.player_index)
   end
 end)
 
--- Nach einem Mod-Update schließen; beim nächsten Öffnen wird es neu gebaut.
+-- Close it after a mod update; it is rebuilt the next time it is opened.
 Events.on_configuration_changed(Manager.close_all)
 
 Heartbeat.add_task("manager-refresh", C.gui_refresh_every, Manager.refresh_all, 2)

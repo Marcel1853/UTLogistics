@@ -1,4 +1,4 @@
--- Szenen zum UTL-Manager: alle Reiter nacheinander und das Inventar mit angeklickter Ware.
+-- Scenes about the UTL Manager: all tabs one after the other and the inventory with a clicked item.
 local P = require("__UTLogistics__/prototypes/tips/scenes/common")
 
 local function manager(tab, select)
@@ -10,10 +10,10 @@ local SIGN = [[
 sign(-3, 6, "manager-open", { type = "item", name = "locomotive" })
 ]]
 
--- Beispiel-Warnung: Der Zug kommt mit Restladung ins Depot, ein Cleanup gibt es nicht → Warnung
--- „Restladung, kein Cleanup“ im Reiter „Alarme“. Danach wird der Wagen geleert (als hätte man ihn
--- ausgeräumt), und der Zug fährt normal. Ohne Simulation (tools/tipstest) keine Restladung, damit
--- der Test Lieferungen sieht.
+-- Example warning: the train arrives in the depot with leftover cargo, there is no cleanup → warning
+-- "Leftover cargo, no cleanup" in the "Alerts" tab. Then the wagon is emptied (as if it had been
+-- cleared out) and the train runs normally. Without the simulation (tools/tipstest) no leftover cargo, so that
+-- the test sees deliveries.
 local ALERT = [[
 local alert_train = train(-8, 150)
 if game.simulation then alert_train.cargo_wagons[1].insert({ name = "copper-plate", count = 100 }) end
@@ -23,7 +23,7 @@ end
 ]]
 
 return {
-  -- Reiter nacheinander, am Ende die Beispiel-Warnung im Reiter „Alarme“
+  -- tabs one after the other, at the end the example warning in the "Alerts" tab
   manager = P.scene({ P.SIMPLE, SIGN, ALERT, "show({\n"
     .. "  { 3, empty_wagon },\n"
     .. "  { 1, " .. manager("depots") .. " },\n"
@@ -33,7 +33,7 @@ return {
     .. "  { 4, " .. manager("history") .. " },\n"
     .. "  { 4, " .. manager("alerts") .. " },\n"
     .. "  { 6, close },\n})\n" }),
-  -- Inventar: zwei Waren; ein Klick auf eine Ware zeigt rechts Summen, Stationen und Züge
+  -- inventory: two items; a click on an item shows totals, stations and trains on the right
   manager_inventory = P.scene({ P.REQUESTS, SIGN, "train(-8, 150)", "show({\n"
     .. "  { 3, " .. manager("inventory") .. " },\n"
     .. "  { 3, " .. manager("inventory", "item|iron-plate|normal") .. " },\n"

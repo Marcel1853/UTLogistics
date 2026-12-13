@@ -1,6 +1,6 @@
--- Cargo Ships (Wunsch aus der Portal-Diskussion): ein UTL-Hafen, gebaut aus dem Hafen der
--- installierten Mod. Nichts wird einkopiert – die Grafiken kommen aus cargo-ships-graphics
--- (LGPL v3), das Cargo Ships immer mitbringt. Ohne Cargo Ships gibt es den UTL-Hafen nicht.
+-- Cargo Ships: a UTL port, built from the port of the
+-- installed mod. Nothing is copied – the graphics come from cargo-ships-graphics
+-- (LGPL v3), which Cargo Ships always brings along. Without Cargo Ships there is no UTL port.
 if not mods["cargo-ships"] then return end
 local port = data.raw["train-stop"]["port"]
 local port_item = data.raw["item"]["port"]
@@ -8,7 +8,7 @@ if not (port and port_item) then return end
 
 local C = require("prototypes.constants")
 
--- Symbol des Hafens mit UTL-Tönung (Hafen-Symbol: icon + icon_size oder icons)
+-- icon of the port with the UTL tint (port icon: icon + icon_size or icons)
 local function tinted_icons(source)
   if source.icons then
     local icons = table.deepcopy(source.icons)
@@ -55,22 +55,22 @@ local SWAP_ICONS = {
     shift = { 8, -8 } },
 }
 
--- Knopf „Blaupause: Gleis ↔ Wasserweg“ (scripts/compat/cargo-ships.lua); Symbol aus der
--- installierten Grafik-Mod (Verweis, keine Kopie)
+-- button "Blueprint: rail ↔ waterway" (scripts/compat/cargo-ships.lua); icon from the
+-- installed graphics mod (reference, not a copy)
 data:extend({
   {
     type = "shortcut",
     name = "utl-blueprint-water",
     action = "lua",
-    -- Gleis oben links, Doppelpfeil oben rechts, Wasserweg (blauer Pfeil von Cargo Ships) unten rechts
+    -- rail at the top left, double arrow at the top right, waterway (blue arrow of Cargo Ships) at the bottom right
     icons = SWAP_ICONS,
     small_icons = SWAP_ICONS,
     order = "u[utl]-b[blueprint-water]",
   },
 })
 
--- Freigeschaltet mit der Forschung, die auch den Hafen von Cargo Ships bringt (vorher fehlt die
--- Zutat „port“); ohne sie mit „Unified Train Logistics“ wie die UTL-Haltestelle
+-- Unlocked with the technology that also brings the port of Cargo Ships (before that the ingredient
+-- "port" is missing); without it with "Unified Train Logistics" like the UTL train stop
 local tech = data.raw["technology"]["automated_water_transport"] or data.raw["technology"]["utl-train-logistics"]
 if tech then
   tech.effects = tech.effects or {}

@@ -1,6 +1,6 @@
---- UTL-Kombinatoren auch außerhalb der Reichweite öffnen (Wunsch Marcel, 11.12.2026). Haltestellen öffnet
---- Factorio aus jeder Entfernung, Kombinatoren nur in Reichweite – dort übernimmt UTL den Klick. In
---- Reichweite und in der Kartenansicht öffnet das Spiel selbst (on_gui_opened), dann passiert hier nichts.
+--- Open UTL combinators out of reach as well. Factorio opens train stops from any
+--- distance, combinators only within reach – there UTL takes over the click. Within
+--- reach and in the map view the game opens them itself (on_gui_opened), then nothing happens here.
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Registry = require("scripts.stations.registry")
@@ -8,7 +8,7 @@ local StationWindow = require("scripts.gui.station.window")
 local Readouts = require("scripts.readout.readouts")
 local ReadoutWindow = require("scripts.gui.readout.window")
 
--- Bauteil → Öffnen. Ein weiteres Bauteil mit UTL-Fenster braucht hier nur einen Eintrag.
+-- Entity → open. Another entity with a UTL window only needs an entry here.
 local OPENERS = {
   [C.station_combinator] = function(player, entity)
     local station = Registry.get_or_add(entity)
@@ -27,7 +27,7 @@ Events.on("utl-open-distant", function(event)
   if not (player and entity and entity.valid) then return end
   local open = OPENERS[entity.name]
   if not open then return end
-  -- mit etwas in der Hand (Kabel, Blaupause, Ware) ist der Klick kein Öffnen
+  -- with something in the hand (wire, blueprint, item) the click does not mean "open"
   if not player.is_cursor_empty() or entity.force ~= player.force or player.can_reach_entity(entity) then return end
   open(player, entity)
 end)

@@ -1,5 +1,5 @@
---- Szenario „UTL-Teams“: vier Teams auf 2 × 2 City Blocks (siehe teams.lua). Zum Prüfen, ob
---- UTL die Teams sauber trennt – auch allein: mit /utl-team wechselt man das Team.
+--- Scenario "UTL-Teams": four teams on 2 × 2 city blocks (see teams.lua). To check whether
+--- UTL separates the teams properly – also alone: /utl-team switches the team.
 local Teams = require("__UTLogistics__/scenarios/UTL-Teams/teams")
 local Sandbox = require("__UTLogistics__/scripts/lib/sandbox")
 
@@ -12,7 +12,7 @@ end
 
 local function join(player, team)
   player.force = game.forces[team.force]
-  player.cheat_mode = true -- zum Ausprobieren: alles verfügbar, sofort bauen
+  player.cheat_mode = true -- for trying things out: everything available, build instantly
   place(player, team.force)
   player.print({ "utl-teams.joined", team.label })
 end
@@ -21,7 +21,7 @@ local function setup()
   script.on_nth_tick(1, nil)
   local built = Teams.setup()
   storage.starts = built.starts
-  -- jedes Team sieht die ganze Karte, damit man die vier Raster vergleichen kann
+  -- every team sees the whole map so that the four grids can be compared
   for _, team in ipairs(Teams.LIST) do
     local force = game.forces[team.force]
     for _, area in ipairs(built.areas) do force.chart(built.surface, area) end
@@ -32,7 +32,7 @@ local function setup()
   end
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function() script.on_nth_tick(1, setup) end)
 script.on_load(function()
@@ -48,7 +48,7 @@ script.on_event(defines.events.on_player_created, function(event)
   end
 end)
 
---- /utl-team [rot|blau|gruen|gelb] – ohne Angabe: Liste der Teams.
+--- /utl-team [rot|blau|gruen|gelb] – without an argument: list of the teams.
 commands.add_command("utl-team", { "utl-teams.command-help" }, function(event)
   local player = game.get_player(event.player_index or 0)
   if not player then return end

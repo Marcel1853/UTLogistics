@@ -1,8 +1,8 @@
---- Szenario „UTL-Netzverbund“: Erklärfenster (scripts/lib/explain-panel.lua) im Legenden-Modus.
---- Die Kamera folgt bevorzugt einer netzübergreifenden Fahrt (Zug aus Netz A beliefert Netz B) –
---- genau das ist die Pointe des Szenarios. Die Legende hebt hervor, was gerade zu sehen ist, und
---- ein Zähler hält fest, wer bisher für wen gefahren ist. „Kohle → Kupfer“ bleibt dabei 0: Partner
---- helfen sich nicht untereinander.
+--- Scenario "UTL-Netzverbund": explanation window (scripts/lib/explain-panel.lua) in legend mode.
+--- The camera prefers to follow a trip across networks (a train from network A supplies network B) –
+--- that is the point of the scenario. The legend highlights what can be seen right now, and
+--- a counter records who has worked for whom so far. "Kohle → Kupfer" stays 0: partners
+--- do not help each other.
 local Explain = require("__UTLogistics__/scripts/lib/explain-panel")
 
 local Panel = {}
@@ -10,13 +10,13 @@ local Panel = {}
 local NAME = "utl_verbund_panel"
 local NEXT = "next"
 
--- (Zugnetz, Abnehmernetz) → Eintrag der Legende
+-- (network of the train, network of the requester) → entry of the legend
 local function legend_index(train_net, target_net)
   if train_net == "Eisen" and (target_net == "Kupfer" or target_net == "Kohle") then return 2 end
   if train_net == "Kohle" and target_net == "Eisen" then return 3 end
-  if train_net == "Kohle" and target_net == "Kupfer" then return 4 end -- darf nie vorkommen
+  if train_net == "Kohle" and target_net == "Kupfer" then return 4 end -- must never happen
   if train_net == "Stein" then return 5 end
-  return 1 -- eigene Fahrt im eigenen Netz
+  return 1 -- own trip in the own network
 end
 
 local function state()
@@ -24,7 +24,7 @@ local function state()
   return storage.panel
 end
 
---- Netz eines Abnehmers (gemerkt, ändert sich im Szenario nicht).
+--- Network of a requester (remembered, does not change in the scenario).
 local function network_of(unit)
   local st = state()
   if st.network_of[unit] == nil then
@@ -46,7 +46,7 @@ function Panel.create(player)
   Panel.refresh(player)
 end
 
---- Einmal pro Sekunde: Fahrten zählen, verfolgte Fahrt halten oder eine neue wählen.
+--- Once per second: count trips, keep the tracked trip or choose a new one.
 function Panel.tick(skip_current)
   local st = state()
   local list = remote.call("utl", "get_deliveries") --[[@as table]]
@@ -61,7 +61,7 @@ function Panel.tick(skip_current)
     end
     if d.network ~= d.target then cross[#cross + 1] = d end
   end
-  -- Die verfolgte Fahrt behalten, solange sie läuft; sonst bevorzugt eine netzübergreifende.
+  -- Keep the tracked trip as long as it runs; otherwise prefer one across networks.
   if skip_current or not (st.follow and by_id[st.follow]) then
     local pool = #cross > 0 and cross or list
     local pick = nil
@@ -103,7 +103,7 @@ function Panel.refresh(player)
   })
 end
 
---- Klick: zur nächsten laufenden Fahrt springen.
+--- Click: jump to the next running trip.
 function Panel.on_click(event)
   if Explain.on_click(event) == NEXT then Panel.tick(true) end
 end

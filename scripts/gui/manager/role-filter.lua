@@ -1,13 +1,13 @@
---- Rollen-Filter im Reiter „Stationen“ (GitHub #26): je Rolle ein Knopf zum Ein-/Ausschalten. Ist keiner gedrückt,
---- zeigt die Liste alle Stationen. Die Auswahl gilt je Spieler und bleibt gespeichert (storage.manager_prefs).
+--- Role filter in the "Stations" tab (GitHub #26): one button per role to switch on/off. If none is pressed,
+--- the list shows all stations. The selection is per player and stays saved (storage.manager_prefs).
 local Filter = require("scripts.gui.manager.surface-filter")
 
 local RoleFilter = {}
 
 local ORDER = { "storage", "provider", "requester", "depot", "fuel", "cleanup" }
 
---- Rollen, die der Manager für diese Station zeigt. Ein Lager hat intern auch Anbieter/Abnehmer/Cleanup –
---- angezeigt und gefiltert wird es nur als „Lager“.
+--- Roles the manager shows for this station. Internally a storage also has provider/requester/cleanup –
+--- it is displayed and filtered only as "Storage".
 function RoleFilter.shown(station)
   local roles = station.config.roles
   if roles.storage then return { "storage" } end
@@ -18,7 +18,7 @@ function RoleFilter.shown(station)
   return list
 end
 
---- Knopfreihe bauen; gibt { [rolle] = Knopf } zurück.
+--- Build the row of buttons; returns { [role] = button }.
 function RoleFilter.build(parent)
   local flow = parent.add({ type = "flow", direction = "horizontal" })
   flow.style.vertical_align = "center"
@@ -40,7 +40,7 @@ function RoleFilter.build(parent)
   return buttons
 end
 
---- Gewählte Rollen des Spielers ({ [rolle] = true }) oder nil = alle zeigen. Gleicht die Knöpfe ab.
+--- Roles selected by the player ({ [role] = true }) or nil = show all. Synchronises the buttons.
 function RoleFilter.apply(manager, buttons)
   local picked = Filter.prefs(manager.player_index).roles
   for role, button in pairs(buttons) do
@@ -50,7 +50,7 @@ function RoleFilter.apply(manager, buttons)
   return picked and next(picked) and picked or nil
 end
 
---- Passt die Station zur Auswahl (mindestens eine ihrer Rollen)?
+--- Does the station match the selection (at least one of its roles)?
 function RoleFilter.match(picked, station)
   if not picked then return true end
   for _, role in ipairs(RoleFilter.shown(station)) do

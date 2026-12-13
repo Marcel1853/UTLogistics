@@ -1,4 +1,4 @@
--- Spieler-Einstellungen: Warnungen pro Gruppe abschaltbar.
+-- Player settings: warnings can be switched off per group.
 data:extend({
   {
     type = "bool-setting",
@@ -21,7 +21,7 @@ data:extend({
     default_value = true,
     order = "a-c",
   },
-  -- Nach einem Update eine kurze Zeile im Chat, was neu ist (mit Link auf Tipps & Tricks)
+  -- After an update, a short line in the chat about what is new (with a link to Tips & tricks)
   {
     type = "bool-setting",
     name = "utl-news",
@@ -29,7 +29,7 @@ data:extend({
     default_value = true,
     order = "b-a",
   },
-  -- Kurze Hilfen im Stationsfenster und Netz-Check im Manager („nächster Schritt“); wer selbst knobeln will, schaltet ab
+  -- Short hints in the station window and network check in the manager ("next step"); can be switched off by players who prefer to figure it out themselves
   {
     type = "bool-setting",
     name = "utl-show-hints",
@@ -37,7 +37,7 @@ data:extend({
     default_value = true,
     order = "b-b",
   },
-  -- Größe des UTL-Managers (Inhalt in Pixeln bei 100 % UI-Skalierung); zu groß für den Bildschirm → kleiner
+  -- Size of the UTL Manager (content in pixels at 100 % UI scale); too large for the screen → smaller
   {
     type = "int-setting",
     name = "utl-manager-width",

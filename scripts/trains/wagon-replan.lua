@@ -1,8 +1,8 @@
---- Ladefilter während des Ladens neu aufteilen (Nachladen, Senken beim Einfahren). Anders als beim Losschicken
---- (wagon-filters.lua) liegt schon Ware im Wagen: Belegte Slots bleiben ihrer Ware, nur die leeren werden verteilt.
---- `Replan.room` rechnet mit genau dieser Aufteilung – so bestellt das Nachladen nie mehr, als die Filter zulassen
---- (GitHub #19: Die Reihenfolge der Waren drehte sich um, belegte Slots ließen sich nicht umfiltern, die Ladebedingung
---- war nicht mehr erreichbar).
+--- Redistribute the wagon filters while loading (top up, lowering on arrival). Unlike when sending
+--- (wagon-filters.lua), there is already cargo in the wagon: occupied slots stay with their item, only the empty ones
+--- are distributed. `Replan.room` calculates with exactly this distribution – so topping up never orders more than the
+--- filters allow (GitHub #19: the order of the items was reversed, occupied slots could not be filtered differently, the
+--- loading condition could no longer be reached).
 local Util = require("scripts.lib.util")
 local Filters = require("scripts.trains.wagon-filters")
 local Log = require("scripts.lib.log")
@@ -11,7 +11,7 @@ local Replan = {}
 
 local CARGO = defines.inventory.cargo_wagon
 
---- Wagen der Lieferung, die UTL filtert: { entry, inventory, size, at = { [Slot] = Ware }, held = { [Ware] = Slots }, empty }.
+--- Wagons of the delivery that UTL filters: { entry, inventory, size, at = { [slot] = item }, held = { [item] = slots }, empty }.
 local function read_wagons(delivery)
   local wagons = {}
   for _, entry in ipairs(delivery.filters or {}) do
@@ -34,7 +34,7 @@ local function read_wagons(delivery)
   return wagons
 end
 
---- Je Ware: wie viele leere Slots fehlen im ganzen Zug noch (`missing`)?
+--- Per item: how many empty slots are still missing in the whole train (`missing`)?
 local function add_missing(list, wagons)
   for _, item in ipairs(list) do
     local held = 0
@@ -44,12 +44,12 @@ local function add_missing(list, wagons)
   end
 end
 
---- Leere Slots, die eine Ware in diesem Wagen für ihren Anteil noch braucht.
+--- Empty slots that an item still needs in this wagon for its share.
 local function open_share(item, w)
   return item.missing > 0 and math.max(0, item.share - (w.held[item.key] or 0)) or 0
 end
 
---- Freie Slots für zusätzliche Ware `key` (neben der Ladeliste und den gesperrten Slots je Ware).
+--- Free slots for more of item `key` (next to the manifest and the locked slots per item).
 function Replan.room(delivery, key, locked)
   local wagons = read_wagons(delivery)
   if #wagons == 0 then return 0 end
@@ -64,7 +64,7 @@ function Replan.room(delivery, key, locked)
   return math.max(0, room)
 end
 
---- Leere Slots auf die Waren verteilen: w.give = { [Listenplatz] = Slots }.
+--- Distribute empty slots to the items: w.give = { [list position] = slots }.
 local function distribute(list, wagons, locked)
   for _, w in ipairs(wagons) do w.give, w.room = {}, w.empty end
   local function give(w, i, n)
@@ -74,21 +74,21 @@ local function distribute(list, wagons, locked)
     w.room = w.room - n
     return n
   end
-  -- 1. gesperrte Slots je Ware, für das, was der Greifarm noch in der Hand hat
+  -- 1. locked slots per item, for what the inserter still has in its hand
   for _, w in ipairs(wagons) do
     for i in ipairs(list) do give(w, i, locked) end
   end
-  -- 2. Anteil je Wagen, zusammen nie mehr als fehlt
+  -- 2. share per wagon, together never more than what is missing
   for _, w in ipairs(wagons) do
     for i, item in ipairs(list) do
       item.missing = item.missing - give(w, i, math.min(open_share(item, w), item.missing))
     end
   end
-  -- 3. was danach noch fehlt, in irgendeinen Wagen mit Platz
+  -- 3. what is still missing after that, into any wagon with room
   for _, w in ipairs(wagons) do
     for i, item in ipairs(list) do item.missing = item.missing - give(w, i, item.missing) end
   end
-  -- 4. Ausgleich bis zum Doppelten des Anteils (wie beim Losschicken)
+  -- 4. compensation up to twice the share (as when sending)
   for _, w in ipairs(wagons) do
     for i, item in ipairs(list) do
       give(w, i, math.min(item.slots, 2 * item.share) + locked - (w.held[item.key] or 0) - (w.give[i] or 0))
@@ -96,7 +96,7 @@ local function distribute(list, wagons, locked)
   end
 end
 
---- Filter und Sperre eines Wagens setzen; belegte Slots werden nicht verschoben.
+--- Set filters and bar of a wagon; occupied slots are not moved.
 local function write(w, list)
   local inventory, entry = w.inventory, w.entry
   local index = {}
@@ -110,7 +110,7 @@ local function write(w, list)
     local own = w.at[slot]
     local item
     if own then
-      item = list[index[own] or 0] -- Fremdes bleibt ohne Filter, der Slot ist ohnehin belegt
+      item = list[index[own] or 0] -- foreign items stay without a filter, the slot is occupied anyway
       used = slot
     else
       while left == 0 and i < #list do
@@ -120,7 +120,7 @@ local function write(w, list)
       if left > 0 then
         item, left = list[i], left - 1
       elseif slot < last then
-        item = list[1] -- Lücke vor belegten Slots: nicht offen lassen
+        item = list[1] -- gap before occupied slots: do not leave it open
       end
       if item then used = slot end
     end
@@ -132,7 +132,7 @@ local function write(w, list)
   end
 end
 
---- Filter der laufenden Lieferung auf die aktuelle Ladeliste bringen.
+--- Adjust the filters of the running delivery to the current manifest.
 function Replan.apply(delivery, locked)
   local wagons = read_wagons(delivery)
   local list = Filters.wanted_slots(delivery.manifest)
@@ -142,12 +142,12 @@ function Replan.apply(delivery, locked)
   for _, w in ipairs(wagons) do write(w, list) end
 end
 
---- Nur mit Debug-Protokoll: Lassen Filter und Sperre die bestellte Menge überhaupt zu? Sonst läuft der Zug ins Zeitlimit.
---- Liefert false, wenn eine Ware nicht ganz hineinpasst.
+--- Only with the debug log: do filters and bar allow the ordered amount at all? Otherwise the train runs into the time limit.
+--- Returns false if an item does not fit completely.
 function Replan.check(delivery)
   if not Log.on() or not delivery.filters then return true end
   local wagons = read_wagons(delivery)
-  if #wagons ~= #delivery.train.cargo_wagons then return true end -- Wagen mit Filtern des Spielers: nicht beurteilbar
+  if #wagons ~= #delivery.train.cargo_wagons then return true end -- wagons with filters of the player: cannot be judged
   local fits = true
   for _, item in ipairs(Filters.wanted_slots(delivery.manifest)) do
     local slots = 0
@@ -165,8 +165,8 @@ function Replan.check(delivery)
     end
     if slots < item.slots then
       fits = false
-      Log.debug("Lieferung " .. delivery.id .. ": Ladefilter zu klein für " .. item.key .. " – " .. slots
-        .. " Slots, gebraucht " .. item.slots .. " (" .. item.amount .. " Stück)")
+      Log.debug("Delivery " .. delivery.id .. ": wagon filters too small for " .. item.key .. " – " .. slots
+        .. " slots, needed " .. item.slots .. " (" .. item.amount .. " items)")
     end
   end
   return fits

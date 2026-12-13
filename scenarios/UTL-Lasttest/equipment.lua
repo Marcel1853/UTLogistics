@@ -1,5 +1,5 @@
---- Greifarme, Kisten, Pumpen und Strom an einer Haltestelle des Lasttests (von builder.lua gerufen).
---- `ctx` = { surface, force, stats } des gerade laufenden Baus.
+--- Inserters, chests, pumps and power at a train stop of the load test (called by builder.lua).
+--- `ctx` = { surface, force, stats } of the build in progress.
 local Equipment = {}
 
 local W = defines.wire_connector_id
@@ -7,8 +7,8 @@ local W = defines.wire_connector_id
 local function add(p, v, k) return { p[1] + v[1] * k, p[2] + v[2] * k } end
 local function xy(position) return { position.x, position.y } end
 
---- Richtung (16er) eines Einheitsvektors. Per Vergleich, nicht per Text: Lua rechnet mit
---- Kommazahlen, -0 würde als „-0“ geschrieben.
+--- Direction (16 steps) of a unit vector. By comparison, not by text: Lua calculates with
+--- floating point numbers, -0 would be written as "-0".
 local function direction_of(v)
   if v[2] < 0 then return 0 elseif v[1] > 0 then return 4 elseif v[2] > 0 then return 8 end
   return 12
@@ -32,9 +32,9 @@ local function connect(a, b, id_a, id_b)
   return ok
 end
 
---- Pumpe, Tank und Unendlich-Rohr an einem Flüssigkeitswagen (Mitte `center` auf der Gleisachse).
---- Laden: Rohr (Nachschub) → Tank → Pumpe → Wagen; Entladen: Wagen → Pumpe → Tank → Rohr (leert).
---- Der Tank-Anschluss zur Gleisseite liegt ein Feld neben seiner Mitte (im Spiel ermittelt).
+--- Pump, tank and infinity pipe at a fluid wagon (centre `center` on the rail axis).
+--- Loading: pipe (supply) → tank → pump → wagon; unloading: wagon → pump → tank → pipe (empties).
+--- The tank connection on the rail side is one tile next to its centre (determined in the game).
 local function near_offset(r)
   if r[2] == 1 then return { 1, 0 } elseif r[2] == -1 then return { -1, 0 } elseif r[1] == 1 then return { 0, 1 } end
   return { 0, -1 }
@@ -53,7 +53,7 @@ local function fluid_equip(center, a, r, loads, fluid)
   return tank
 end
 
---- Greifarm, der über die Auftrags-Ausgabe (rotes Kabel) geschaltet wird.
+--- Inserter controlled by the job output (red wire).
 local LOADING = { type = "virtual", name = "utl-loading" }
 local function switched(pos, grab, comparator)
   local inserter = entity("bulk-inserter", pos, { direction = direction_of(grab) })
@@ -65,9 +65,9 @@ local function switched(pos, grab, comparator)
   return inserter
 end
 
---- Bahnhof, der annimmt und abgibt (Lager, Cleanup mit Angebot), wie im Szenario UTL-Lager:
---- Entlade-Greifarm → Stahlkiste → Umlade-Greifarm → Stahlkiste → Lade-Greifarm. Entladen bei
---- utl-loading = 0, Laden bei utl-loading > 0. Liefert Kisten und geschaltete Greifarme.
+--- Station that accepts and gives away (storage, cleanup with offer), as in the scenario UTL-Lager:
+--- unloading inserter → steel chest → transfer inserter → steel chest → loading inserter. Unloading at
+--- utl-loading = 0, loading at utl-loading > 0. Returns chests and controlled inserters.
 local function two_way(center, a, r, out)
   local u = add(center, a, -2.5)
   local l = add(center, a, -0.5)
@@ -78,11 +78,11 @@ local function two_way(center, a, r, out)
   out.chests[#out.chests + 1] = entity("steel-chest", add(l, r, 2.5))
 end
 
---- Abfluss hinter den Kisten eines Abnehmers, geschaltet über ein SR-Latch wie in Marcels Blaupause
---- „SR-Latch (limit)“ (docs/blaupausen/schaltungen_takt_sr-latch.txt): ein Entscheider, Ausgang rot
---- auf den eigenen Eingang zurück. Ab `high` im Bahnhof gibt er signal-check aus und hält es, bis
---- nur noch `low` da sind. Die Abfluss-Greifarme laufen bei signal-check ≠ 0, gedrosselt auf
---- `hand` Stück je Griff – so bleibt der Bahnhof eine Weile voll und leert sich dann nach und nach.
+--- Outflow behind the chests of a requester, controlled by an SR latch
+--- (with limits): one decider, output connected back
+--- to its own input with red. From `high` in the station on it outputs signal-check and holds it until
+--- only `low` are left. The outflow inserters run at signal-check ≠ 0, limited to
+--- `hand` pieces per grab – so the station stays full for a while and then empties bit by bit.
 Equipment.LATCH = { high = 2000, low = 200, hand = 2 }
 local CHECK = { type = "virtual", name = "signal-check" }
 
@@ -100,8 +100,8 @@ local function latch(first_center, a, r, chests, item)
     },
     outputs = { { signal = CHECK, copy_count_from_input = false, constant = 1 } },
   }
-  connect(chests[1], decider, W.circuit_green, W.combinator_input_green)          -- Bestand
-  connect(decider, decider, W.combinator_output_red, W.combinator_input_red)      -- Rückkopplung
+  connect(chests[1], decider, W.circuit_green, W.combinator_input_green)          -- stock
+  connect(decider, decider, W.combinator_output_red, W.combinator_input_red)      -- feedback
   local previous, previous_id = decider, W.combinator_output_red --[[@as defines.wire_connector_id]]
   for _, chest in ipairs(chests) do
     local p = chest.position
@@ -119,20 +119,20 @@ local function latch(first_center, a, r, chests, item)
   end
 end
 
---- Ausstattung je Art: provider (Kiste → Wagen), requester/cleanup (Wagen → Kiste, die alles
---- vernichtet), fuel (Kohle → Lok), storage bzw. cleanup mit `spec.offer` (annehmen und abgeben).
---- Kisten von Anbietern, Abnehmern und Lagern werden mit der Station verdrahtet (grün: Bestand).
---- Liefert bei geschalteten Bahnhöfen { poles, inserters } für das rote Kabel der Auftrags-Ausgabe.
+--- Equipment per kind: provider (chest → wagon), requester/cleanup (wagon → chest that destroys
+--- everything), fuel (coal → locomotive), storage or cleanup with `spec.offer` (accept and give away).
+--- Chests of providers, requesters and storages are wired to the station (green: stock).
+--- For controlled stations it returns { poles, inserters } for the red wire of the job output.
 function Equipment.equip(c, stop, f, r, spec, signal_target)
   ctx = c
   local kind, item = spec.kind, spec.item
-  local a = { -f[1], -f[2] } -- vom Zugkopf nach hinten
+  local a = { -f[1], -f[2] } -- from the head of the train to the back
   local base = add(xy(stop.position), r, -2)
   local fluid = item and prototypes.fluid[item] ~= nil
   local both = kind == "storage" or (kind == "cleanup" and spec.offer)
   local slots = kind == "fuel" and { 0 } or fluid and { 1, 2 } or { 1, 2, 3, 4 }
   if spec.max_length and not fluid then
-    -- feste Zuglänge: nur so viele Wagenplätze, wie der Zug Wagen hat (sieht man am Bahnhof)
+    -- fixed train length: only as many wagon positions as the train has wagons (visible at the station)
     slots = {}
     for k = 1, spec.max_length - 1 do slots[k] = k end
   end
@@ -149,20 +149,20 @@ function Equipment.equip(c, stop, f, r, spec, signal_target)
     end
     for _, t in ipairs((fluid or both) and {} or positions) do
       local at = add(center, a, t)
-      -- Richtung eines Greifarms = Seite, von der er greift (Bulk-Greifarme erlauben keine
-      -- frei gesetzten Greif-/Ablagepositionen). Laden: von der Kiste (rechts), Entladen: vom Wagen.
+      -- Direction of an inserter = the side it takes from (bulk inserters do not allow
+      -- freely set pickup/drop positions). Loading: from the chest (right), unloading: from the wagon.
       local loads = kind == "provider" or kind == "fuel"
       local grab = loads and r or { -r[1], -r[2] }
       local inserter = entity("bulk-inserter", add(at, r, 1.5), { direction = direction_of(grab) })
       local chest = entity(spec.latch and "steel-chest" or "infinity-chest", add(at, r, 2.5))
       if inserter and chest then
         if spec.latch then
-          -- Stahlkiste: Inhalt bleibt, bis der Abfluss (latch) ihn holt
+          -- steel chest: the contents stay until the outflow (latch) takes them
         elseif loads then
           chest.infinity_container_filters = { { index = 1, name = kind == "fuel" and "coal" or item,
             count = kind == "fuel" and 50 or 2000, mode = "at-least" } }
         else
-          chest.remove_unfiltered_items = true -- vernichtet alles, was hineinkommt
+          chest.remove_unfiltered_items = true -- destroys everything that goes in
         end
         chests[#chests + 1] = chest
       end
@@ -176,8 +176,8 @@ function Equipment.equip(c, stop, f, r, spec, signal_target)
     eei.power_production = 200000
     eei.electric_buffer_size = 2000000
   end
-  -- Kisten in einer Kette verdrahten, die erste mit der Haltestelle bzw. dem Combinator-Eingang
-  -- (Beispiel für Spieler: so liest die Station ihren Bestand).
+  -- Wire the chests in a chain, the first one to the train stop or the combinator input
+  -- (example for players: that is how the station reads its stock).
   if (kind == "provider" or kind == "requester" or both) and #chests > 0 then
     for i = 2, #chests do connect(chests[i - 1], chests[i]) end
     local target = signal_target or stop.get_wire_connector(W.circuit_green, true)
@@ -188,7 +188,7 @@ function Equipment.equip(c, stop, f, r, spec, signal_target)
   end
   if spec.latch and #chests > 0 then latch(add(base, a, 3 + 7 * slots[1]), a, r, chests, item) end
   if both then
-    -- rotes Kabel: Mast zu Mast, jeder Greifarm an den Mast seines Wagenplatzes
+    -- red wire: pole to pole, every inserter to the pole of its wagon position
     for i, pole in ipairs(out.poles) do
       if i > 1 then connect(out.poles[i - 1], pole, W.circuit_red) end
       connect(pole, out.switched[2 * i - 1], W.circuit_red)
@@ -198,8 +198,8 @@ function Equipment.equip(c, stop, f, r, spec, signal_target)
   end
 end
 
---- Zug aus Lok und `cars` Wagen an `front` (Kopf, Richtung nach hinten, Fahrtrichtung) mit
---- Fahrplan zum Depot `depot_name`.
+--- Train of a locomotive and `cars` wagons at `front` (head, direction to the back, direction of travel) with
+--- a schedule to the depot `depot_name`.
 function Equipment.train(c, front, cars, depot_name, wagon)
   local surface, force = c.surface, c.force
   local loco = surface.create_entity({ name = "locomotive", position = front.head, direction = front.dir, force = force })

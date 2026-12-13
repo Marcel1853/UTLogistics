@@ -1,7 +1,7 @@
--- Selbsttest R57 (13.12.2026, GitHub #25): Verkabelung aus dem Issue. Kisten an Grün, die Haltestelle gibt den Zuginhalt
--- ans rote Kabel, von dort geht es in einen Rechen-Kombinator. Die Kiste füllt sich langsam, während der Zug lädt.
---   * Zu keinem Zeitpunkt darf mehr angeboten werden, als in der Kiste liegt – auch nicht im Tick der Abfahrt,
---   * die nächste Lieferung bestellt nicht mehr, als da ist.
+-- Self-test R57 (GitHub #25): wiring from the issue. Chests on green, the train stop puts the train contents
+-- on the red wire, from there it goes into an arithmetic combinator. The chest fills slowly while the train loads.
+--   * At no time may more be offered than is in the chest – not even in the tick of departure,
+--   * the next delivery does not order more than is there.
 local Wiring = {}
 
 local W = defines.wire_connector_id
@@ -58,13 +58,13 @@ end
 
 local function in_chest(r) return r.chest.get_item_count({ name = "iron-plate", quality = "normal" }) end
 
---- UTL-Ereignis „neuer Zustand“: im Tick der Abfahrt hat UTL den Anbieter gerade neu gelesen.
+--- UTL event "new state": in the tick of departure UTL has just read the provider again.
 function Wiring.on_state(r, event)
   if not r or r.done or event.provider ~= r.prov.unit_number or event.state ~= "to_requester" or r.left then return end
   r.left = { provided = provided(r), chest = in_chest(r) }
 end
 
---- Liefert true, wenn R57 fertig ist.
+--- Returns true when R57 is finished.
 function Wiring.watch(r, check)
   if not r or r.done then return true end
   local d = nil
@@ -77,7 +77,7 @@ function Wiring.watch(r, check)
       r.first, r.last = d.id, game.tick
       check("R57 erste bestellung", d.manifest[IRON] == 600, serpent.line(d.manifest))
     elseif d.id == r.first and game.tick - r.last >= 60 then
-      -- alle 60 Ticks 50 Platten in den Wagen, 10 neue aus der Mine
+      -- every 60 ticks 50 plates into the wagon, 10 new ones from the mine
       r.last = game.tick
       local seen, chest = provided(r), in_chest(r)
       if seen > chest + 50 then r.too_much = r.too_much or serpent.line({ provided = seen, chest = chest }) end

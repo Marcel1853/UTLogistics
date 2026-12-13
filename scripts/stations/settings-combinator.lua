@@ -1,12 +1,12 @@
---- Einstellungs-Kombinator (`utl-station-settings`): unsichtbarer Konstant-Kombinator auf jeder
---- Haltestelle. Er spiegelt die Einstellungen der Station in zwei **ausgeschaltete** Abschnitte
---- (geben nichts aufs Kabel):
----   1. Anforderungs-Slots 1–20 (Ware und Menge),
----   2. Rolle (`utl-role`) und die Zahlenwerte, die vom Standard abweichen (Signal je Feld aus
----      fields.lua) – nur geänderte, damit das Parameter-Menü übersichtlich bleibt (Wunsch Marcel).
---- Factorio erkennt darin Blaupausen-Parameter und fragt sie beim Platzieren ab (die UTL-Tags
---- der Haltestelle sieht es nicht). Wird der Kombinator aus einer Blaupause gebaut, liest UTL die
---- Abschnitte zurück – die gewählten Werte gewinnen gegen die Tags.
+--- Settings combinator (`utl-station-settings`): invisible constant combinator on every
+--- train stop. It mirrors the settings of the station in two sections that are **switched off**
+--- (they put nothing on the wire):
+---   1. request slots 1–20 (item and amount),
+---   2. role (`utl-role`) and the numeric values that differ from the default (one signal per field from
+---      fields.lua) – only changed ones, so that the parameter menu stays clear.
+--- Factorio recognises blueprint parameters in it and asks for them when placing (it does not see
+--- the UTL tags of the train stop). If the combinator is built from a blueprint, UTL reads the
+--- sections back – the chosen values win over the tags.
 local C = require("scripts.core.constants")
 local Fields = require("scripts.stations.fields")
 local Requests = require("scripts.stations.requests")
@@ -16,7 +16,7 @@ local Settings = {}
 
 local ROLE_SIGNAL = "utl-role"
 
--- Rolle ↔ Zahl (Signal utl-role). 0 = Station ohne Aufgabe.
+-- Role ↔ number (signal utl-role). 0 = station without a task.
 local ROLE_OF = {
   { mode = "station", provide = true },
   { mode = "station", provide = true, active = true },
@@ -59,7 +59,7 @@ end
 
 Settings.role_code, Settings.apply_role, Settings.ROLE_COUNT = role_code, apply_role, #ROLE_OF
 
---- Zahlenfelder in fester Reihenfolge (Abschnitt 2 nach der Rolle).
+--- Numeric fields in a fixed order (section 2 after the role).
 local FIELD_ORDER, BY_SIGNAL = {}, {}
 for _, group in ipairs(Fields.groups) do
   for _, field in ipairs(group.fields) do
@@ -70,7 +70,7 @@ end
 
 local function virtual(name) return { type = "virtual", name = name, quality = "normal", comparator = "=" } end
 
---- Inhalt der beiden Abschnitte als Liste { [slot] = LogisticFilter }.
+--- Content of the two sections as a list { [slot] = LogisticFilter }.
 local function wanted(cfg)
   local requests = {}
   for slot = 1, Requests.slot_count do
@@ -100,7 +100,7 @@ local function signature(requests, values)
   return table.concat(parts, "|")
 end
 
---- Abschnitt `index` holen bzw. anlegen, ausgeschaltet.
+--- Get or create section `index`, switched off.
 local function section(behavior, index)
   while behavior.sections_count < index do behavior.add_section() end
   local s = behavior.get_section(index)
@@ -108,7 +108,7 @@ local function section(behavior, index)
   return s
 end
 
---- Einstellungen der Station in den Kombinator schreiben (nur bei Änderung).
+--- Write the settings of the station into the combinator (only on a change).
 function Settings.write(station)
   local entity = station.settings
   if not (entity and entity.valid) then return end
@@ -124,8 +124,8 @@ function Settings.write(station)
   station.settings_sig = sig
 end
 
---- Abschnitte zurück in die Einstellungen lesen (nach dem Bau aus einer Blaupause). Platzhalter
---- (`parameter-0…9`, nicht aufgelöst) werden übergangen. Liefert true, wenn sich etwas geändert hat.
+--- Read the sections back into the settings (after building from a blueprint). Placeholders
+--- (`parameter-0…9`, not resolved) are skipped. Returns true if something has changed.
 function Settings.read(station)
   local entity = station.settings
   if not (entity and entity.valid) then return false end
@@ -154,7 +154,7 @@ function Settings.read(station)
       local f = s2.get_slot(i)
       local name = f and f.value and f.value.name
       if name == ROLE_SIGNAL then
-        -- Add-on-Rolle bleibt, solange die Zahl zur Grundrolle passt (sonst wurde sie geändert)
+        -- the add-on role stays as long as the number matches the base role (otherwise it was changed)
         local code = f.min or 0
         if not (cfg.addon_role and code == role_code(cfg)) then
           cfg.addon_role = nil
@@ -167,31 +167,31 @@ function Settings.read(station)
     end
   end
   Roles.derive(cfg)
-  station.settings_sig = nil -- beim nächsten Schreiben ohne Platzhalter neu setzen
+  station.settings_sig = nil -- set it again without placeholders on the next write
   return true
 end
 
--- Lage des Kombinators: nicht auf der Mitte der Haltestelle, sondern 0,75 Felder davon weg auf der dem
--- Gleis abgewandten Seite – noch auf der Fläche der Haltestelle, aber außerhalb ihres 1×1-Kollisions-
--- kastens. Lag er genau darauf und wurde (Roboter, Blaupause) vor der Haltestelle gebaut, räumte
--- Factorio den Geist der Haltestelle manchmal weg (Haltestelle fehlte danach; headless nachgestellt).
--- Ältere Blaupausen haben ihn noch auf der Mitte; gefunden wird er in beiden Lagen.
+-- Position of the combinator: not at the centre of the train stop but 0.75 tiles away from it on the side
+-- facing away from the rail – still on the area of the train stop, but outside its 1×1 collision
+-- box. If it was exactly on top and was built (robot, blueprint) before the train stop, Factorio
+-- sometimes removed the ghost of the train stop (the train stop was then missing; reproduced headless).
+-- Older blueprints still have it at the centre; it is found in both positions.
 local OFFSET = 0.75
-local AWAY = { -- Richtung der Haltestelle → Richtung vom Gleis weg
+local AWAY = { -- direction of the train stop → direction away from the rail
   [defines.direction.north] = { 1, 0 }, [defines.direction.east] = { 0, 1 },
   [defines.direction.south] = { -1, 0 }, [defines.direction.west] = { 0, -1 },
 }
 
---- Sollposition des Kombinators zu einer Haltestelle.
+--- Target position of the combinator for a train stop.
 function Settings.position_for(stop)
   local away = AWAY[stop.direction] or { 0, 0 }
   local p = stop.position
   return { x = p.x + away[1] * OFFSET, y = p.y + away[2] * OFFSET }
 end
 
---- Blaupause mit älterer Lage (Kombinator genau auf der Mitte) wird platziert: den Kombinator-Geist
---- gleich neben die Mitte rücken, bevor gebaut wird. `ghost` = Geist des Kombinators oder der Haltestelle
---- (die Reihenfolge der Geister beim Platzieren ist nicht festgelegt).
+--- A blueprint with the older position (combinator exactly at the centre) is being placed: move the
+--- combinator ghost next to the centre right away, before it is built. `ghost` = ghost of the combinator or of
+--- the train stop (the order of the ghosts when placing is not defined).
 function Settings.move_ghost(ghost)
   local surface, p = ghost.surface, ghost.position
   local stop, settings
@@ -206,23 +206,23 @@ function Settings.move_ghost(ghost)
   if stop and settings then settings.teleport(Settings.position_for(stop)) end
 end
 
---- Suchbereich um eine Haltestelle (Mitte und neue Lage).
+--- Search area around a train stop (centre and new position).
 local function area_of(stop)
   local p = stop.position
   return { { p.x - 1, p.y - 1 }, { p.x + 1, p.y + 1 } }
 end
 
---- Kombinator einer Station finden, aus einem Geist wiederbeleben oder neu bauen. Liefert ihn und
---- `revived` = true, wenn er aus einer Blaupause kam (dann gelten seine Werte).
+--- Find the combinator of a station, revive it from a ghost or build a new one. Returns it and
+--- `revived` = true if it came from a blueprint (then its values apply).
 function Settings.ensure(station)
   local existing = station.settings
   local stop = station.stop
   if existing and existing.valid then
-    -- Station hat eine andere Haltestelle bekommen (Stations-Kombinator umverkabelt): mitziehen
+    -- The station has got another train stop (station combinator rewired): move it along
     local p = existing.position
     if stop and stop.valid and existing.surface == stop.surface
       and math.abs(p.x - stop.position.x) < 1 and math.abs(p.y - stop.position.y) < 1 then
-      -- noch auf der Mitte (älterer Stand): an die neue Stelle rücken
+      -- still at the centre (older state): move it to the new position
       local want = Settings.position_for(stop)
       if math.abs(p.x - want.x) > 0.05 or math.abs(p.y - want.y) > 0.05 then existing.teleport(want) end
       return existing, false
@@ -235,7 +235,7 @@ function Settings.ensure(station)
   local surface, p = stop.surface, Settings.position_for(stop)
   local area = area_of(stop)
   local entity = surface.find_entities_filtered({ area = area, name = C.station_settings })[1]
-  -- vor der Haltestelle aus einer Blaupause gebaut (Settings.adopt): seine Werte gelten
+  -- built from a blueprint before the train stop (Settings.adopt): its values apply
   local pending = storage.settings_pending
   local revived = entity ~= nil and pending ~= nil and pending[entity.unit_number] == true
   if revived then pending[entity.unit_number] = nil end
@@ -249,7 +249,7 @@ function Settings.ensure(station)
   entity = entity or surface.create_entity({ name = C.station_settings, position = p, force = stop.force,
     raise_built = false })
   if not entity then return nil, false end
-  -- aus einer älteren Blaupause auf der Mitte gebaut: an die neue Stelle rücken
+  -- built at the centre from an older blueprint: move it to the new position
   local q = entity.position
   if math.abs(q.x - p.x) > 0.05 or math.abs(q.y - p.y) > 0.05 then entity.teleport(p) end
   entity.operable = false
@@ -259,8 +259,8 @@ function Settings.ensure(station)
   return entity, revived
 end
 
---- Station gebaut oder geändert: Kombinator sicherstellen; kam er aus einer Blaupause, seine Werte
---- übernehmen, sonst die Einstellungen hineinschreiben. Liefert true, wenn Werte übernommen wurden.
+--- Station built or changed: make sure the combinator exists; if it came from a blueprint, take over its
+--- values, otherwise write the settings into it. Returns true if values were taken over.
 function Settings.refresh(station)
   local entity, revived = Settings.ensure(station)
   if not entity then return false end
@@ -269,7 +269,7 @@ function Settings.refresh(station)
   return false
 end
 
---- Station weg: Kombinator mit abreißen.
+--- Station gone: remove the combinator with it.
 function Settings.destroy(station)
   local entity = station.settings
   station.settings = nil
@@ -277,15 +277,15 @@ function Settings.destroy(station)
   if entity and entity.valid then entity.destroy() end
 end
 
---- Ein Einstellungs-Kombinator wurde einzeln gebaut (Blaupause, Bau-Reihenfolge: Haltestelle zuerst):
---- der Station darunter zuordnen und seine Werte übernehmen. Liefert die Station oder nil.
+--- A settings combinator was built on its own (blueprint, build order: train stop first):
+--- assign it to the station below and take over its values. Returns the station or nil.
 function Settings.adopt(entity)
-  -- neue Lage 0,75 neben der Mitte, ältere Blaupausen genau auf der Mitte
+  -- new position 0.75 next to the centre, older blueprints exactly at the centre
   local stop = entity.surface.find_entities_filtered({ position = entity.position, radius = 1, type = "train-stop" })[1]
   local unit = stop and storage.stations.by_stop[stop.unit_number]
   local station = unit and storage.stations.by_unit[unit]
   if not station then
-    -- Haltestelle steht noch nicht (Geist): merken, ihr Bau übernimmt die Werte (Settings.ensure)
+    -- the train stop does not exist yet (ghost): remember it, building the stop takes over the values (Settings.ensure)
     entity.operable = false
     entity.minable_flag = false
     entity.destructible = false

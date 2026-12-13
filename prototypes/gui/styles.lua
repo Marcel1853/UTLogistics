@@ -1,7 +1,7 @@
--- GUI-Styles im Vanilla-Stil, mit flib.
+-- GUI styles in the vanilla style, with flib.
 local styles = data.raw["gui-style"].default
 
--- Symbol vor einer Einstellungszeile.
+-- Icon in front of a settings row.
 styles.utl_entry_sprite = {
   type = "image_style",
   parent = "image",
@@ -9,7 +9,7 @@ styles.utl_entry_sprite = {
   stretch_image_to_widget_size = true,
 }
 
--- Rechtsbündiges Zahlenfeld einer Einstellungszeile.
+-- Right-aligned number field of a settings row.
 styles.utl_entry_text = {
   type = "textbox_style",
   parent = "short_number_textfield",
@@ -18,7 +18,7 @@ styles.utl_entry_text = {
   horizontally_stretchable = "off",
 }
 
--- Abschnitts-Überschrift („Allgemein“, „Anbieter“ …).
+-- Section heading ("General", "Provider" …).
 styles.utl_header_label = {
   type = "label_style",
   parent = "caption_label",
@@ -26,7 +26,7 @@ styles.utl_header_label = {
   bottom_margin = 4,
 }
 
--- Kleiner grauer Knopf „auf Standard zurücksetzen“ vor jeder Zeile (nur aktiv, wenn geändert).
+-- Small grey button "reset to default" in front of every row (only active if changed).
 styles.utl_reset_button = {
   type = "button_style",
   parent = "tool_button",
@@ -34,7 +34,7 @@ styles.utl_reset_button = {
   padding = 0,
 }
 
--- Beschriftung einer Einstellungszeile: feste Breite, damit alle Felder untereinander stehen.
+-- Label of a settings row: fixed width so that all fields line up.
 styles.utl_entry_label = {
   type = "label_style",
   parent = "caption_label",
@@ -42,7 +42,7 @@ styles.utl_entry_label = {
   single_line = true,
 }
 
--- Bestätigen / Verwerfen im Mengen-Editor.
+-- Confirm / discard in the amount editor.
 styles.utl_confirm_button = {
   type = "button_style",
   parent = "green_button",
@@ -58,8 +58,8 @@ styles.utl_cancel_button = {
   top_margin = 1,
 }
 
--- Zahl unten rechts in einem Slot. Das Label sitzt in einem Knopf: count_label erbt von "label"
--- parent_hovered_font_color = schwarz, deshalb bleibt die Zahl hier beim Überfahren weiß.
+-- Number at the bottom right of a slot. The label is inside a button: count_label inherits from "label"
+-- parent_hovered_font_color = black, so the number stays white here when hovered.
 styles.utl_slot_count = {
   type = "label_style",
   parent = "count_label",
@@ -70,7 +70,7 @@ styles.utl_slot_count = {
   right_padding = 2,
 }
 
--- Zusatznetz im Stationsfenster: schmaler Knopf mit dem Netznamen (Klick nimmt es heraus).
+-- Extra network in the station window: narrow button with the network name (a click removes it).
 styles.utl_net_chip = {
   type = "button_style",
   parent = "button",
@@ -81,7 +81,7 @@ styles.utl_net_chip = {
   font = "default-small",
 }
 
--- Stift neben der Netzwerk-Auswahl: so hoch wie die Auswahlliste.
+-- Pencil next to the network selection: as high as the drop-down.
 styles.utl_net_edit_button = {
   type = "button_style",
   parent = "tool_button",
@@ -89,7 +89,7 @@ styles.utl_net_edit_button = {
   padding = 2,
 }
 
--- Knopf „Neu“ neben der Liste „Netz hinzufügen“.
+-- Button "New" next to the list "Add network".
 styles.utl_net_new_button = {
   type = "button_style",
   parent = "button",

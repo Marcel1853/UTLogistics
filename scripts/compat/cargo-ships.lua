@@ -1,8 +1,8 @@
---- Cargo Ships: Blaupause „Gleis ↔ Wasserweg“ (Wunsch Marcel). Der Upgrade-Planer bietet diese
---- Zuordnung nicht an (andere Austauschgruppen), deshalb tauscht UTL die Namen in der Blaupause
---- selbst: Gleise ↔ Wasserwege (ohne die veralteten), Signal ↔ Boje, Kettensignal ↔ Kettenboje,
---- Haltestelle ↔ Hafen, UTL-Haltestelle ↔ UTL-Hafen. Ein zweiter Klick tauscht zurück. Nur in
---- Blaupausen – gebaut wird wie immer (Wasserwege nur auf Wasser).
+--- Cargo Ships: blueprint "rail ↔ waterway". The upgrade planner does not offer this
+--- mapping (different replaceable groups), so UTL swaps the names in the blueprint
+--- itself: rails ↔ waterways (without the outdated ones), signal ↔ buoy, chain signal ↔ chain buoy,
+--- train stop ↔ port, UTL train stop ↔ UTL port. A second click swaps back. Only in
+--- blueprints – building works as always (waterways only on water).
 local Events = require("scripts.core.events")
 local C = require("scripts.core.constants")
 
@@ -10,7 +10,7 @@ local Water = {}
 
 Water.SHORTCUT = "utl-blueprint-water"
 
--- Paare in beide Richtungen; nur die, die es als Prototyp gibt
+-- pairs in both directions; only those that exist as a prototype
 local PAIRS = {
   { "straight-rail", "straight-waterway" },
   { "half-diagonal-rail", "half-diagonal-waterway" },
@@ -35,8 +35,8 @@ local function swaps()
   return swap_map
 end
 
---- Namen in einer Blaupause (LuaItemStack oder LuaRecord) tauschen. Liefert die Zahl getauschter
---- Bauteile oder nil, wenn es keine Blaupause mit Inhalt ist.
+--- Swap names in a blueprint (LuaItemStack or LuaRecord). Returns the number of swapped
+--- parts or nil if it is not a blueprint with content.
 function Water.convert(blueprint)
   if not (blueprint and blueprint.valid) then return nil end
   if blueprint.object_name == "LuaItemStack" and not (blueprint.valid_for_read and blueprint.is_blueprint) then return nil end

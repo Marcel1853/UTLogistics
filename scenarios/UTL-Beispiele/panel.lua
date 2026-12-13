@@ -1,7 +1,7 @@
---- Szenario „UTL-Beispiele“: Beobachter-Fenster (scripts/lib/explain-panel.lua). Es folgt einem der
---- beiden Züge und erklärt, was er gerade tut – vom Auftrag über das Laden (Auftrags-Ausgabe gibt
---- nur den passenden Greifarm bzw. die passende Pumpe frei) bis zum Entladen. Ein Knopf wechselt
---- zwischen Artikelzug und Flüssigkeitszug. Nichts wird gesteuert, das Fenster schaut nur zu.
+--- Scenario "UTL-Beispiele": observer window (scripts/lib/explain-panel.lua). It follows one of the
+--- two trains and explains what it is doing right now – from the job to loading (the job output only
+--- enables the matching inserter or pump) to unloading. A button switches
+--- between the item train and the fluid train. Nothing is controlled, the window only watches.
 local Explain = require("__UTLogistics__/scripts/lib/explain-panel")
 
 local Panel = {}
@@ -9,7 +9,7 @@ local Panel = {}
 local NAME = "utl_beispiele_panel"
 local SWITCH = "switch"
 
--- Zustand der Lieferung → Schritt (1 = kein Auftrag)
+-- state of the delivery → step (1 = no job)
 local STEP = { to_provider = 2, loading = 3, to_requester = 4, unloading = 5 }
 
 local function state()
@@ -17,7 +17,7 @@ local function state()
   return storage.panel
 end
 
---- Ladeliste als Symbole mit Menge, z. B. „[item=iron-plate] 400  [item=copper-plate] 200“.
+--- Manifest as icons with amounts, e.g. "[item=iron-plate] 400  [item=copper-plate] 200".
 local function manifest_text(manifest)
   local parts = { "" }
   for key, amount in pairs(manifest or {}) do
@@ -39,7 +39,7 @@ function Panel.create(player)
   Panel.refresh(player)
 end
 
---- Einmal pro Sekunde: aktuellen Auftrag des verfolgten Zugs suchen, Zähler führen, Fenster füllen.
+--- Once per second: find the current job of the tracked train, update the counters, fill the window.
 function Panel.tick()
   local made = storage.made
   if not made then return end
@@ -86,7 +86,7 @@ function Panel.refresh(player)
   })
 end
 
---- Klick: Kameraziel wechseln.
+--- Click: change the camera target.
 function Panel.on_click(event)
   if Explain.on_click(event) ~= SWITCH then return end
   local st = state()

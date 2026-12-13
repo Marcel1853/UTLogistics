@@ -1,10 +1,10 @@
---- Beispiel-Szenario: Marcels Rundkurs (Blaupause `rundkurs_scenarios`) mit zehn Bahnhöfen.
---- Alles Gleisliche kommt aus der Blaupause; hier werden nur die Rollen eingestellt und die
---- Ladestellen gebaut. Gezeigt wird, wie UTL der Ladeseite sagt, was geladen werden soll:
----   * „Mischlager“: EINE Kiste mit drei Waren, EIN Greifarm – seinen Filter setzt die
----     Auftrags-Ausgabe, und die Wagenfilter lassen ohnehin nur das Bestellte hinein.
----   * „Tanklager“: zwei Tanks, zwei Pumpen – geschaltet über die Auftrags-Ausgabe, damit nur
----     die bestellte Flüssigkeit fließt (Öl und Wasser haben eigene Abnehmer).
+--- Example scenario: circular track (blueprint `rundkurs_scenarios`) with ten stations.
+--- Everything on rails comes from the blueprint; only the roles are set and the loading
+--- points built here. It shows how UTL tells the loading side what is to be loaded:
+---   * "Mixed store": ONE chest with three items, ONE inserter – its filter is set by the
+---     job output, and the wagon filters only let in what was ordered anyway.
+---   * "Tank store": two tanks, two pumps – controlled by the job output, so that only
+---     the ordered fluid flows (oil and water have requesters of their own).
 local Ring = require("__UTLogistics__/scenarios/UTL-Beispiele/rundkurs")
 
 local Build = {}
@@ -18,7 +18,7 @@ local NAMES = {
 }
 local RAILS = { S = true, A = true, B = true, H = true }
 
--- Fahrtrichtung (16er) → Vorwärts- und Rechtsvektor.
+-- direction of travel (16 steps) → vector forwards and to the right.
 local DIRS = {
   [0] = { f = { 0, -1 }, r = { 1, 0 } },
   [4] = { f = { 1, 0 }, r = { 0, 1 } },
@@ -26,7 +26,7 @@ local DIRS = {
   [12] = { f = { -1, 0 }, r = { 0, -1 } },
 }
 
---- Rollen der zehn Bahnhöfe, nach ihrer Lage in der Blaupause.
+--- Roles of the ten stations, by their position in the blueprint.
 local ROLES = {
   ["65/3"] = { name = "Mischlager", kind = "provider",
     items = { "iron-plate", "copper-plate", "iron-gear-wheel" } },
@@ -55,13 +55,13 @@ end
 
 local function add(p, v, k) return { p[1] + v[1] * k, p[2] + v[2] * k } end
 
---- Richtung (16er) zu einem Einheitsvektor – per Vergleich, nicht per Text (Lua kennt „-0“).
+--- Direction (16 steps) for a unit vector – by comparison, not by text (Lua knows "-0").
 local function direction_of(v)
   if v[2] < 0 then return 0 elseif v[1] > 0 then return 4 elseif v[2] > 0 then return 8 end
   return 12
 end
 
---- Liegt an dieser Stelle Gleis (oder ein Signal/eine Haltestelle)?
+--- Is there a rail (or a signal/train stop) at this position?
 local function rail_here(position, half)
   return #surface.find_entities_filtered({
     area = { { position[1] - half, position[2] - half }, { position[1] + half, position[2] + half } },
@@ -70,7 +70,7 @@ local function rail_here(position, half)
   }) > 0
 end
 
---- Ein Objekt neben das Gleis setzen; liegt dort Gleis, rückt es weiter weg.
+--- Place an entity next to the rail; if there is a rail, it moves further away.
 local function place_beside(name, position, d, half, extra)
   for step = 0, 5 do
     local p = add(position, d.r, step)
@@ -82,9 +82,9 @@ local function place_beside(name, position, d, half, extra)
   return nil
 end
 
---- Platz eines Fahrzeugs hinter der Haltestelle: Die vordere Lok hält 3 Felder dahinter, der
---- erste Wagen steht 10 Felder dahinter. Ausgangspunkt ist das Gleis, an dem die Haltestelle
---- wirklich hängt – gerechnete Punkte liegen sonst schnell auf dem Gleis.
+--- Position of a vehicle behind the train stop: the front locomotive stops 3 tiles behind it, the
+--- first wagon is 10 tiles behind it. The starting point is the rail the train stop is
+--- really attached to – calculated points quickly end up on the rail otherwise.
 local function spot_at(stop, back)
   local d = DIRS[stop.direction] or DIRS[0]
   local rail = stop.connected_rail
@@ -93,9 +93,9 @@ local function spot_at(stop, back)
   return add(base, d.f, -back), d
 end
 
---- Strom für eine Ladestelle. Liefert die beiden Masten zurück: Sie dienen zugleich als
---- Zwischenstationen für das Schaltkabel zur Haltestelle (ein Kabel reicht nur 9 Felder, die
---- Kiste steht aber 10 Felder hinter ihr).
+--- Power for a loading point. Returns the two poles: they also serve as
+--- relay points for the circuit wire to the train stop (a wire only reaches 9 tiles, but the
+--- chest is 10 tiles behind it).
 local function power_at(at, d, along)
   local pole = place_beside("medium-electric-pole", add(add(at, d.r, 3.5), d.f, along), d, 0.5)
   local relay = place_beside("medium-electric-pole", add(add(at, d.r, 3.5), d.f, along + 5), d, 0.5)
@@ -107,20 +107,20 @@ local function power_at(at, d, along)
   return pole, relay
 end
 
---- Grünes Kabel von A nach B; liefert false, wenn die 9 Felder nicht reichen.
+--- Green wire from A to B; returns false if the 9 tiles are not enough.
 local function link(a, b)
   if not (a and b and a.valid and b.valid) then return false end
   return a.get_wire_connector(W.circuit_green, true).connect_to(b.get_wire_connector(W.circuit_green, true))
 end
 
---- Kiste mit Greifarm. `supply` = Waren einer Unendlich-Kiste (Anbieter, Tankstelle); ohne
---- `supply` eine gewöhnliche Kiste (Abnehmer, Cleanup) – sie läuft voll, dann ist die
---- Anforderung erfüllt. `back` = 10 am Wagen, 3 an der vorderen Lok (Tankstelle).
+--- Chest with an inserter. `supply` = items of an infinity chest (provider, fuel station); without
+--- `supply` an ordinary chest (requester, cleanup) – it fills up, then the
+--- request is fulfilled. `back` = 10 at the wagon, 3 at the front locomotive (fuel station).
 local function chest_at(stop, supply, back)
   local spot, d = spot_at(stop, back or 10)
   local at = add(spot, d.f, -0.5)
-  -- Richtung eines Greifarms = die Seite, von der er greift: beim Laden die Kiste, beim
-  -- Entladen der Wagen.
+  -- Direction of an inserter = the side it takes from: the chest when loading, the
+  -- wagon when unloading.
   local grab = supply and d.r or { -d.r[1], -d.r[2] }
   local inserter = entity("bulk-inserter", add(at, d.r, 1.5), { direction = direction_of(grab) })
   local chest = place_beside(supply and "infinity-chest" or "steel-chest", add(at, d.r, 2.5), d, 0.5)
@@ -135,12 +135,12 @@ local function chest_at(stop, supply, back)
   return chest, inserter, pole, relay
 end
 
--- Drei Ladestellen entlang eines Wagens (Maße wie im Lasttest-Szenario).
+-- Three loading points along a wagon (dimensions as in the load test scenario).
 local SLOTS = { -2.5, -0.5, 1.5 }
 
---- Je Ware eine eigene Unendlich-Kiste mit eigenem Greifarm am selben Wagen. Getrennte Kisten
---- sind wichtig: Ein Greifarm, der die falsche Ware in der Hand hat, bekommt sie nicht mehr los,
---- sobald der Wagen sie wegen der Ladefilter nicht annimmt – und lädt dann gar nichts mehr.
+--- One infinity chest per item, each with its own inserter at the same wagon. Separate chests
+--- matter: an inserter with the wrong item in its hand cannot get rid of it any more
+--- once the wagon does not accept it because of the wagon filters – and then loads nothing at all.
 local function supply_at(stop, items)
   local spot, d = spot_at(stop, 10)
   local pole, relay = power_at(add(spot, d.f, -0.5), d, 0)
@@ -157,15 +157,15 @@ local function supply_at(stop, items)
   return chests, inserters, pole, relay
 end
 
---- Der Anschluss eines Tanks zur Gleisseite liegt ein Feld neben seiner Mitte.
+--- The connection of a tank on the rail side is one tile next to its centre.
 local function near_offset(r)
   if r[2] == 1 then return { 1, 0 } elseif r[2] == -1 then return { -1, 0 } elseif r[1] == 1 then return { 0, 1 } end
   return { 0, -1 }
 end
 
---- Pumpe, Tank und (beim Anbieter) Unendlich-Rohr am Wagenplatz. Maße wie im Lasttest-Szenario.
---- Der Tank des Abnehmers ist zugleich die Senke: Er hängt am Bahnhof, also sieht UTL den
---- Bestand und bestellt nur, bis er voll genug ist.
+--- Pump, tank and (at the provider) infinity pipe at the wagon position. Dimensions as in the load test scenario.
+--- The tank of the requester is also the sink: it is connected to the station, so UTL sees the
+--- stock and only orders until it is full enough.
 local function tank_at(stop, offset, fluid, loads)
   local spot, d = spot_at(stop, 10)
   local back = { -d.f[1], -d.f[2] }
@@ -179,7 +179,7 @@ local function tank_at(stop, offset, fluid, loads)
       add(add({ tank.position.x, tank.position.y }, d.r, 2), off, 1), d, 0.5)
     if pipe then pipe.set_infinity_pipe_filter({ name = fluid, percentage = 1, mode = "at-least" }) end
   end
-  -- Strom direkt neben die Pumpe (ein Mittelmast versorgt 5 × 5 Felder).
+  -- power right next to the pump (a medium pole supplies 5 × 5 tiles).
   local pole = add(add(at, d.r, 2.5), d.f, 2)
   place_beside("medium-electric-pole", { pole[1] + 0.5, pole[2] + 0.5 }, d, 0.5)
   local eei = place_beside("electric-energy-interface", add(add(at, d.r, 3), d.f, 4.5), d, 1)
@@ -190,16 +190,16 @@ local function tank_at(stop, offset, fluid, loads)
   return pump, tank
 end
 
---- Auftrags-Ausgabe neben einer Haltestelle (die UTL selbst gesetzt hat).
+--- Job output next to a train stop (placed by UTL itself).
 local function output_of(stop)
   local p = stop.position
   return surface.find_entities_filtered({ name = "utl-station-output",
     area = { { p.x - 4, p.y - 4 }, { p.x + 4, p.y + 4 } } })[1]
 end
 
---- Pumpen an die Auftrags-Ausgabe hängen: zuerst die nächstgelegene, die weiteren an ihre
---- Vorgängerin – ein Schaltkabel reicht nur 9 Felder. `comparator`: „>“ beim Anbieter (hier wird
---- geladen), „<“ beim Abnehmer (hier kommt es an).
+--- Connect pumps to the job output: first the nearest one, the others to their
+--- predecessor – a circuit wire only reaches 9 tiles. `comparator`: ">" at the provider (loading
+--- here), "<" at the requester (arriving here).
 local function wire_pumps(stop, pumps, comparator)
   local output = stop and output_of(stop)
   if not output then return 0 end
@@ -230,10 +230,10 @@ local function wire_pumps(stop, pumps, comparator)
   return wired
 end
 
---- Die Greifarme des Anbieters an die Auftrags-Ausgabe hängen: Jeder läuft nur, wenn seine Ware
---- im laufenden Auftrag steht. Dafür das **rote** Kabel – das grüne trägt schon den Bestand der
---- Kisten zur Station, und der Auftrag darf dort nicht hineinlaufen.
---- Die Leitung geht über die beiden Masten der Ladestelle (ein Kabel reicht nur 9 Felder).
+--- Connect the inserters of the provider to the job output: each one only runs if its item
+--- is in the current job. Use the **red** wire for this – the green one already carries the stock of the
+--- chests to the station, and the job must not get in there.
+--- The line runs over the two poles of the loading point (a wire only reaches 9 tiles).
 local function wire_inserters(stop, inserters, poles)
   local output = stop and output_of(stop)
   if not (output and poles and poles.pole and poles.relay) then return 0 end
@@ -274,13 +274,13 @@ local function train(stop, wagon_name)
   return l1.train
 end
 
---- Gleise, Signale und Haltestellen der Blaupause setzen. Liefert Haltestellen nach Lage und
---- die Zuordnung Haltestelle → Station (bei der Combinator-Bauart ist der Combinator die
---- Station).
+--- Place the rails, signals and train stops of the blueprint. Returns train stops by position and
+--- the mapping train stop → station (with the combinator variant the combinator is the
+--- station).
 local function build_ring()
   local stops, combinators = {}, {}
-  -- Erst alle Gleise, dann Signale und Haltestellen: Ein Signal ohne sein Gleis rutscht beim
-  -- Setzen an das nächstbeste Gleis.
+  -- First all rails, then signals and train stops: a signal without its rail slips to the
+  -- next best rail when placed.
   for _, only_rails in ipairs({ true, false }) do
     for _, e in ipairs(Ring) do
       if (RAILS[e[1]] or false) == only_rails then
@@ -292,9 +292,9 @@ local function build_ring()
     end
   end
 
-  -- Jeder Combinator gehört zu der normalen Haltestelle direkt neben ihm (die Kabel der
-  -- Blaupause gehen beim Umwandeln in eine Lua-Tabelle verloren). Combinatoren ohne solche
-  -- Haltestelle werden wieder abgeräumt.
+  -- Every combinator belongs to the normal train stop right next to it (the wires of the
+  -- blueprint are lost when converting it into a Lua table). Combinators without such a
+  -- train stop are removed again.
   local station_of = {}
   for _, comb in ipairs(combinators) do
     local best, found
@@ -336,8 +336,8 @@ function Build.run()
       local input = station.name == "utl-station-combinator" and W.combinator_input_green or W.circuit_green
       made.stops[key] = stop
 
-      --- Kiste/Tank an den Bahnhof: Nur so sieht UTL den Bestand. Reicht das Kabel nicht bis
-      --- zur Haltestelle, läuft es über die Masten der Ladestelle.
+      --- Chest/tank to the station: only then UTL sees the stock. If the wire does not reach
+      --- the train stop, it runs over the poles of the loading point.
       local function connect(source, pole, relay)
         if not source then return end
         if source.get_wire_connector(W.circuit_green, true)
@@ -355,8 +355,8 @@ function Build.run()
       if role.kind == "depot" then
         remote.call("utl", "configure_station", unit, { mode = "depot" })
       elseif role.kind == "fuel" then
-        -- je ein Greifarm an der vorderen und der hinteren Lok: beide schauen nach vorn und
-        -- verbrauchen Kohle
+        -- one inserter each at the front and rear locomotive: both face forwards and
+        -- use coal
         chest_at(stop, { "coal" }, 3)
         chest_at(stop, { "coal" }, 17)
         remote.call("utl", "configure_station", unit, { mode = "fuel" })
@@ -376,8 +376,8 @@ function Build.run()
         remote.call("utl", "configure_station", unit,
           { mode = "station", provide = false, request = true, request_threshold = 100 })
         for slot, item in ipairs(role.items) do
-          -- Zielbestand: klein gehalten, damit man die Fahrten in Ruhe verfolgen kann. Ist die
-          -- Kiste voll genug, hat der Zug frei – zum Weiterspielen einfach ausräumen.
+          -- Target stock: kept small so that the trips can be followed at leisure. Once the
+          -- chest is full enough, the train has time off – just empty it to continue playing.
           remote.call("utl", "set_request", unit, slot, { type = "item", name = item }, 400)
         end
       elseif role.kind == "fluid_provider" then
@@ -399,7 +399,7 @@ function Build.run()
     end
   end
 
-  -- Zwei Züge, je einer in einem Depot; die Ausbuchtungen halten sie von der Strecke fern.
+  -- Two trains, one in each depot; the sidings keep them off the line.
   made.train = train(made.stops["11/41"], "cargo-wagon")
   made.fluid_train = train(made.stops["137/61"], "fluid-wagon")
 
@@ -410,9 +410,9 @@ function Build.run()
   return made
 end
 
---- Pumpen und den Greifarm an die Auftrags-Ausgaben hängen. Ein paar Takte nach dem Aufbau
---- aufrufen: Bei der Combinator-Bauart erkennt UTL das Kabel zur Haltestelle erst im nächsten
---- Takt, vorher gibt es dort noch keine Ausgabe.
+--- Connect pumps and the inserter to the job outputs. Call this a few ticks after
+--- building: with the combinator variant UTL only recognises the wire to the train stop in the next
+--- heartbeat, before that there is no output there yet.
 function Build.wire(made)
   surface = made.surface
   local wired = wire_pumps(made.stops["79/83"], made.pumps, ">")

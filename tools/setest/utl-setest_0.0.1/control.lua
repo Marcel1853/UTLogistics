@@ -1,13 +1,13 @@
--- Aufzug-Test: UTL-Lieferung über einen Weltraumaufzug, ohne echtes Space Exploration.
--- Headless gibt es keinen Spieler, und SE baut Aufzüge nur für Teams mit Spielern. Dieser Mod
--- stellt deshalb die Schnittstelle „space-exploration“ nach (dieselben Aufrufe und Ereignisse wie
--- SE 0.7.62) und macht das Durchfahren wie SE: neuer Zug auf der anderen Oberfläche (neue ID),
--- Fahrplan ohne Schienen-Einträge und ohne den Aufzug-Halt, Ereignisse „started“/„finished“.
+-- Elevator test: UTL delivery via a space elevator, without the real Space Exploration.
+-- Headless there is no player, and SE only builds elevators for teams with players. So this mod
+-- imitates the interface "space-exploration" (the same calls and events as
+-- SE 0.7.62) and does the transit like SE: new train on the other surface (new ID),
+-- schedule without rail records and without the elevator stop, events "started"/"finished".
 --
--- Aufbau (je Oberfläche eine gerade Strecke, alles in Fahrtrichtung Ost):
---   Planet: Depot (-60) → Anbieter (0) → Aufzug ↑ (60)
---   Orbit:  Ankunft (-90) → Abnehmer (0) → Aufzug ↓ (60)
--- Laden und Entladen übernimmt der Test per Script.
+-- Layout (one straight line per surface, everything facing east):
+--   planet: depot (-60) → provider (0) → elevator ↑ (60)
+--   orbit:  arrival (-90) → requester (0) → elevator ↓ (60)
+-- The test does the loading and unloading by script.
 local function check(name, ok, info)
   storage.results = storage.results or {}
   local results = storage.results
@@ -21,7 +21,7 @@ local CHANGED = script.generate_event_name()
 local LINE = 1
 local NETWORK = "SE"
 
---- Nachgebildete Aufzüge: Haupt-Entity = die Aufzug-Haltestelle selbst.
+--- Imitated elevators: main entity = the elevator train stop itself.
 local function elevator_of(unit)
   local t = storage.test
   if not t then return nil end
@@ -65,7 +65,7 @@ local function plain_stop(s, name, x)
   return e
 end
 
---- Zug Lok – Wagen – Lok mit der vorderen Lok bei x (Fahrtrichtung Ost).
+--- Train locomotive – wagon – locomotive with the front locomotive at x (facing east).
 local function train(s, x)
   local l1 = s.create_entity({ name = "locomotive", position = { x, LINE }, direction = 4, force = "player" })
   local wagon = s.create_entity({ name = "cargo-wagon", position = { l1.position.x - 7, LINE }, direction = 4, force = "player" })
@@ -87,7 +87,7 @@ script.on_init(function()
   t.depot = stop(planet, "SE-Depot", -60)
   t.provider = stop(planet, "SE-Anbieter", 0)
   t.requester = stop(orbit, "SE-Abnehmer", 0)
-  -- Aufzug-Halte sind bei SE normale Haltestellen (keine UTL-Stationen)
+  -- elevator stops are normal train stops in SE (no UTL stations)
   t.up = plain_stop(planet, "Aufzug ↑", 60)
   t.down = plain_stop(orbit, "Aufzug ↓", 60)
   configure(t.depot, { mode = "depot" })
@@ -101,10 +101,10 @@ script.on_init(function()
   c.get_wire_connector(defines.wire_connector_id.circuit_green, true)
     .connect_to(t.provider.get_wire_connector(defines.wire_connector_id.circuit_green, true))
   remote.call("utl", "set_request", t.requester.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
-  -- Aufzug fertig gebaut und mit Strom: wie SE per Ereignis melden
+  -- elevator finished and powered: report it by event like SE
   script.raise_event(CHANGED, { primary = t.up, constructed = true, powered = true })
   check("aufzug erkannt", #remote.call("utl", "get_elevators") == 2, #remote.call("utl", "get_elevators"))
-  -- Schalter noch aus: keine Lieferung über den Aufzug (erst nach 30 s einschalten)
+  -- switch still off: no delivery via the elevator (only turn it on after 30 s)
   local tr = train(planet, -80)
   local schedule = tr.get_schedule()
   schedule.add_record({ station = "SE-Depot", wait_conditions = { { type = "inactivity", ticks = 120 } } })
@@ -116,7 +116,7 @@ script.on_init(function()
   t.teleports = 0
 end)
 
---- Fahrplan-Einträge als kurze Liste für die Prüfung: „R“ = Schienen-Wegpunkt, sonst Stationsname.
+--- Schedule records as a short list for checking: "R" = rail waypoint, otherwise station name.
 local function records(tr)
   local list = {}
   for i, r in ipairs(tr.get_schedule().get_records() or {}) do
@@ -125,8 +125,8 @@ local function records(tr)
   return list
 end
 
---- Durchfahren wie SE: neuer Zug drüben, alter weg, Fahrplan ohne Schienen-Einträge und ohne den
---- (temporären) Aufzug-Halt, weiter beim nächsten Eintrag.
+--- Transit like SE: new train on the other side, old one gone, schedule without rail records and without the
+--- (temporary) elevator stop, continue with the next record.
 local function teleport(old, target_surface, teleporter)
   local t = storage.test
   local old_id = old.id
@@ -148,14 +148,14 @@ local function teleport(old, target_surface, teleporter)
   local filters = {}
   local old_inv = old_wagon.get_inventory(defines.inventory.cargo_wagon)
   for i = 1, #old_inv do filters[i] = old_inv.get_filter(i) end
-  -- erster Wagen drüben: SE meldet „started“
+  -- first wagon on the other side: SE reports "started"
   local new, wagon = train(target_surface, -90)
   script.raise_event(STARTED, { train = new, old_train_id_1 = old_id, old_surface_index = old_surface,
     teleporter = teleporter })
   local inv = wagon.get_inventory(defines.inventory.cargo_wagon)
   for i, f in pairs(filters) do inv.set_filter(i, f) end
   for _, stack in pairs(contents) do inv.insert({ name = stack.name, count = stack.count, quality = stack.quality }) end
-  -- alter Zug Wagen für Wagen weg (jeder Rest bekommt eine neue ID, wie bei SE)
+  -- old train gone wagon by wagon (every rest gets a new ID, as with SE)
   for _, carriage in pairs(old.carriages) do if carriage.valid then carriage.destroy({ raise_destroy = true }) end end
   local new_schedule = new.get_schedule()
   new_schedule.set_records(kept)
@@ -177,11 +177,11 @@ script.on_event(defines.events.on_train_changed_state, function(event)
     t.before_up = records(tr)
     teleport(tr, t.down.surface, t.up)
     t.after_up = records(t.loco.train)
-    -- Runde 2: Abnehmer drüben abgerissen, während der Zug im Orbit ist → Abbruch, Heimweg
+    -- round 2: requester on the other side removed while the train is in orbit → cancelled, way home
     if t.round == 2 then
       t.loco.train.cargo_wagons[1].get_inventory(defines.inventory.cargo_wagon).clear()
       t.requester.destroy({ raise_destroy = true })
-      t.cancel_pending = true -- UTL verbucht den Abriss erst einen Tick später
+      t.cancel_pending = true -- UTL only records the removal one tick later
     end
     local d = remote.call("utl", "get_deliveries")[1]
     t.after_up_delivery = d and { train_id = d.train_id, state = d.state, new_id = t.loco.train.id }
@@ -225,7 +225,7 @@ script.on_nth_tick(10, function()
     t.cancel_pending = nil
     t.after_cancel = table.concat(records(tr), ",")
   end
-  -- Laden und Entladen per Script
+  -- loading and unloading by script
   if d and tr and d.state == "loading" and not t.loaded then
     t.loaded = true
     tr.cargo_wagons[1].get_inventory(defines.inventory.cargo_wagon).insert({ name = "iron-plate", count = d.manifest["item|iron-plate|normal"] or 400 })
@@ -257,7 +257,7 @@ script.on_nth_tick(10, function()
     check("zurück im depot auf dem planet", tr.front_stock.surface == t.depot.surface and remote.call("utl", "idle_train_count") == 1,
       remote.call("utl", "idle_train_count"))
     check("statistik: eine lieferung fertig", remote.call("utl", "delivery_count") == 0)
-    -- Runde 2: der Abnehmer bestellt wieder, der nächste Zug fährt los
+    -- round 2: the requester orders again, the next train leaves
     t.round = 2
     t.seen, t.loaded, t.unloaded = nil, nil, nil
     return

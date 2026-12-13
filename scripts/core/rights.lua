@@ -1,21 +1,21 @@
---- Rechte für Mitspieler (Manager-Reiter „Rechte“, Plan dev/plans/2026-12-10_rights-tab.md).
+--- Rights for other players (manager tab "Rights", plan dev/plans/2026-12-10_rights-tab.md).
 ---
----   * Verwalter dürfen alles: Admins immer, Team-Leiter (teams.lua), wenn es Teams gibt.
----   * Verwalter teilen anderen Mitgliedern ihres Teams zusätzliche Rechte zu (Admins für jedes Team).
----     Rechte erlauben nur zusätzlich – ohne Zuteilung dürfen nur Verwalter.
----   * Netzbezogene Rechte (pause, links) gelten für alle Netze (true) oder für bestimmte ({ [netz] = true }).
+---   * Managers may do everything: admins always, team leaders (teams.lua) if there are teams.
+---   * Managers grant additional rights to other members of their team (admins for any team).
+---     Rights only add permissions – without a grant only managers are allowed.
+---   * Network rights (pause, links) apply to all networks (true) or to certain ones ({ [network] = true }).
 ---
---- Speicher: storage.rights = { [force_index] = { [player_index] = { [recht] = true | { [netz] = true } } } }
+--- Storage: storage.rights = { [force_index] = { [player_index] = { [right] = true | { [network] = true } } } }
 local Teams = require("scripts.core.teams")
 
 local Rights = {}
 
---- Reihenfolge wie im Reiter; `network` = gilt je Netz.
+--- Order as in the tab; `network` = applies per network.
 Rights.LIST = {
-  { key = "pause", network = true },  -- Netz pausieren/fortsetzen
-  { key = "pause_all" },              -- „Alle Lieferungen pausieren“ (Shortcut)
-  { key = "links", network = true },  -- Netze verbinden/trennen
-  { key = "team_values" },            -- Team-Werte im Reiter Einstellungen
+  { key = "pause", network = true },  -- pause/resume a network
+  { key = "pause_all" },              -- "Pause all deliveries" (shortcut)
+  { key = "links", network = true },  -- link/unlink networks
+  { key = "team_values" },            -- team values in the Settings tab
 }
 local NETWORK = {}
 for _, entry in ipairs(Rights.LIST) do NETWORK[entry.key] = entry.network or false end
@@ -25,27 +25,27 @@ local function data()
   return storage.rights
 end
 
---- Verwalter: Admin oder (mit Teams) Team-Leiter.
+--- Manager: admin or (with teams) team leader.
 function Rights.is_manager(player)
   if not (player and player.valid) then return false end
   if player.admin then return true end
   return Teams.active() and Teams.is_leader(player) or false
 end
 
---- Darf `by` die Rechte im Team `force_index` verteilen? Admins überall, Leiter im eigenen Team.
+--- May `by` grant rights in the team `force_index`? Admins everywhere, leaders in their own team.
 function Rights.can_manage(by, force_index)
   if not (by and by.valid) then return false end
   if by.admin then return true end
   return Teams.active() and by.force_index == force_index and Teams.is_leader(by) or false
 end
 
---- Zugeteilte Rechte eines Spielers (Kopie nicht nötig: nur lesen) oder nil.
+--- Granted rights of a player (no copy needed: read only) or nil.
 function Rights.get(force_index, player_index)
   local team = data()[force_index]
   return team and team[player_index] or nil
 end
 
---- Darf `player` das Recht `key` (für das Netz `network`, falls netzbezogen)?
+--- Does `player` have the right `key` (for the network `network`, if it is a network right)?
 function Rights.may(player, key, network)
   if Rights.is_manager(player) then return true end
   local own = Rights.get(player.force_index, player.index)
@@ -54,7 +54,7 @@ function Rights.may(player, key, network)
   return type(value) == "table" and network ~= nil and value[network] == true
 end
 
---- Recht setzen: `value` = nil (keins), true (alle Netze bzw. ja) oder { [netz] = true } (nur netzbezogen).
+--- Set a right: `value` = nil (none), true (all networks or simply yes) or { [network] = true } (network rights only).
 function Rights.set(force_index, player_index, key, value)
   if NETWORK[key] == nil then return false end
   if type(value) == "table" and (not NETWORK[key] or next(value) == nil) then value = nil end
@@ -67,7 +67,7 @@ function Rights.set(force_index, player_index, key, value)
   return true
 end
 
---- Einzelnes Netz in einem netzbezogenen Recht an- oder abhaken.
+--- Tick or untick a single network in a network right.
 function Rights.set_network(force_index, player_index, key, network, on)
   if not NETWORK[key] then return false end
   local own = Rights.get(force_index, player_index)
@@ -78,7 +78,7 @@ function Rights.set_network(force_index, player_index, key, network, on)
   return Rights.set(force_index, player_index, key, list)
 end
 
---- Spieler verlässt ein Team oder das Spiel: seine Rechte dort verfallen.
+--- Player leaves a team or the game: their rights there expire.
 function Rights.forget_player(player_index, force_index)
   local all = data()
   for index, team in pairs(all) do
@@ -89,7 +89,7 @@ function Rights.forget_player(player_index, force_index)
   end
 end
 
---- Team aufgelöst (Forces zusammengelegt): alle Rechte dieses Teams verwerfen.
+--- Team dissolved (forces merged): drop all rights of this team.
 function Rights.forget_force(force_index)
   data()[force_index] = nil
 end

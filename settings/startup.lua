@@ -1,9 +1,9 @@
--- Start-Einstellungen (brauchen Neustart des Spiels).
+-- Startup settings (need a restart of the game).
 data:extend({
-  -- Zug-Reiter im Crafting-Menü: „auto“ = eigener UTL-Reiter, außer eine andere Mod hat schon einen
-  -- Zug-Reiter (dann kommen die UTL-Sachen dort hinein); „utl“ = immer der UTL-Reiter mit allen
-  -- Zug-Sachen; „off“ = nichts umsortieren (UTL-Sachen im UTL-Reiter).
-  -- Ersetzt den Schalter „utl-own-item-group“ (bis 0.0.9).
+  -- Train tab in the crafting menu: "auto" = own UTL tab, unless another mod already has a train
+  -- tab (then the UTL items go there); "utl" = always the UTL tab with all train items;
+  -- "off" = do not move anything (UTL items in the UTL tab).
+  -- Replaces the switch "utl-own-item-group" (up to 0.0.9).
   {
     type = "string-setting",
     name = "utl-item-group",
@@ -12,8 +12,8 @@ data:extend({
     allowed_values = { "auto", "utl", "off" },
     order = "a-a",
   },
-  -- Aussehen der UTL-Signale: „classic“ = Fahrzeug-/Kisten-Symbole des Spiels mit Zeichen,
-  -- „flat“ = eigene flache Symbole im Stil der Vanilla-Signale
+  -- Look of the UTL signals: "classic" = vehicle/chest icons of the game with a mark,
+  -- "flat" = own flat icons in the style of the vanilla signals
   {
     type = "string-setting",
     name = "utl-signal-style",
@@ -22,9 +22,9 @@ data:extend({
     allowed_values = { "classic", "flat" },
     order = "a-b",
   },
-  -- Farbige Lampen oben an UTL-Haltestellen: blau = Zug kommt, grün = Zug steht da, gelb = nichts los,
-  -- rot = Haltestelle ausgeschaltet (Farben einstellbar). Standard aus: am Mast nur ein paar Pixel groß –
-  -- das Anzeigefeld am Kabel ist die Hauptanzeige. Aus: beim Laden werden alle Lampen entfernt.
+  -- Coloured lamps on top of UTL train stops: blue = train is coming, green = train is there, yellow = idle,
+  -- red = train stop switched off (colours can be changed). Off by default: only a few pixels on the mast –
+  -- the display panel on the wire is the main display. Off: all lamps are removed on load.
   {
     type = "bool-setting",
     name = "utl-station-lamps",
@@ -32,8 +32,8 @@ data:extend({
     default_value = false,
     order = "a-c",
   },
-  -- Aussehen der UTL-Haltestelle: „vanilla“ = Grafik der Spiel-Haltestelle, „utl“ = eigenes 3D-Modell
-  -- (Blender, tools/grafik) mit den Vanilla-Teilen am Gleis; die Stationsfarbe bleibt bei beiden frei wählbar
+  -- Look of the UTL train stop: "vanilla" = graphics of the normal train stop, "utl" = own 3D model
+  -- (Blender, tools/grafik) with the vanilla parts at the track; the station colour stays free to choose in both
   {
     type = "string-setting",
     name = "utl-stop-style",

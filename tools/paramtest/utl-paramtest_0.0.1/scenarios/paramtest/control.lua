@@ -1,9 +1,9 @@
---- Versuch: Blaupausen-Parameter mit UTL (Einstellungs-Kombinator, scripts/stations/settings-combinator.lua).
---- Aufbau: UTL-Haltestelle als Abnehmer mit Anforderungs-Slot parameter-1 = 500. Daraus wird eine
---- Blaupause; ihr Inhalt (Parameter-Liste) kommt ins Log, Spieler bekommen sie ins Inventar.
---- Ohne Spieler (headless) wird das Platzieren nachgespielt: in der Blaupause parameter-1 → Eisen,
---- Menge → 4000, Rolle → 5 (Depot), dann bauen und die Geister beleben.
---- Danach alle 2 s: Rolle und Anforderungen jeder UTL-Station.
+--- Experiment: blueprint parameters with UTL (settings combinator, scripts/stations/settings-combinator.lua).
+--- Layout: UTL train stop as a requester with request slot parameter-1 = 500. It is turned into a
+--- blueprint; its contents (list of parameters) go into the log, players get it in their inventory.
+--- Without a player (headless) placing is replayed: in the blueprint parameter-1 → iron,
+--- amount → 4000, role → 5 (depot), then build and revive the ghosts.
+--- After that every 2 s: role and requests of every UTL station.
 local L = function(text) log("[PARAM] " .. text) end
 
 local AREA = { { -31, -3 }, { 31, 10 } }
@@ -47,7 +47,7 @@ end
 
 local function is_settings(e) return (e.ghost_name or e.name) == "utl-station-settings" and 1 or 0 end
 
---- Platzieren mit gewählten Parametern nachspielen (so wie Factorio es nach dem Dialog tut).
+--- Replay placing with chosen parameters (the way Factorio does it after the dialog).
 local function simulate(s, force, stack, y, settings_first)
   local entities = stack.get_blueprint_entities()
   for _, e in ipairs(entities) do
@@ -69,7 +69,7 @@ local function simulate(s, force, stack, y, settings_first)
       L("Geist-Tags requests-Schlüssel: " .. table.concat(kinds, ","))
     end
   end
-  -- Haltestelle zuerst beleben, den Einstellungs-Kombinator danach (wie beim Bau durch Roboter)
+  -- revive the train stop first, the settings combinator after it (as when robots build)
   table.sort(ghosts, function(a, b)
     if settings_first then return is_settings(a) > is_settings(b) end
     return is_settings(a) < is_settings(b)

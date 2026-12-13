@@ -1,7 +1,7 @@
--- 0.0.6: Teams getrennt. Netzverbindungen gelten jetzt je Ort (Oberfläche + Team) statt je
--- Oberfläche, freie Züge merken sich ihr Team. Bisherige Verbindungen gehörten praktisch dem
--- Standard-Team „player“ und werden dorthin übernommen.
-local FORCES = 256 -- wie Networks.place in scripts/stations/networks.lua
+-- 0.0.6: teams are separate. Network links are now per place (surface + team) instead of per
+-- surface, free trains remember their team. Existing links practically belonged to the
+-- default team "player" and are moved there.
+local FORCES = 256 -- same as Networks.place in scripts/stations/networks.lua
 
 local player_force = game.forces["player"]
 local player_index = player_force and player_force.index or 1
@@ -9,7 +9,7 @@ local player_index = player_force and player_force.index or 1
 if storage.network_links then
   local moved = {}
   for key, links in pairs(storage.network_links) do
-    -- alte Schlüssel waren Oberflächen-Indizes (< FORCES)
+    -- old keys were surface indexes (< FORCES)
     if key < FORCES then
       moved[key * FORCES + player_index] = links
     else

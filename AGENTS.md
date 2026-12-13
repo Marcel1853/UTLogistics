@@ -26,7 +26,7 @@ Measure every change against these points. If something does not fit, do not bui
 - Keep files small (below about 400 lines) and put each area in its own folder. Chat commands only in `scripts/commands/`, windows
   only in `scripts/gui/`.
 - Every visible text goes into `locale/`, in all eight languages, with the same keys, placeholders (`__1__`) and rich text tags.
-- German texts use real umlauts. Identifiers in the code are ASCII.
+- Comments and log messages are in English. German texts (`locale/de`) use real umlauts. Identifiers in the code are ASCII.
 - Changed `storage` data needs a migration. A changed window needs a higher `GUI_VERSION`.
 - Never modify other mods and never copy code or graphics from them.
 - Do not mention other train dispatcher mods in code, comments or texts.

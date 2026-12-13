@@ -1,5 +1,5 @@
-# Gemeinsame Materialien der Blender-Modelle (Haltestelle, Ausgaben): Principled-Material mit Umgebungsverdeckung,
-# auf Wunsch Rost/Schmutz-Flecken und Leuchten.
+# Shared materials of the Blender models (train stop, outputs): principled material with ambient occlusion,
+# optionally with rust/dirt stains and glow.
 import bpy
 
 
@@ -15,14 +15,14 @@ def material(name, color, metallic=0.85, rough=0.5, rust=0.0, emission=None):
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Roughness"].default_value = rough
     base = (*color, 1)
-    # Umgebungsverdeckung: Ecken, Fugen und Kontaktstellen dunkler – das gibt den kräftigen Factorio-Look
+    # ambient occlusion: corners, joints and contact points darker – that gives the strong Factorio look
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.inputs["Distance"].default_value = 0.25
     ao.samples = 16
     ao.inputs["Color"].default_value = base
     nt.links.new(ao.outputs["Color"], bsdf.inputs["Base Color"])
     if rust > 0:
-        # Rost und Schmutz: großes Rauschen für Flecken, feines für Körnung
+        # rust and dirt: large noise for stains, fine noise for grain
         coord = nt.nodes.new("ShaderNodeTexCoord")
         big = nt.nodes.new("ShaderNodeTexNoise")
         big.inputs["Scale"].default_value = 6.0
@@ -30,7 +30,7 @@ def material(name, color, metallic=0.85, rough=0.5, rust=0.0, emission=None):
         big.inputs["Roughness"].default_value = 0.65
         nt.links.new(coord.outputs["Object"], big.inputs["Vector"])
         ramp = nt.nodes.new("ShaderNodeValToRGB")
-        # Anteil Rost ≈ `rust`: Rauschwerte liegen meist zwischen 0,3 und 0,7
+        # share of rust ≈ `rust`: noise values are mostly between 0.3 and 0.7
         ramp.color_ramp.elements[0].position = 0.28 + 0.4 * rust
         ramp.color_ramp.elements[0].color = (0.16, 0.075, 0.035, 1)
         ramp.color_ramp.elements[1].position = 0.36 + 0.4 * rust

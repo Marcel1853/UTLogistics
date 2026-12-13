@@ -1,9 +1,9 @@
---- Leitet aus Modus + Schaltern die Rollen ab, mit denen Leser und Dispatcher arbeiten.
+--- Derives the roles that reader and dispatcher work with from mode + switches.
 local Roles = {}
 
 function Roles.derive(cfg)
-  -- Rolle eines Add-ons, das es (nicht mehr) gibt (Blaupause aus einem anderen Spielstand, Mod
-  -- entfernt): Station ohne Aufgabe, ihre Daten in cfg.ext bleiben
+  -- Role of an add-on that does not exist (any more) (blueprint from another save, mod
+  -- removed): station without a task, its data in cfg.ext stays
   if cfg.addon_role then
     local known = storage.addons and storage.addons.roles
     if known and not known[cfg.addon_role] then
@@ -13,26 +13,26 @@ function Roles.derive(cfg)
   end
   local station = cfg.mode == "station"
   local roles = cfg.roles or {}
-  -- Cleanup mit „Inhalt wieder anbieten“ ist zusätzlich Anbieter
+  -- cleanup with "offer contents again" is a provider as well
   local offers = cfg.mode == "cleanup" and cfg.cleanup and cfg.cleanup.offer or false
-  -- Lager: nimmt an und gibt ab; mit „Restladung annehmen“ zugleich Ziel für Restladung
+  -- storage: accepts and gives away; with "accept leftover cargo" also a destination for leftover cargo
   local storage_mode = cfg.mode == "storage"
   roles.storage = storage_mode
-  -- Tankstelle mit „Treibstoff anbieten“: andere Züge holen hier Treibstoff ab (reader.lua: nur Lok-Treibstoff)
+  -- fuel station with "Provide fuel": other trains pick up fuel here (reader.lua: locomotive fuel only)
   roles.provider = (station and cfg.provide) or (offers and true) or storage_mode
     or (cfg.mode == "fuel" and cfg.fuel_provide == true)
-  -- Tankstelle mit „Treibstoff anfordern“: ihre Anforderungs-Slots gelten wie bei einem Abnehmer
+  -- fuel station with "Request fuel": its request slots work like those of a requester
   roles.requester = (station and cfg.request) or storage_mode or (cfg.mode == "fuel" and cfg.fuel_request == true)
   roles.depot = cfg.mode == "depot"
-  roles.addon = cfg.addon_role -- Rolle eines Add-ons ("mod/name"), siehe Roles.apply_addon
+  roles.addon = cfg.addon_role -- role of an add-on ("mod/name"), see Roles.apply_addon
   roles.fuel = cfg.mode == "fuel"
   roles.cleanup = cfg.mode == "cleanup" or (storage_mode and cfg.storage ~= nil and cfg.storage.accept_leftover == true)
   cfg.roles = roles
   return roles
 end
 
---- Grundrolle einer Add-on-Rolle auf die eingebauten Schalter abbilden. `base` nil = eigene Rolle
---- (mode "addon"): UTL vermittelt dort nichts, meldet nur Ankunft/Abfahrt.
+--- Map the base role of an add-on role to the built-in switches. `base` nil = role of its own
+--- (mode "addon"): UTL dispatches nothing there, it only reports arrival/departure.
 local BASE = {
   provider = { mode = "station", provide = true },
   requester = { mode = "station", request = true },
@@ -43,7 +43,7 @@ local BASE = {
   storage = { mode = "storage" },
 }
 
---- Add-on-Rolle `key` setzen (Rolle aus api/addons.lua: { key, base }), nil = zurück zu „ohne Aufgabe“.
+--- Set the add-on role `key` (role from api/addons.lua: { key, base }), nil = back to "no task".
 function Roles.apply_addon(cfg, role)
   local b = role and (BASE[role.base or ""] or { mode = "addon" }) or { mode = "station" }
   cfg.mode = b.mode

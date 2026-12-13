@@ -1,7 +1,7 @@
---- Testkarte „Rangieren“: Marcels Blaupause (blueprint.lua) wird nach 1 s per Script gebaut (dann hat
---- sich das Test-Add-on bei UTL angemeldet, die Rollen in den Tags sind bekannt). Danach übernimmt
---- yard.lua im Test-Add-on: Wagen von den Abstellgleisen (links) über den Wendestummel (unten) in die
---- Ladebuchten (rechts) bringen und wieder zurück.
+--- Test map "Rangieren" (shunting): an own blueprint (blueprint.lua) is built by script after 1 s (by then
+--- the test add-on has registered with UTL, the roles in the tags are known). After that
+--- yard.lua in the test add-on takes over: bring wagons from the sidings (left) via the stub (bottom) into the
+--- loading bays (right) and back again.
 local BLUEPRINT = require("blueprint")
 
 local RAIL = { ["straight-rail"] = 1, ["curved-rail-a"] = 1, ["curved-rail-b"] = 1, ["half-diagonal-rail"] = 1 }
@@ -18,7 +18,7 @@ local function build()
   inv[1].import_stack(BLUEPRINT)
   local ghosts = inv[1].build_blueprint({ surface = s, force = force, position = { 0, 0 },
     build_mode = defines.build_mode.forced })
-  -- erst Gleise, dann Signale/Haltestellen, zuletzt Fahrzeuge (dazwischen gemischt, wie bei Robotern)
+  -- first rails, then signals/train stops, vehicles last (mixed in between, as with robots)
   local function rank(g)
     local name = g.valid and g.ghost_name or ""
     if RAIL[name] then return 0 end

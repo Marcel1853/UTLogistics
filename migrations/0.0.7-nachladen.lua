@@ -1,5 +1,5 @@
---- Nachladen (0.0.7): Index „Lieferungen je Abnehmer“ nachtragen. Läuft einmal je Spielstand,
---- vor on_configuration_changed – deshalb prüfen, ob es die Tabellen schon gibt.
+--- Top up (0.0.7): add the index "deliveries per requester". Runs once per save,
+--- before on_configuration_changed – so check whether the tables exist yet.
 local deliveries = storage.deliveries
 if not deliveries then return end
 

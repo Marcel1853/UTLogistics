@@ -1,4 +1,4 @@
---- Verdrahtet das Admin-Fenster mit den GUI-Events (Befehl: scripts/commands/admin.lua).
+--- Wires the admin window to the GUI events (command: scripts/commands/admin.lua).
 local Events = require("scripts.core.events")
 local Admin = require("scripts.gui.admin.window")
 
@@ -15,11 +15,11 @@ end
 local function handle(event)
   local action, tags, player, element = context(event)
   if not (action and player) then return end
-  -- Klick nur bei Knöpfen: ein Klick in ein Textfeld oder eine Auswahl übernähme sonst den
-  -- angezeigten (geerbten) Wert als eigenen Team-Wert. Werte kommen über ihre eigenen Ereignisse.
+  -- Clicks only on buttons: otherwise a click into a text field or a drop-down would take over the
+  -- displayed (inherited) value as an own team value. Values come through their own events.
   if event.name == defines.events.on_gui_click and element
     and element.type ~= "button" and element.type ~= "sprite-button" then return end
-  -- Textfelder: Wert übernehmen, aber das Feld beim Tippen nicht neu schreiben
+  -- text fields: take over the value, but do not rewrite the field while typing
   local typing = event.name == defines.events.on_gui_text_changed
   if Admin.handle(player, action, tags, element) and not typing then Admin.refresh(player.index) end
 end

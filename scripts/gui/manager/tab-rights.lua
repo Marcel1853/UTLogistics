@@ -1,8 +1,8 @@
---- Reiter „Rechte“ (nur für Verwalter: Admins und Team-Leiter, core/rights.lua):
----   * oben die Team-Auswahl (nur Admins) und die Team-Leiter (aus dem Reiter „Einstellungen“ hierher umgezogen),
----   * darunter links die Mitglieder des Teams, rechts die Rechte des gewählten Mitglieds: Häkchen, bei
----     netzbezogenen Rechten „keine / alle Netze / bestimmte Netze“ mit einem Häkchen je Netz.
---- Kein Auffrischen im Takt (wie „Einstellungen“): gebaut wird beim Öffnen des Reiters und nach jeder Änderung.
+--- "Rights" tab (only for managers: admins and team leaders, core/rights.lua):
+---   * at the top the team selection (admins only) and the team leaders,
+---   * below on the left the members of the team, on the right the rights of the selected member: checkboxes, for
+---     network rights "none / all networks / certain networks" with one checkbox per network.
+--- No periodic refresh (like "Settings"): it is built when the tab is opened and after every change.
 local Rights = require("scripts.core.rights")
 local Teams = require("scripts.core.teams")
 local TeamPanel = require("scripts.gui.common.team-panel")
@@ -52,7 +52,7 @@ function Tab.build(parent)
   return refs
 end
 
---- Teams (Forces mit Spielern) für die Auswahl der Admins.
+--- Teams (forces with players) for the selection of the admins.
 local function forces_with_players()
   local list = {}
   for _, force in pairs(game.forces) do
@@ -62,7 +62,7 @@ local function forces_with_players()
   return list
 end
 
---- Netznamen der Stationen dieses Teams, dazu schon zugeteilte (Netz gerade ohne Station).
+--- Network names of the stations of this team, plus those already granted (network without a station right now).
 local function network_names(force_index, extra)
   local seen, list = {}, {}
   local function add(name)
@@ -77,7 +77,7 @@ local function network_names(force_index, extra)
   return list
 end
 
---- Gewähltes Team: Admins dürfen ein anderes wählen, sonst das eigene.
+--- Selected team: admins may choose another one, otherwise the own team.
 local function chosen_force(manager, player)
   local index = manager.rights_force
   if player.admin and index and game.forces[index] then return index end
@@ -92,7 +92,7 @@ local function member_caption(member)
   return caption
 end
 
---- Rechte des gewählten Mitglieds zeigen.
+--- Show the rights of the selected member.
 local function fill_detail(refs, manager, force_index, target, editable)
   local detail = refs.detail
   detail.clear()
@@ -146,7 +146,7 @@ function Tab.refresh(refs, manager)
   local force_index = chosen_force(manager, player)
   local editable = Rights.can_manage(player, force_index)
 
-  -- Team-Auswahl nur für Admins
+  -- team selection only for admins
   refs.pick_row.visible = player.admin
   if player.admin then
     local forces, items, selected = forces_with_players(), {}, 0
@@ -159,7 +159,7 @@ function Tab.refresh(refs, manager)
     refs.force_pick.selected_index = selected
   end
 
-  -- Leiter: nur mit Teams und fürs eigene Team (andere Teams: /utl-admin)
+  -- leaders: only with teams and for the own team (other teams: /utl-admin)
   local own_team = force_index == player.force_index
   if Teams.active() and own_team then
     TeamPanel.refresh_leaders(refs.team, force_index, Teams.can_edit(player), not player.admin)
@@ -169,7 +169,7 @@ function Tab.refresh(refs, manager)
     refs.leader_note.caption = { Teams.active() and "utl-manager.rights-other-team" or "utl-manager.rights-no-teams" }
   end
 
-  -- Mitglieder
+  -- members
   local force = game.forces[force_index]
   local members = {}
   for _, member in pairs(force and force.players or {}) do members[#members + 1] = member end
@@ -187,7 +187,7 @@ function Tab.refresh(refs, manager)
   fill_detail(refs, manager, force_index, target, editable)
 end
 
---- Aktion aus dem Reiter übernehmen. Liefert true, wenn sie hierher gehört (der Aufrufer frischt dann auf).
+--- Take over an action from the tab. Returns true if it belongs here (the caller then refreshes).
 function Tab.handle(refs, manager, player, action, tags, element)
   if action == "rights_force" then
     manager.rights_force = refs.forces and refs.forces[element.selected_index] or nil
@@ -215,10 +215,10 @@ function Tab.handle(refs, manager, player, action, tags, element)
     elseif mode == MODE_ALL then
       Rights.set(force_index, target.index, key, true)
     elseif type(current) ~= "table" then
-      Rights.set(force_index, target.index, key, nil) -- „bestimmte Netze“: erst nach dem ersten Häkchen gespeichert
+      Rights.set(force_index, target.index, key, nil) -- "certain networks": only saved after the first checkbox
     end
   else
-    manager.rights_some[key] = target.index -- Auswahl bleibt offen, auch wenn das letzte Häkchen weg ist
+    manager.rights_some[key] = target.index -- the selection stays open even when the last checkbox is gone
     Rights.set_network(force_index, target.index, key, tags.network, element.state)
   end
   return true

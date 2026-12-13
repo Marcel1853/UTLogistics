@@ -1,11 +1,11 @@
--- Selbsttest R55 (13.12.2026, GitHub #23): Platz der Auftrags-Ausgabe. Eigene Oberfläche, alles in einem Tick.
---   Alle vier Richtungen, alle drei Plätze · Kabel bleiben beim Umstellen dran · belegter Platz → bleibt stehen ·
---   Geist aus einer Blaupause am neuen Platz wird übernommen · Depot-Ausgabe · Schalter aus und wieder an.
+-- Self-test R55 (GitHub #23): place of the job output. Own surface, everything in one tick.
+--   All four directions, all three places · wires stay attached when switching · place occupied → stays where it is ·
+--   a ghost from a blueprint at the new place is taken over · depot output · switch off and on again.
 local PlaceRound = {}
 
 local W = defines.wire_connector_id
 local OUT, DEPOT = "utl-station-output", "utl-depot-output"
--- Richtung → Versatz der Ausgabe von der Mitte der Haltestelle für Platz 1, 2, 3
+-- direction → offset of the output from the centre of the train stop for place 1, 2, 3
 local WANT = {
   [0] = { { 1.5, 0 }, { 0.5, 1.5 }, { -0.5, 1.5 } },
   [4] = { { 0, 1.5 }, { -1.5, 0.5 }, { -1.5, -0.5 } },
@@ -17,7 +17,7 @@ local function outputs(e, name)
   return e.surface.find_entities_filtered({ name = name or { OUT, DEPOT }, position = e.position, radius = 4 })
 end
 
---- Steht genau eine Ausgabe da, und zwar an Platz `place`? Der Kombinator rastet auf die Feldmitte ein (≤ 0,5 Versatz).
+--- Is there exactly one output, and at place `place`? The combinator snaps to the tile centre (≤ 0.5 offset).
 local function at(e, place, name)
   local found, want = outputs(e, name), WANT[e.direction][place]
   if #found ~= 1 or #outputs(e) ~= 1 then return false, #found .. " ausgaben" end
@@ -77,7 +77,7 @@ function PlaceRound.run(check)
     end
   end
 
-  -- belegt: bleibt stehen; wird der Platz frei, rückt sie beim nächsten Umstellen nach
+  -- occupied: stays where it is; once the place is free, it moves up at the next switch
   set(first, { output_place = 1 })
   local p = first.position
   local box = s.create_entity({ name = "wooden-chest", position = { p.x + 0.5, p.y + 1.5 }, force = force }) --[[@as LuaEntity]]
@@ -94,12 +94,12 @@ function PlaceRound.run(check)
   fine, info = at(first, 2)
   check("R55 platz wieder frei: rückt nach", fine, info)
 
-  -- Rolle wechseln: Depot-Ausgabe am selben Platz
+  -- change the role: depot output at the same place
   set(first, { mode = "depot" })
   fine, info = at(first, 2, DEPOT)
   check("R55 depot-ausgabe am gewählten platz", fine, info)
 
-  -- Blaupause: Geist der Ausgabe samt Kabel steht schon am neuen Platz
+  -- blueprint: the ghost of the output including its wire is already at the new place
   local e = stop(0)
   set(e, { mode = "station", provide = true, request = false, output = true })
   local ghost = s.create_entity({ name = "entity-ghost", inner_name = OUT, position = { e.position.x - 0.5, e.position.y + 1.5 }, force = force }) --[[@as LuaEntity]]
@@ -119,12 +119,12 @@ function PlaceRound.run(check)
   set(far, { output_place = 3 })
   check("R55 kabel bleibt auch über der reichweite", at(far, 3) and w.valid and w.connection_count == 1)
 
-  -- Blaupause mit Einstellungen: Haltestelle will Platz 3, der Geist der Ausgabe liegt noch am gewohnten Platz
+  -- blueprint with settings: the train stop wants place 3, the ghost of the output is still at the usual place
   local config = config_of(far)
   n = n + 1
   local x = -110 + n * 20
   n = n - 1
-  -- die Haltestelle rastet bei x + 3 ein
+  -- the train stop snaps in at x + 3
   local old = s.create_entity({ name = "entity-ghost", inner_name = OUT, position = { x + 3 + 1.5, 1.5 }, force = force }) --[[@as LuaEntity]]
   local pole3 = s.create_entity({ name = "small-electric-pole", position = { x + 7.5, 4.5 }, force = force }) --[[@as LuaEntity]]
   old.get_wire_connector(W.circuit_red, true).connect_to(pole3.get_wire_connector(W.circuit_red, true))
@@ -134,7 +134,7 @@ function PlaceRound.run(check)
   check("R55 blaupause: platz kommt mit, geist am alten platz rückt nach", fine and not old.valid, info)
   check("R55 blaupause: kabel kommt mit", pole3.get_wire_connector(W.circuit_red, true).connection_count == 1)
 
-  -- Wert gedeckelt
+  -- value is capped
   set(e, { output_place = 99 })
   check("R55 wert auf 1 bis 3 begrenzt", config_of(e).output_place == 3)
 end

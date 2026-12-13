@@ -1,9 +1,9 @@
---- Test-Add-on „Werkstatt“: steuert Züge. Macht zwei Depot-Gleise zu Werkstätten (eigene Rolle ohne
---- Grundrolle). Hat ein Zug 2 Lieferungen geschafft und steht frei im Depot, schickt es ihn per Auftrag
---- (send_job) 10 s in die Werkstatt; danach fährt er von selbst zurück. Jede 7. neue Lieferung bekommt einen
---- Durchfahrts-Wegpunkt per Position (add_delivery_stop) – am Gleis des Anbieters, ändert den Weg nicht.
---- Die Netz-Kombinatoren des Werkstatt-Netzes zeigen die Züge in Wartung als „Reparaturpaket“.
---- Absagen von UTL (Werkstatt voll, Zug gehört einem anderen Add-on …) werden gezählt.
+--- Test add-on "Workshop": controls trains. Turns two depot tracks into workshops (own role without a
+--- base role). Once a train has done 2 deliveries and is free in the depot, it is sent by job
+--- (send_job) to the workshop for 10 s; after that it drives back by itself. Every 7th new delivery gets a
+--- pass-through waypoint by position (add_delivery_stop) – at the rail of the provider, it does not change the way.
+--- The network combinators of the workshop network show the trains in maintenance as "repair pack".
+--- Refusals from UTL (workshop full, train belongs to another add-on …) are counted.
 local MOD = "utl-addon-workshop"
 local ROLE = MOD .. "/workshop"
 local SERVICE_EVERY = 2
@@ -29,9 +29,9 @@ local function register()
   remote.call("utl", "register_gui_section", { mod = MOD, interface = MOD, build = "section" })
 end
 
---- Zwei Depots (aus verschiedenen Netzen, wenn möglich) zu Werkstätten machen – erst wenn die Karte steht.
+--- Turn two depots (from different networks if possible) into workshops – only when the map is ready.
 local function setup()
-  -- bis zwei freie Gleise gefunden sind (beim Start stehen oft überall Züge)
+  -- until two free tracks have been found (at the start there are often trains everywhere)
   if storage.workshops and #storage.workshops >= 2 then return end
   local depots = remote.call("utl", "get_stations", { role = "depot" }) --[[@as table]]
   if #depots < 4 then return end
@@ -40,7 +40,7 @@ local function setup()
   local used = {}
   for _, unit in ipairs(storage.workshops) do used[unit] = true end
   for _, d in ipairs(depots) do
-    -- nur leere Gleise: ein dort geparkter Zug bliebe stehen und die Werkstatt wäre dauernd voll
+    -- only empty tracks: a train parked there would stay and the workshop would always be full
     local stop = d.stop and game.get_entity_by_unit_number(d.stop)
     local empty = stop and stop.valid and stop.trains_count == 0
     if empty and #storage.workshops < 2 and not used[d.network] and not used[d.unit] then
@@ -50,18 +50,18 @@ local function setup()
       end
     end
   end
-  -- Zuordnung Station → Haltestelle einmal aufbauen (danach über on_station_created ergänzt)
+  -- build the mapping station → train stop once (after that kept up to date via on_station_created)
   if #storage.workshops ~= before then log("[ADDON-WORKSHOP] Werkstätten: " .. serpent.line(storage.workshops)) end
   if storage.stop_of then return end
   storage.stop_of = {}
   for _, st in ipairs(remote.call("utl", "get_stations") --[[@as table]]) do storage.stop_of[st.unit] = st.stop end
 end
 
---- Netz-Kombinatoren: Züge in Wartung je Netz als Signal „Reparaturpaket“ (set_network_signals).
+--- Network combinators: trains in maintenance per network as the signal "repair pack" (set_network_signals).
 local function publish()
   local per_unit = {}
   for _, unit in pairs(storage.jobs or {}) do per_unit[unit] = (per_unit[unit] or 0) + 1 end
-  -- je Netz zusammenzählen: je Mod und Netz gilt ein Satz Signale
+  -- add up per network: one set of signals applies per mod and network
   local nets = {}
   for _, unit in ipairs(storage.workshops or {}) do
     local info = remote.call("utl", "get_station", unit) --[[@as table?]]
@@ -101,7 +101,7 @@ local function listen()
     storage.done[event.train_id] = (storage.done[event.train_id] or 0) + 1
   end)
   script.on_event(ids.on_train_idle, function(event) ---@param event table
-    if event.role then return end -- Depot eines Add-ons: nicht unsere Sache
+    if event.role then return end -- depot of an add-on: not our business
     local done = storage.done and storage.done[event.train_id] or 0
     if done >= SERVICE_EVERY and send_to_workshop(event.train_id) then storage.done[event.train_id] = 0 end
   end)
@@ -126,7 +126,7 @@ local function listen()
   script.on_event(ids.on_delivery_created, function(event) ---@param event table
     storage.created = (storage.created or 0) + 1
     if storage.created % 7 ~= 0 then return end
-    -- Gleis vor dem Anbieter als Durchfahrts-Wegpunkt (ohne Warten); Haltestelle aus der Zuordnung
+    -- rail in front of the provider as a pass-through waypoint (without waiting); train stop from the mapping
     local stop_unit = storage.stop_of and storage.stop_of[event.provider]
     local stop = stop_unit and game.get_entity_by_unit_number(stop_unit)
     local rail = stop and stop.valid and stop.connected_rail

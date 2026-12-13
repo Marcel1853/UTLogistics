@@ -1,16 +1,16 @@
---- Der einzige periodische Takt des Mods (kein on_tick).
---- Aufgaben melden sich beim Laden mit eigenem Takt an und bekommen ihr
---- Arbeitsbudget selbst mit. Registriert wird nur, wenn es Arbeit gibt.
+--- The only periodic interval of the mod (no on_tick).
+--- Tasks register themselves on load with their own interval and bring their
+--- own work budget. It is only registered while there is work to do.
 local Config = require("scripts.core.config")
 local Perf = require("scripts.core.perf")
 
 local Heartbeat = {}
 
 local tasks = {}
-local registered_interval = nil -- nur lokal, wird aus storage abgeleitet
+local registered_interval = nil -- local only, derived from storage
 
---- Meldet eine Aufgabe an. `every` = alle wie viele Heartbeats sie läuft; `offset` (optional)
---- verschiebt sie, damit Aufgaben mit gleichem Takt nicht alle im selben Durchlauf landen.
+--- Registers a task. `every` = it runs every this many heartbeats; `offset` (optional)
+--- shifts it, so that tasks with the same interval do not all land in the same run.
 function Heartbeat.add_task(name, every, fn, offset)
   tasks[#tasks + 1] = { name = name, every = every, fn = fn, offset = offset or 0 }
 end
@@ -27,13 +27,13 @@ local function tick()
   end
 end
 
---- Gibt es gerade etwas zu tun? Ohne Stationen, Lieferungen und Netz-Kombinatoren schläft der Takt.
+--- Is there anything to do right now? Without stations, deliveries and network combinators the heartbeat sleeps.
 function Heartbeat.is_needed()
   return storage.stations.count > 0 or storage.deliveries.count > 0
     or (storage.readouts ~= nil and storage.readouts.count > 0)
 end
 
---- Registriert den Takt passend zu storage. Darf auch in on_load laufen.
+--- Registers the interval to match storage. May also run in on_load.
 function Heartbeat.update_registration()
   local cfg = Config.get()
   local wanted = (cfg and Heartbeat.is_needed()) and cfg.heartbeat_interval or nil

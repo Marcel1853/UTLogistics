@@ -1,10 +1,10 @@
--- Selbsttest R46 (11.10.2026): Warnung „freie Züge passen nicht“ nur bei echtem Einstellungsfehler.
--- Gefunden in Marcels Spiel: Erzzüge standen frei, die Flüssigkeitszüge waren unterwegs – die Warnung
--- „Zuglänge oder Laderaum prüfen“ kam dauernd, obwohl ein passender Zug existiert.
--- Aufbau: kurzer Zug (3 Wagen) bekommt eine Lieferung und bleibt beim Anbieter stehen (niemand lädt),
--- langer Zug (4) steht frei im Depot. Abnehmer A und B nehmen höchstens 3 Wagen: der eine wird
--- beliefert, der andere wartet → nur Sammelwarnung. Abnehmer C nimmt höchstens 2 → kein Zug passt
--- überhaupt → Einzelwarnung bleibt.
+-- Self-test R46: alert "free trains do not fit" only for a real configuration mistake.
+-- Found in a real save: ore trains were free, the fluid trains were on the way – the alert
+-- "check train length or cargo space" came all the time although a matching train exists.
+-- Layout: a short train (3 vehicles) gets a delivery and stays at the provider (nobody loads),
+-- a long train (4) is free in the depot. Requesters A and B take at most 3 vehicles: one is
+-- supplied, the other waits → only the collective alert. Requester C takes at most 2 → no train fits
+-- at all → the single alert stays.
 local BusyFit = {}
 
 local W = defines.wire_connector_id
@@ -17,7 +17,7 @@ local function stop(s, force, name, x, y, east)
   return e
 end
 
---- Zug aus Lok, `wagons` Güterwagen und Lok auf Gleis `y`, Fahrplan nur das Depot.
+--- Train of a locomotive, `wagons` cargo wagons and a locomotive on track `y`, schedule only the depot.
 local function train(s, force, x, y, wagons)
   local front = s.create_entity({ name = "locomotive", position = { x, y }, direction = 4, force = force }) --[[@as LuaEntity]]
   x = x - 7
@@ -41,7 +41,7 @@ function BusyFit.build()
   s.request_to_generate_chunks({ 0, 0 }, 5)
   s.force_generate_chunk_requests()
   local force = game.forces["player"]
-  -- zwei parallele Strecken mit je einem Depot, damit beide Züge parken können
+  -- two parallel lines with one depot each so that both trains can park
   for _, y in ipairs({ LINE, LINE + 20 }) do
     for x = -120, 120, 2 do s.create_entity({ name = "straight-rail", position = { x, y }, direction = 4, force = force }) end
   end
@@ -60,13 +60,13 @@ function BusyFit.build()
     cfg(e, { mode = "station", provide = false, request = true, request_threshold = 100, max_train_length = i == 3 and 2 or 3 })
     remote.call("utl", "set_request", e.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
   end
-  local short = train(s, force, 4, LINE, 1)  -- 3 Fahrzeuge
-  train(s, force, 4, LINE + 20, 2)            -- 4 Fahrzeuge: passt bei keinem Abnehmer
+  local short = train(s, force, 4, LINE, 1)  -- 3 vehicles
+  train(s, force, 4, LINE + 20, 2)            -- 4 vehicles: does not fit at any requester
   return { start = game.tick, short = short.id, a = reqs[1].unit_number, b = reqs[2].unit_number,
     c = reqs[3].unit_number }
 end
 
---- Liefert true, wenn R46 fertig ist.
+--- Returns true when R46 is finished.
 function BusyFit.watch(r, check)
   if not r or r.done then return true end
   if not r.busy then
@@ -74,13 +74,13 @@ function BusyFit.watch(r, check)
       if d.train_id == r.short then
         r.busy = game.tick
         r.served = d.requester
-        -- erst jetzt sofort warnen lassen: vorher fuhren beide Züge noch ins Depot, und solange UTL
-        -- den kurzen nicht kennt, wäre „passt nicht“ richtig
+        -- only now let it warn at once: before that both trains were still driving to the depot, and as long as UTL
+        -- does not know the short one, "does not fit" would be correct
         remote.call("utl", "set_map_config", "utl-alert-no-train-minutes", 0)
       end
     end
   end
-  -- 40 s nach Lieferbeginn: Warnungen auswerten
+  -- 40 s after the start of the delivery: evaluate the alerts
   if r.busy and game.tick - r.busy > 2400 then
     r.done = true
     local waiting = r.served == r.a and r.b or r.a

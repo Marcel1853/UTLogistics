@@ -1,9 +1,9 @@
--- Rundkurs für das Beispiel-Szenario aus Marcels Blaupause
--- (docs/blaupausen/rundkurs_scenarios.txt), erzeugt mit tools/blueprint2lua.py und um
--- (+218, +4) verschoben – gerade Verschiebung, sonst passt das Gleisraster nicht zu den Signalen.
--- Codes: S/A/B/H = Gleise, G/K = Signale, T = UTL-Haltestelle, V = normale Haltestelle,
--- C = UTL-Stations-Combinator.
--- { Name, x, y, Richtung }
+-- Circular track for the example scenario from a blueprint,
+-- generated with tools/blueprint2lua.py and moved by
+-- (+218, +4) – an even offset, otherwise the rail grid does not match the signals.
+-- Codes: S/A/B/H = rails, G/K = signals, T = UTL train stop, V = normal train stop,
+-- C = UTL station combinator.
+-- { name, x, y, direction }
 return {
   {"A",30,1,12}, {"S",33,1,4}, {"S",35,1,4}, {"S",37,1,4}, {"S",39,1,4}, {"S",41,1,4}, {"S",43,1,4}, {"S",45,1,4},
   {"S",47,1,4}, {"S",49,1,4}, {"S",51,1,4}, {"S",53,1,4}, {"S",55,1,4}, {"S",57,1,4}, {"S",59,1,4}, {"S",61,1,4},

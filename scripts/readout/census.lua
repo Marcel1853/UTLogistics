@@ -1,29 +1,29 @@
---- Zugzahlen je Netz für den Netz-Kombinator (Modus „Züge“).
+--- Train counts per network for the network combinator (mode "Trains").
 ---
---- Ein Zug zählt zu dem Netz seines Heimatdepots (storage.trains.home – Züge, die schon einmal in
---- einem UTL-Depot standen). Frei = wartet im Depot (Pool des Dispatchers), unterwegs = hat eine
---- Lieferung. Lieferungen zählen nach dem Netz des Abnehmers. Fährt ein Zug für ein anderes
---- (verbundenes) Netz, zählt er dort als „ausgeholfen“ (borrowed) und daheim als „verliehen“ (lent).
+--- A train counts for the network of its home depot (storage.trains.home – trains that have been in
+--- a UTL depot at least once). Free = waiting in the depot (pool of the dispatcher), on the road = has a
+--- delivery. Deliveries count for the network of the requester. If a train works for another
+--- (linked) network, it counts there as "helped out" (borrowed) and at home as "lent" (lent).
 ---
---- Regel 5: gezählt wird in Häppchen (BATCH Züge je Heartbeat, Round-Robin wie Reader.step), eine
---- volle Runde, dann Pause bis EVERY Ticks nach dem letzten Start. Die Kombinatoren geben den
---- letzten vollständigen Stand aus. Nur solange ein Kombinator im Modus „Züge“ danach fragt.
---- Zwischenstand in storage (nicht in Lua-Variablen): Ein Spieler, der beitritt, muss dieselben
---- Werte sehen wie der Server – sonst Desynchronisation.
+--- Performance: it counts in small portions (BATCH trains per heartbeat, round-robin like Reader.step), one
+--- full round, then a pause until EVERY ticks after the last start. The combinators output the
+--- last complete state. Only as long as a combinator in the mode "Trains" asks for it.
+--- The intermediate state is in storage (not in Lua variables): a player who joins must see the same
+--- values as the server – otherwise it desyncs.
 local Networks = require("scripts.stations.networks")
 local Fuel = require("scripts.trains.fuel")
 
 local Census = {}
 
---- Netz, für das eine Lieferung fährt: das des Abnehmers (delivery.network ist das Netz des Zuges).
+--- Network a delivery is made for: that of the requester (delivery.network is the network of the train).
 function Census.job_network(delivery)
   local requester = storage.stations.by_unit[delivery.requester]
   return requester and requester.config.network or delivery.network or "default"
 end
 
-local BATCH = 40    -- Züge je Heartbeat
-local EVERY = 300   -- Ticks von Rundenstart zu Rundenstart (mindestens)
-local IDLE = 600    -- so lange nach der letzten Abfrage wird weitergezählt
+local BATCH = 40    -- trains per heartbeat
+local EVERY = 300   -- ticks from round start to round start (minimum)
+local IDLE = 600    -- counting continues for this long after the last query
 
 local function data()
   local census = storage.readout_census
@@ -40,7 +40,7 @@ local function bump(counts, key, field)
     entry = { total = 0, free = 0, busy = 0, deliveries = 0, low_fuel = 0, no_fuel = 0, no_path = 0, borrowed = 0, lent = 0 }
     counts[key] = entry
   end
-  entry[field] = (entry[field] or 0) + 1 -- „or 0“: Zählungen aus älteren Spielständen
+  entry[field] = (entry[field] or 0) + 1 -- "or 0": counts from older saves
 end
 
 local function count_train(counts, id, home)
@@ -57,7 +57,7 @@ local function count_train(counts, id, home)
   local delivery_id = storage.deliveries.by_train[id]
   if delivery_id then
     bump(counts, key, "busy")
-    -- Fährt der Zug für ein anderes (verbundenes) Netz? Dann hilft sein Netz dort aus.
+    -- Does the train work for another (linked) network? Then its network helps out there.
     local delivery = storage.deliveries.active[delivery_id]
     local job_net = delivery and Census.job_network(delivery)
     if job_net and job_net ~= home_net then
@@ -70,7 +70,7 @@ local function count_train(counts, id, home)
   if train.state == defines.train_state.no_path then bump(counts, key, "no_path") end
 end
 
---- Runde abschließen: Lieferungen dazu, Stand übernehmen.
+--- Finish the round: add the deliveries, take over the state.
 local function finish(census)
   local counts = census.building
   for _, delivery in pairs(storage.deliveries.active) do
@@ -81,7 +81,7 @@ local function finish(census)
   census.counts, census.building, census.cursor = counts, {}, nil
 end
 
---- Heartbeat: nächstes Häppchen zählen (nur, wenn jemand nach Zugzahlen fragt).
+--- Heartbeat: count the next portion (only if someone asks for train counts).
 function Census.step()
   local census = data()
   local now = game.tick
@@ -89,10 +89,10 @@ function Census.step()
   local home = storage.trains.home
   local id = census.cursor
   if id == nil then
-    if census.started and now - census.started < EVERY then return end -- Pause zwischen den Runden
+    if census.started and now - census.started < EVERY then return end -- pause between the rounds
     census.started, census.building = now, {}
   elseif home[id] == nil then
-    -- Merkpunkt ist weg (Zug umgebaut/zerstört): Runde neu beginnen
+    -- the bookmark is gone (train rebuilt/destroyed): start the round again
     census.cursor, census.started, census.building = nil, now, {}
     id = nil
   end
@@ -110,7 +110,7 @@ end
 
 local ZERO = { total = 0, free = 0, busy = 0, deliveries = 0, low_fuel = 0, no_fuel = 0, no_path = 0, borrowed = 0, lent = 0 }
 
---- Zugzahlen eines Netzes aus der letzten vollständigen Runde (nie nil).
+--- Train counts of a network from the last complete round (never nil).
 function Census.net(place, name)
   local census = data()
   census.asked = game.tick

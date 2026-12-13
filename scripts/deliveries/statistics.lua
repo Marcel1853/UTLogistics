@@ -1,15 +1,15 @@
---- Statistik für den Manager-Reiter „Statistik“: Durchsatz je Ware und Auslastung je Zug.
---- Erfasst nur, wenn eine Lieferung endet (fertig oder abgebrochen) – kein Takt (Regel 5).
+--- Statistics for the manager tab "Statistics": throughput per item and utilisation per train.
+--- Only recorded when a delivery ends (finished or aborted) – no interval.
 ---
 --- storage.statistics = {
----   since  = Tick des Beginns (oder des letzten Zurücksetzens),
----   places = { [ort] = { [slot 0..59] = { minute, goods = { [key] = Menge }, deliveries = n } } },
----   trains = { [zug] = { deliveries = n, busy = Ticks mit Auftrag, first = Tick, surface, force } },
----   stations = { [station] = { [slot 0..59] = { minute, sent = Menge, received = Menge } } },
+---   since  = tick of the start (or of the last reset),
+---   places = { [place] = { [slot 0..59] = { minute, goods = { [key] = amount }, deliveries = n } } },
+---   trains = { [train] = { deliveries = n, busy = ticks with a job, first = tick, surface, force } },
+---   stations = { [station] = { [slot 0..59] = { minute, sent = amount, received = amount } } },
 --- }
---- Je Station nur Summen (keine Waren), damit der Speicher auch bei vielen Stationen klein bleibt.
---- Ort = Oberfläche + Team (Networks.place). Je Ort 60 Minuten-Eimer: der Eimer einer Minute wird
---- beim ersten Eintrag einer neuen Minute geleert – so bleibt der Speicher fest begrenzt.
+--- Only totals per station (no items), so that storage stays small even with many stations.
+--- Place = surface + team (Networks.place). 60 minute buckets per place: the bucket of a minute is
+--- emptied on the first entry of a new minute – so storage has a fixed limit.
 local Networks = require("scripts.stations.networks")
 local Registry = require("scripts.stations.registry")
 
@@ -24,16 +24,16 @@ function Statistics.data()
     stats = { since = game.tick, places = {}, trains = {}, stations = {} }
     storage.statistics = stats
   end
-  stats.stations = stats.stations or {} -- Spielstände vor der Statistik je Station
+  stats.stations = stats.stations or {} -- saves from before the statistics per station
   return stats
 end
 
---- Alles verwerfen (Knopf im Reiter).
+--- Drop everything (button in the tab).
 function Statistics.reset()
   storage.statistics = { since = game.tick, places = {}, trains = {}, stations = {} }
 end
 
---- Menge in den Eimer der laufenden Minute einer Station (`field` = "sent" | "received").
+--- Amount into the bucket of the current minute of a station (`field` = "sent" | "received").
 local function add_station(stats, unit, field, amount, minute)
   if not unit then return end
   local slots = stats.stations[unit]
@@ -50,12 +50,12 @@ local function add_station(stats, unit, field, amount, minute)
   bucket[field] = bucket[field] + amount
 end
 
---- Eine Lieferung ist zu Ende. `delivered` = { [key] = Menge } beim Abnehmer angekommen (nil bei Abbruch).
+--- A delivery has ended. `delivered` = { [key] = amount } arrived at the requester (nil when aborted).
 function Statistics.record(delivery, canceled, delivered)
   local stats = Statistics.data()
   local train = delivery.train
   local front = train and train.valid and train.front_stock
-  -- Zug: Zeit mit Auftrag, Zahl der fertigen Lieferungen
+  -- train: time with a job, number of finished deliveries
   local entry = stats.trains[delivery.train_id]
   if not entry then
     entry = { deliveries = 0, busy = 0, first = delivery.started or game.tick }
@@ -65,7 +65,7 @@ function Statistics.record(delivery, canceled, delivered)
   entry.busy = entry.busy + math.max(0, game.tick - (delivery.started or game.tick))
   if not canceled then entry.deliveries = entry.deliveries + 1 end
   if canceled or not delivered or not front then return end
-  -- Ware: in den Eimer der laufenden Minute
+  -- item: into the bucket of the current minute
   local place = Networks.place_of(front)
   local slots = stats.places[place]
   if not slots then
@@ -88,7 +88,7 @@ function Statistics.record(delivery, canceled, delivered)
     end
   end
   if sum > 0 then
-    -- zwei Anbieter: der zweite bekommt seinen Anteil (höchstens das Gelieferte), der erste den Rest
+    -- two providers: the second gets its share (at most what was delivered), the first gets the rest
     local second = delivery.second
     if second then
       local part = 0
@@ -102,8 +102,8 @@ function Statistics.record(delivery, canceled, delivered)
   end
 end
 
---- Durchsatz einer Station: { sent_ten, sent_hour, received_ten, received_hour } oder nil, wenn
---- sie in der letzten Stunde nichts abgegeben oder bekommen hat.
+--- Throughput of a station: { sent_ten, sent_hour, received_ten, received_hour } or nil if
+--- it has neither sent nor received anything in the last hour.
 function Statistics.station(unit)
   local slots = Statistics.data().stations[unit]
   if not slots then return nil end
@@ -125,8 +125,8 @@ function Statistics.station(unit)
   return any and result or nil
 end
 
---- Durchsatz eines Orts: { [key] = { ten = Menge letzte 10 min, hour = letzte Stunde } } und die
---- Zahl der Lieferungen in der letzten Stunde.
+--- Throughput of a place: { [key] = { ten = amount last 10 min, hour = last hour } } and the
+--- number of deliveries in the last hour.
 function Statistics.goods(place)
   local stats = Statistics.data()
   local now = math.floor(game.tick / MINUTE)
@@ -149,9 +149,9 @@ function Statistics.goods(place)
   return result, deliveries
 end
 
---- Auslastung eines Zugs (0 … 1): Zeit mit Auftrag / Zeit seit der ersten Lieferung; eine laufende
---- Lieferung zählt bis jetzt mit. nil, solange der Zug noch keine Lieferung abgeschlossen hat (sonst
---- stünde er mit seiner ersten Fahrt sofort bei 100 %).
+--- Utilisation of a train (0 … 1): time with a job / time since the first delivery; a running
+--- delivery counts up to now. nil as long as the train has not finished a delivery (otherwise
+--- it would show 100 % right away with its first trip).
 function Statistics.utilization(train_id, running_since)
   local entry = Statistics.data().trains[train_id]
   if not (entry and (entry.deliveries or 0) > 0) then return nil, entry end
@@ -164,7 +164,7 @@ function Statistics.utilization(train_id, running_since)
   return math.min(1, busy / span), entry
 end
 
--- Station abgerissen: ihre Zahlen verwerfen
+-- station removed: drop its figures
 Registry.on_lost(function(station)
   local stats = storage.statistics
   if stats and stats.stations and not (station.entity and station.entity.valid) then stats.stations[station.unit] = nil end

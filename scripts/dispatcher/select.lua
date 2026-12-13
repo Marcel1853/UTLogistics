@@ -1,7 +1,7 @@
---- Auswahl für den Dispatcher: offene Anfragen, passende Anbieter und ein freier Zug dazu.
---- Alles fest gedeckelt (UPS): höchstens REQUESTER_SCAN Abnehmer je Lauf, PROVIDER_SCAN Anbieter
---- je Anfrage, TRAIN_SCAN Züge je Anfrage – und nur die besten Kandidaten werden beim Spiel
---- nachgefragt (Pfadsuche, Treibstoff). Die Vorauswahl nutzt nur gespeicherte Werte.
+--- Selection for the dispatcher: open requests, suitable providers and a free train for them.
+--- Everything has a hard cap (UPS): at most REQUESTER_SCAN requesters per run, PROVIDER_SCAN providers
+--- per request, TRAIN_SCAN trains per request – and only the best candidates are checked with the
+--- game (path search, fuel). The preselection only uses stored values.
 local Registry = require("scripts.stations.registry")
 local Reader = require("scripts.stations.reader")
 local Deliveries = require("scripts.deliveries.deliveries")
@@ -34,15 +34,15 @@ local dist2 = Util.dist2
 local blocked = Manifest.blocked
 local capacity_of = Manifest.capacity_of
 
---- Platz für einen weiteren Zug? UTL-Wert „max. Züge“ und Vanilla-Zuglimit der Haltestelle
---- (das greift wegen des Schienen-Wegpunkts sonst nicht).
+--- Room for another train? UTL value "max. trains" and the vanilla train limit of the stop
+--- (which otherwise has no effect because of the rail waypoint).
 local function has_room(station)
   local limit = station.config.max_trains
   if limit > 0 and Deliveries.trains_at(station.unit) >= limit then return false end
   local stop = station.stop
   if not (stop and stop.valid) then return true end
   if station.config.fuel_provide and station.config.roles.fuel then
-    -- Tankstelle, die auch Treibstoff abgibt: tankende Züge belegen dieselben Plätze
+    -- fuel station that also provides fuel: refuelling trains take up the same places
     return Capacity.has_room(stop, station.config, {}, nil,
       Pending.count(stop.unit_number) + Capacity.deliveries_heading(station))
   end
@@ -51,7 +51,7 @@ end
 
 local function usable(station)
   local stop = station and station.stop
-  -- pausierte Stationen und Stationen pausierter Netze bekommen keine neuen Lieferungen (GitHub #10)
+  -- paused stations and stations of paused networks get no new deliveries (GitHub #10)
   return stop and stop.valid and station.entity.valid and not Pause.station(station)
 end
 
@@ -60,9 +60,9 @@ local function length_ok(cfg, length)
     and (cfg.max_train_length <= 0 or length <= cfg.max_train_length)
 end
 
---- Offene Anfragen einsammeln (reihum über die Abnehmer).
---- `peek` = true: Reihum-Zeiger nicht weiterschieben (Anschlussfahrt, sonst überspränge der
---- nächste Dispatcher-Lauf diese Abnehmer).
+--- Collect open requests (round-robin over the requesters).
+--- `peek` = true: do not advance the round-robin pointer (follow-up trip, otherwise the next
+--- dispatcher run would skip these requesters).
 local function collect_requests(peek)
   local dispatch = storage.dispatch
   local requesters = dispatch.requesters
@@ -75,23 +75,23 @@ local function collect_requests(peek)
     local station = Registry.get(unit)
     if not station then
       Index.remove(unit)
-    -- `has_room` wird hier **nicht** geprüft: beim Nachladen geht der Bedarf auf einen Zug, der
-    -- ohnehin schon unterwegs ist. Für neue Lieferungen prüft es `Dispatch.run`.
+    -- `has_room` is **not** checked here: when topping up, the demand goes onto a train that is
+    -- on its way anyway. For new deliveries `Dispatch.run` checks it.
     elseif usable(station) and station.config.roles.requester then
       local cfg = station.config
-      for key, amount in pairs(station.request) do -- Items und Flüssigkeiten
+      for key, amount in pairs(station.request) do -- items and fluids
         local need = amount - Deliveries.incoming(unit, key)
         local minimum = Reader.threshold(cfg.request_threshold, cfg.request_stack_threshold, key)
-        -- Lager: Mindest/Höchst sind seine Schwellen – eine Fahrt bis Höchst lohnt immer
+        -- storage: minimum/maximum are its thresholds – a trip up to the maximum is always worthwhile
         if cfg.roles.storage and need > 0 and need < minimum then minimum = need end
         if need >= minimum then
           list[#list + 1] = { station = station, key = key, need = need, minimum = minimum,
             priority = cfg.request_priority, storage = cfg.roles.storage,
-            -- seit wann offen (dieselbe Uhr wie die Warnung „kein Zug“; beim Beliefern zurückgesetzt)
+            -- open since (same clock as the "no train" warning; reset when served)
             since = Warn.waiting_since(unit, key), tier = ActivePush.TIER_REQUEST }
         end
       end
-      -- Lager über dem Mindest: bis Höchst auffüllen, aber nur aus aktiven Anbietern
+      -- storage above the minimum: fill up to the maximum, but only from active providers
       if cfg.roles.storage and station.fill and next(dispatch.active) ~= nil then
         for key, amount in pairs(station.fill) do
           local need = amount - Deliveries.incoming(unit, key)
@@ -105,10 +105,10 @@ local function collect_requests(peek)
     end
   end
   if not peek then dispatch.cursor = unit end
-  ActivePush.collect(list, peek) -- Rest aktiver Anbieter ins Cleanup
-  -- echte Anfragen vor „Auffüllen“ und „ab ins Cleanup“ (aktive Anbieter); dann höhere Priorität;
-  -- bei gleicher Priorität echte Abnehmer vor Lagern (Lager sind Puffer),
-  -- dann die älteste Anfrage (sonst gewinnt bei knappen Zügen immer derselbe – Reihenfolge von pairs)
+  ActivePush.collect(list, peek) -- rest of active providers to the cleanup
+  -- real requests before "fill up" and "off to the cleanup" (active providers); then higher priority;
+  -- with the same priority real requesters before storage (storage is a buffer),
+  -- then the oldest request (otherwise the same one always wins when trains are scarce – order of pairs)
   table.sort(list, function(a, b)
     if a.tier ~= b.tier then return a.tier < b.tier end
     if a.priority ~= b.priority then return a.priority > b.priority end
@@ -120,7 +120,7 @@ local function collect_requests(peek)
   return list
 end
 
---- Beste Anbieter für eine Anfrage (höchstens PROVIDER_TRIES, sortiert).
+--- Best providers for a request (at most PROVIDER_TRIES, sorted).
 local function find_providers(request)
   local set = storage.dispatch.providers[request.key]
   if not set then return nil end
@@ -129,11 +129,11 @@ local function find_providers(request)
   local surface, force = requester.stop.surface_index, requester.stop.force_index
   local place = Networks.place(surface, force)
   local position = requester.stop.position
-  -- Space Exploration: Orte hinter einem Weltraumaufzug (gleichnamiges Netz, Schalter an)
+  -- Space Exploration: places behind a space elevator (network of the same name, switch on)
   local linked = Elevators.linked_places(place, network)
   local found = {}
-  -- Reihum je Ware höchstens PROVIDER_SCAN Anbieter (die Menge gilt für die ganze Karte): mit festem
-  -- Anfang kämen Anbieter ab Platz 51 nie dran, auch nicht die nächsten oder vollsten.
+  -- Round-robin, at most PROVIDER_SCAN providers per item (the set covers the whole map): with a fixed
+  -- start, providers from position 51 on would never get a turn, not even the nearest or fullest.
   local cursors = storage.dispatch.provider_cursor or {}
   storage.dispatch.provider_cursor = cursors
   local unit = cursors[request.key]
@@ -141,7 +141,7 @@ local function find_providers(request)
   local first = nil
   for _ = 1, PROVIDER_SCAN do
     unit = next(set, unit)
-    if unit == nil then unit = next(set) end -- am Ende vorne weiter
+    if unit == nil then unit = next(set) end -- continue from the front at the end
     if unit == nil or unit == first then break end
     first = first or unit
     local provider = Registry.get(unit)
@@ -162,14 +162,14 @@ local function find_providers(request)
       local available = ok and (provider.provide[request.key] or 0) - Deliveries.outgoing(unit, request.key) or 0
       if available > 0 then
         found[#found + 1] = {
-          via = via, -- über den Aufzug: { here = Aufzug-Halt beim Anbieter, there = beim Abnehmer }
+          via = via, -- via the elevator: { here = elevator stop at the provider, there = at the requester }
           station = provider,
           amount = math.min(available, request.need),
-          -- Rang: Cleanup „Reserve“/„zuerst leeren“; Lager normal, nur Restladung ohne Grenzen Reserve
+          -- Rank: cleanup "reserve"/"empty first"; storage normal, only leftover cargo without limits is reserve
           rank = provider.provide_rank and provider.provide_rank[request.key] or Fields.provider_rank(provider.config),
           storage = provider.config.roles.storage == true,
           priority = provider.config.provide_priority,
-          -- über den Aufzug: hinter allen Anbietern auf derselben Seite
+          -- via the elevator: after all providers on the same side
           distance = via and math.huge or dist2(p_stop.position, position),
         }
       end
@@ -181,25 +181,25 @@ local function find_providers(request)
     if a.priority ~= b.priority then return a.priority > b.priority end
     if a.amount ~= b.amount then return a.amount > b.amount end
     if a.distance ~= b.distance then return a.distance < b.distance end
-    return b.storage and not a.storage -- gleich weit: normaler Anbieter vor Lager
+    return b.storage and not a.storage -- same distance: normal provider before storage
   end)
   return found
 end
 
---- Lohnt die Fahrt? Mindestens die Abnehmer-Schwelle oder ein voller Zug. (Die „Mindestladung je
---- Fahrt“ prüft `Manifest.full_enough` erst mit der fertigen Ladeliste – andere Waren zählen mit.)
+--- Is the trip worthwhile? At least the request threshold or a full train. ("Minimum load per
+--- trip" is checked by `Manifest.full_enough` only with the finished manifest – other items count too.)
 local function worth(amount, capacity, request)
   return amount >= request.minimum or amount == capacity
 end
 Select.worth = worth
 
---- Gehört (amount, distance) in die Bestenliste `best` (höchstens TRAIN_TRIES)?
---- Mehr Ladung zuerst, dann näher am Anbieter.
+--- Does (amount, distance) belong in the list of the best `best` (at most TRAIN_TRIES)?
+--- More cargo first, then closer to the provider.
 local function better(amount, distance, other)
   return amount > other.amount or (amount == other.amount and distance < other.distance)
 end
 
---- In die sortierte Bestenliste einfügen. Neue Tabellen nur für Züge, die hineinkommen.
+--- Insert into the sorted list of the best. New tables only for trains that get in.
 local function keep_best(best, record, amount, distance)
   local n = #best
   if n >= TRAIN_TRIES then
@@ -215,8 +215,8 @@ local function keep_best(best, record, amount, distance)
   best[i] = { record = record, amount = amount, distance = distance }
 end
 
---- Zug-Pools, die einem Abnehmer helfen dürfen: sein eigenes Netz und – im Stern – das Zentrum
---- bzw. die Partner. Liefert eine Liste (leer, wenn nirgends ein freier Zug steht).
+--- Train pools that may help a requester: its own network and – in a star – the centre
+--- or the partners. Returns a list (empty if there is no free train anywhere).
 local function pools_for(station)
   local pools = {}
   local idle = storage.trains.idle
@@ -227,7 +227,7 @@ local function pools_for(station)
     local pool = idle[place .. "|" .. name]
     if pool and next(pool) ~= nil then pools[#pools + 1] = pool end
   end
-  -- Züge hinter einem Weltraumaufzug (sie holen beim Anbieter auf ihrer Seite ab)
+  -- trains behind a space elevator (they pick up at the provider on their side)
   for other in pairs(Elevators.linked_places(place, station.config.network) or {}) do
     local pool = idle[other .. "|" .. station.config.network]
     if pool and next(pool) ~= nil then pools[#pools + 1] = pool end
@@ -235,7 +235,7 @@ local function pools_for(station)
   return pools
 end
 
---- Steht der Zug in einem pausierten Depot oder Netz? Dann bekommt er keine neuen Aufträge.
+--- Is the train in a paused depot or network? Then it gets no new jobs.
 local function paused_depot(record)
   if Pause.network(record.place, record.network) then return true end
   local unit = storage.stations.by_stop[record.stop_unit]
@@ -243,12 +243,12 @@ local function paused_depot(record)
   return depot ~= nil and depot.config.paused == true
 end
 
---- Freier Zug für Anbieter → Abnehmer. Liefert Zug-Eintrag und Menge.
---- Ohne Zug als fünften Wert den Grund, falls eindeutig (für eine genauere Warnung als „kein Zug“):
----   "below_threshold" – freie Züge passen, aber die Menge erreicht weder die Bedarfs-Schwelle noch einen vollen Zug,
----   "unreachable"     – passende Züge finden keinen Weg; sechster Wert ist die Haltestelle, die sie nicht erreichen.
---- Die Vorauswahl nutzt nur gespeicherte Werte (Position, Länge, Laderaum) – keine
---- API-Aufrufe je Zug. Erst die besten Kandidaten werden beim Spiel geprüft.
+--- Free train for provider → requester. Returns train entry and amount.
+--- Without a train, the fifth value is the reason if it is clear (for a more precise warning than "no train"):
+---   "below_threshold" – free trains fit, but the amount reaches neither the request threshold nor a full train,
+---   "unreachable"     – suitable trains find no path; the sixth value is the train stop they cannot reach.
+--- The preselection only uses stored values (position, length, cargo space) – no
+--- API calls per train. Only the best candidates are checked with the game.
 local function find_train(request, provider, wanted)
   local pools = pools_for(request.station)
   if #pools == 0 then return nil end
@@ -259,7 +259,7 @@ local function find_train(request, provider, wanted)
   local by_id = storage.trains.by_id
   local best = {}
   local scanned = 0
-  local fits = false -- ein freier Zug passt (Netz, Länge, Laderaum), auch wenn die Menge nicht lohnt
+  local fits = false -- a free train fits (network, length, cargo space), even if the amount is not worthwhile
   for _, pool in ipairs(pools) do
     for id in pairs(pool) do
       scanned = scanned + 1
@@ -267,15 +267,15 @@ local function find_train(request, provider, wanted)
       local record = by_id[id]
       if not record then
         pool[id] = nil
-      elseif not paused_depot(record) -- Zug eines pausierten Depots oder Netzes bleibt stehen
-        and (record.cargo_key == nil or record.cargo_key == request.key) -- Restladung: nur diese Ware (#13)
-        and record.surface_index == surface and record.force_index == force -- gleiches Team
+      elseif not paused_depot(record) -- a train of a paused depot or network stays where it is
+        and (record.cargo_key == nil or record.cargo_key == request.key) -- leftover cargo: only this item (#13)
+        and record.surface_index == surface and record.force_index == force -- same team
         and length_ok(p_cfg, record.length) and length_ok(r_cfg, record.length) then
         local capacity = capacity_of(record, request.key, locked)
         if capacity > 0 then
           fits = true
           local amount = wanted < capacity and wanted or capacity
-          -- Keine Kleinstfahrten (Schwelle, voller Zug, Mindestladung)
+          -- no tiny trips (threshold, full train, minimum load)
           if worth(amount, capacity, request) then
             keep_best(best, record, amount, dist2(record.position, position))
           end
@@ -283,7 +283,7 @@ local function find_train(request, provider, wanted)
       end
     end
   end
-  -- Add-ons dürfen bei Fahrten von/zu ihren Rollen mitreden (nur dann ein remote.call)
+  -- add-ons may have a say in trips from/to their roles (only then a remote.call)
   if #best == 0 and fits then return nil, nil, nil, nil, "below_threshold" end
   best = TrainFilter.apply(best, provider.station, request.station, request.key)
   local unreachable ---@type LuaEntity?
@@ -292,9 +292,9 @@ local function find_train(request, provider, wanted)
     if not Depot.is_ready(record) then
       Depot.remove(record.id)
     else
-      -- Knapp an Treibstoff und eine Tankstelle erreichbar: mit Tankhalt losschicken; ist gerade
-      -- keine frei, fährt er trotzdem. Unter dem Mindest-Treibstoff fährt er nur mit Tankhalt –
-      -- sonst bleibt er im Depot (Warnung aus depot.lua).
+      -- Low on fuel and a fuel station can be reached: send it with a fuel stop; if none is
+      -- free right now, it goes anyway. Below the minimum fuel it only goes with a fuel stop –
+      -- otherwise it stays in the depot (warning from depot.lua).
       local fuel_stop = nil
       local usable = true
       if Fuel.needs_station(record.train, record.network, record.stop) then
@@ -304,9 +304,9 @@ local function find_train(request, provider, wanted)
         usable = false
       end
       if usable then
-        -- Anbieter UND Abnehmer müssen erreichbar sein: In einem Netz können getrennte Gleis-
-        -- bzw. Wassernetze liegen (Cargo Ships: Häfen und Haltestellen im selben UTL-Netz)
-        -- Über den Aufzug: statt des Abnehmers (andere Oberfläche) den Aufzug-Halt dieser Seite prüfen
+        -- Provider AND requester must be reachable: one network can contain separate rail
+        -- or water networks (Cargo Ships: ports and train stops in the same UTL network)
+        -- Via the elevator: check the elevator stop on this side instead of the requester (other surface)
         local reachable = Reach.check(record.train, record.stop, p_stop)
         local target = provider.via and provider.via.here or request.station.stop
         local missing = p_stop
@@ -315,7 +315,7 @@ local function find_train(request, provider, wanted)
           missing = target
         end
         if reachable then return record, best[i].amount, nil, fuel_stop end
-        if reachable == nil then return nil, nil, true end -- Such-Budget aufgebraucht: später
+        if reachable == nil then return nil, nil, true end -- search budget used up: later
         unreachable = unreachable or missing
       end
     end

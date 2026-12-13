@@ -1,15 +1,15 @@
---- Auftrags-Ausgabe: Neben jeder Station steht ein kleiner Konstant-Kombinator
---- (`utl-station-output`), an dem der Auftrag des Zugs anliegt, der gerade hier steht:
----   * beim Anbieter positiv – so viel soll er hier laden,
----   * beim Abnehmer negativ – so viel lädt er hier ab,
----     (nur dieser Zug: die Summe mehrerer Züge passt nicht zu seiner Wartebedingung, GitHub #14)
----   * „Züge unterwegs hierher“: Lieferzüge auf dem Weg zu dieser Station,
----   * am Depot steht stattdessen die Depot-Ausgabe (`utl-depot-output`, stations/depot-output.lua).
---- Damit lassen sich Filter-Greifarme, Pumpen und Anzeigen schalten. Bei Flüssigkeiten ist das
---- der einzige Weg, die richtige Pumpe zu öffnen (Wagen haben dort keine Filter).
+--- Job output: next to every station there is a small constant combinator
+--- (`utl-station-output`) that outputs the job of the train standing here right now:
+---   * positive at the provider – this much it should load here,
+---   * negative at the requester – this much it unloads here,
+---     (only this train: the sum of several trains does not match its wait condition, GitHub #14)
+---   * "Trains on the way here": delivery trains on their way to this station,
+---   * at the depot there is the depot output instead (`utl-depot-output`, stations/depot-output.lua).
+--- It can be used to control filter inserters, pumps and displays. With fluids it is the
+--- only way to open the right pump (fluid wagons have no filters).
 ---
---- Geschrieben wird nur, wenn sich für eine Station etwas geändert hat (`output_dirty`), und
---- höchstens ein paar Stationen je Heartbeat – kein Polling.
+--- It is only written when something has changed for a station (`output_dirty`), and
+--- only a few stations per heartbeat – no polling.
 local C = require("scripts.core.constants")
 local Config = require("scripts.core.config")
 local Registry = require("scripts.stations.registry")
@@ -22,12 +22,12 @@ local Place = require("scripts.stations.output-place")
 
 local Output = {}
 
--- Stationen je Takt: die Ausgabe ändert sich nur beim Anlegen und Abschließen von Lieferungen.
+-- Stations per interval: the output only changes when deliveries are created and finished.
 local PER_TICK = 20
 
---- Ausgabe einer Station holen oder anlegen. nil, wenn die Station keine Haltestelle hat oder
---- die Ausgabe abgeschaltet ist. Depots bekommen die Depot-Ausgabe; wechselt die Rolle, wird das
---- Bauteil getauscht (Kabel daran gehen dabei verloren).
+--- Get or create the output of a station. nil if the station has no train stop or the output is
+--- switched off. Depots get the depot output; if the role changes, the entity is
+--- swapped (wires connected to it are lost).
 function Output.ensure(station)
   local name = station.config.roles.depot and C.depot_output or C.station_output
   local other = name == C.depot_output and C.station_output or C.depot_output
@@ -42,7 +42,7 @@ function Output.ensure(station)
 
   local surface = stop.surface
   local output
-  -- Platz hinter der Haltestelle gewählt: zuerst dort, ist er belegt, am gewohnten Platz (mit Hinweis im Fenster)
+  -- position behind the train stop chosen: try there first, if it is occupied use the usual one (with a hint in the window)
   local place = station.config.output_place or 1
   local spots = {}
   if place ~= 1 and not Place.ghost_waits(stop, place, name) then
@@ -52,8 +52,8 @@ function Output.ensure(station)
   for _, spot in ipairs(spots) do
     local position = spot.at
     local area = Place.area(position)
-    -- Schon vorhanden (Spielstand, Klon) oder als Geist aus einer Blaupause? Nicht die Ausgabe
-    -- einer Nachbarstation übernehmen (dichte Haltestellenreihen) – selten, deshalb ohne Index.
+    -- Already there (save, clone) or as a ghost from a blueprint? Do not take the output of a
+    -- neighbouring station (dense rows of train stops) – rare, so without an index.
     output = surface.find_entities_filtered({ area = area, name = name })[1]
     if output then
       for _, other in pairs(storage.stations.by_unit) do
@@ -69,7 +69,7 @@ function Output.ensure(station)
           local _, revived = ghost.revive({ raise_revive = false })
           output = revived or output
         else
-          ghost.destroy() -- Geist der anderen Ausgabe (Rolle seit der Blaupause geändert)
+          ghost.destroy() -- ghost of the other output (role changed since the blueprint)
         end
       end
     end
@@ -83,27 +83,27 @@ function Output.ensure(station)
     end
   end
   if not output then return nil end
-  output.operable = false   -- die Signale setzt UTL
+  output.operable = false   -- the signals are set by UTL
   output.minable_flag = false
   output.destructible = false
   station.output = output
   return output
 end
 
---- Ausgabe entfernen (Station weg oder abgeschaltet).
+--- Remove the output (station gone or switched off).
 function Output.destroy(station)
   local output = station.output
   station.output, station.output_place, station.output_blocked = nil, nil, nil
   if output and output.valid then output.destroy() end
 end
 
---- Lieferzüge, die gerade zu einer Station fahren: { [Station] = Anzahl } – zum Anbieter während
---- der Anfahrt, zum Abnehmer nach dem Laden. Ein Durchlauf je Heartbeat, nur wenn es etwas zu
---- schreiben gibt.
+--- Delivery trains on their way to a station right now: { [station] = count } – to the provider while
+--- approaching, to the requester after loading. One pass per heartbeat, only if there is something to
+--- write.
 local function heading_counts()
   local counts = {}
   for _, delivery in pairs(storage.deliveries.active) do
-    -- zum zweiten Anbieter: dort zählen (deliveries/reservations.lua, pickup_unit)
+    -- to the second provider: count there (deliveries/reservations.lua, pickup_unit)
     local pickup = delivery.leg == 2 and delivery.second and delivery.second.unit or delivery.provider
     local unit = delivery.state == "to_provider" and pickup
       or delivery.state == "to_requester" and delivery.requester
@@ -112,7 +112,7 @@ local function heading_counts()
   return counts
 end
 
---- Auftrag des Lieferzugs, der gerade an der Station steht: Waren und Vorzeichen (+ laden, − entladen).
+--- Job of the delivery train standing at the station right now: items and sign (+ load, − unload).
 local function job_here(unit)
   local deliveries = storage.deliveries
   local at = deliveries.at_station[unit]
@@ -123,13 +123,13 @@ local function job_here(unit)
   return Shares.current(delivery), 1
 end
 
---- Auftrag einer Station als Signale schreiben. `heading` = heading_counts(), `depots` =
---- DepotOutput.cache() (sonst neu gezählt).
+--- Write the job of a station as signals. `heading` = heading_counts(), `depots` =
+--- DepotOutput.cache() (otherwise counted again).
 function Output.write(station, heading, depots)
   local output = Output.ensure(station)
   if not output then return end
 
-  -- erst sammeln, dann nur bei Änderung schreiben (Depots werden alle 2 s neu vorgemerkt)
+  -- collect first, then only write on a change (depots are marked again every 2 s)
   local slots, parts = {}, {}
   local function put(key, amount)
     if amount == 0 then return end
@@ -137,7 +137,7 @@ function Output.write(station, heading, depots)
     slots[#slots + 1] = { value = { type = kind, name = name, quality = quality, comparator = "=" }, min = amount }
     parts[#parts + 1] = key .. "=" .. amount
   end
-  --- Eigenes Signal (Zug-Nummer, Länge, Wagen) setzen.
+  --- Set an own signal (train number, length, wagons).
   local function put_signal(name, amount)
     if amount == 0 then return end
     slots[#slots + 1] = { value = { type = "virtual", name = name, quality = "normal", comparator = "=" }, min = amount }
@@ -155,21 +155,21 @@ function Output.write(station, heading, depots)
     DepotOutput.write(station, put_signal, depots)
   else
     put_signal("utl-trains-incoming", (heading or heading_counts())[station.unit] or 0)
-    -- Solange ein Lieferzug hier steht: seine Kennzahlen dazu.
+    -- As long as a delivery train is standing here: its key figures as well.
     local train = deliveries.at_station[station.unit]
     if train then
       put_signal("utl-train-id", train.id)
       put_signal("utl-train-length", train.length)
       put_signal("utl-train-locos", train.locos)
       put_signal("utl-train-wagons", train.wagons)
-      -- für eigene Schaltungen (z. B. Lade- und Entlade-Greifarme an einem Lager): wird hier gerade
-      -- geladen oder entladen?
+      -- for own circuits (e.g. loading and unloading inserters at a storage): is it loading or
+      -- unloading here right now?
       put_signal("utl-loading", train.mode == "load" and 1 or 0)
       put_signal("utl-unloading", train.mode == "unload" and 1 or 0)
     end
   end
 
-  -- pausiert (Station, Netz oder alles): zum Schalten eigener Anzeigen, Lampen, Greifarme
+  -- paused (station, network or everything): to control own displays, lamps, inserters
   put_signal("utl-paused", Pause.station(station) and 1 or 0)
 
   local sig = output.unit_number .. "|" .. table.concat(parts, ";")
@@ -180,24 +180,24 @@ function Output.write(station, heading, depots)
   section.filters = {}
   for i, slot in ipairs(slots) do section.set_slot(i, slot) end
   station.output_sig = sig
-  -- gesendete Waren merken: der Leser zieht sie ab, wenn sie am eigenen Eingang ankommen (own-signals.lua)
+  -- remember the items sent: the reader subtracts them if they arrive at its own input (own-signals.lua)
   station.output_before, station.output_goods, station.output_tick = station.output_goods, sent, game.tick
 end
 
---- Eine Station zum Neuschreiben vormerken (aus deliveries.lua bei jeder Reservierung).
+--- Mark a station for rewriting (from deliveries.lua on every reservation).
 function Output.mark(unit)
   local dirty = storage.deliveries.output_dirty
   if dirty then dirty[unit] = true end
 end
 
---- Heartbeat: vorgemerkte Stationen abarbeiten, höchstens PER_TICK je Lauf.
+--- Heartbeat: process marked stations, at most PER_TICK per run.
 function Output.step()
   if not Config.get().station_output then return end
   local dirty = storage.deliveries.output_dirty
   DepotOutput.scan(Output.mark)
   if next(dirty) == nil then return end
-  -- beides erst zählen, wenn es gebraucht wird (Depots brauchen kein `heading`, andere kein `depots`;
-  -- die Depot-Ausgabe markiert alle 2 s alle Depots)
+  -- only count both when needed (depots do not need `heading`, others do not need `depots`;
+  -- the depot output marks all depots every 2 s)
   local heading, depots = nil, nil
   local done = 0
   for unit in pairs(dirty) do
@@ -216,10 +216,10 @@ function Output.step()
   end
 end
 
---- Einstellung geändert oder Haltestelle neu verbunden: Ausgabe anlegen bzw. entfernen.
+--- Setting changed or train stop connected again: create or remove the output.
 function Output.refresh(station)
   if station.config.output and Config.get().station_output and Unlocks.loading(Unlocks.force_of(station)) then
-    if not Place.move(station) then Output.destroy(station) end -- dort wartet ein Geist: den nimmt Output.ensure
+    if not Place.move(station) then Output.destroy(station) end -- a ghost is waiting there: Output.ensure takes it
     Output.write(station)
   else
     Output.destroy(station)

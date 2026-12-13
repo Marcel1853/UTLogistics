@@ -1,4 +1,4 @@
---- Verdrahtet das Fenster „Fehler melden“ mit den GUI-Events (Befehl: scripts/commands/report.lua).
+--- Wires the "Report a bug" window to the GUI events (command: scripts/commands/report.lua).
 local Events = require("scripts.core.events")
 local Report = require("scripts.gui.report.window")
 
@@ -14,7 +14,7 @@ end
 
 Events.on(defines.events.on_gui_click, function(event)
   local action, tags, player, element = context(event)
-  -- Häkchen kommen über ihr eigenes Ereignis (sonst doppelt)
+  -- checkboxes come through their own event (otherwise twice)
   if not (action and player and element) or element.type == "checkbox" then return end
   if Report.handle(player, action, tags, element) then Report.refresh(player.index) end
 end)

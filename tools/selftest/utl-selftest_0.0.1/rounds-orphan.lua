@@ -1,8 +1,8 @@
--- Selbsttest R45 (11.10.2026): verwaiste Lieferung. Ein Lieferzug verliert unterwegs zum Anbieter
--- alle UTL-Halte (von Hand oder durch einen anderen Mod) und fährt mit seinem eigenen Fahrplan ins
--- Depot. Früher blieb die Lieferung für immer „unterwegs“ und blockierte den Bedarf des Abnehmers
--- (gefunden in Marcels Spiel: Zug 134 / Lieferung 516). Jetzt: nach einer Minute ohne Zustands-
--- wechsel abbrechen („Fahrplan verloren“), Zug wieder frei, der Abnehmer bekommt eine neue Lieferung.
+-- Self-test R45: orphaned delivery. A delivery train loses all UTL stops on its way to the
+-- provider (by hand or through another mod) and drives to the depot with its own
+-- schedule. The delivery used to stay "on the way" forever and blocked the demand of the requester
+-- (found in a real save). Now: cancel after one minute without a change of
+-- state ("schedule lost"), train free again, the requester gets a new delivery.
 local Orphan = {}
 
 local W = defines.wire_connector_id
@@ -46,7 +46,7 @@ function Orphan.build()
   return { start = game.tick, loco = l1 }
 end
 
---- UTL-Halte entfernen wie ein Spieler, der den Fahrplan von Hand leert.
+--- Remove UTL stops like a player who empties the schedule by hand.
 local function strip(train)
   local schedule = train.get_schedule()
   local records = schedule.get_records() or {}
@@ -56,7 +56,7 @@ local function strip(train)
   schedule.go_to_station(1)
 end
 
---- Liefert true, wenn R45 fertig ist.
+--- Returns true when R45 is finished.
 function Orphan.watch(r, check)
   if not r or r.done then return true end
   for _, d in pairs(remote.call("utl", "get_deliveries")) do
@@ -66,7 +66,7 @@ function Orphan.watch(r, check)
         r.first = d.id
         strip(r.loco.train)
       elseif r.first and d.id ~= r.first and not r.second then
-        r.second = d.id -- neue Lieferung: der Abnehmer ist nicht mehr blockiert
+        r.second = d.id -- new delivery: the requester is no longer blocked
       end
     end
   end

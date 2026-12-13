@@ -1,6 +1,6 @@
---- Fenster „Fehler melden“, Schritt 3: der Bericht als Text (Markdown, englisch – er geht an GitHub). Nur was der
---- Spieler angehakt hat; keine Spielernamen, keine Pfade. Warnungen erscheinen mit ihrem Schlüssel (ohne
---- Übersetzung, die gibt es im Skript nicht als Text).
+--- Window "Report a bug", step 3: the report as text (Markdown, English – it goes to GitHub). Only what the
+--- player has ticked; no player names, no paths. Warnings appear with their key (without a
+--- translation, which is not available as text in the script).
 local Config = require("scripts.core.config")
 local Why = require("scripts.dispatcher.why")
 
@@ -20,7 +20,7 @@ local function changed_settings(lines)
   for _, name in ipairs(sorted_keys(prototypes.mod_setting)) do
     local proto = prototypes.mod_setting[name]
     if proto.mod == script.mod_name and proto.setting_type ~= "runtime-per-user" then
-      -- nur Einstellungen, die es in dieser Partie wirklich gibt (sonst wäre der Zugriff ein Fehler)
+      -- only settings that really exist in this game (otherwise the access would be an error)
       local value
       if proto.setting_type == "startup" then
         value = settings.startup[name] and settings.startup[name].value
@@ -36,7 +36,7 @@ local function changed_settings(lines)
   if not any then lines[#lines + 1] = "  - all defaults" end
 end
 
---- `options` = { mods = bool, … }, `force` = Team des Spielers.
+--- `options` = { mods = bool, … }, `force` = team of the player.
 function Text.build(options, force)
   local mods = script.active_mods
   local lines = {

@@ -1,6 +1,6 @@
---- Weitere Funktionen der Schnittstelle „utl“ (seit 0.0.10), eingebunden in api/remote.lua.
---- Alles liefert Kopien, keine Tabellen aus storage. Stationen und Züge über `unit_number` bzw.
---- `train.id`, Teams über den Namen der Force.
+--- Further functions of the interface "utl" (since 0.0.10), included in api/remote.lua.
+--- Everything returns copies, no tables from storage. Stations and trains via `unit_number` or
+--- `train.id`, teams via the name of the force.
 local Registry = require("scripts.stations.registry")
 local Networks = require("scripts.stations.networks")
 local Deliveries = require("scripts.deliveries.deliveries")
@@ -17,25 +17,25 @@ end
 
 local More = {}
 
---- IDs der UTL-Ereignisse: { on_delivery_created, on_delivery_state_changed, on_delivery_completed,
+--- IDs of the UTL events: { on_delivery_created, on_delivery_state_changed, on_delivery_completed,
 --- on_delivery_canceled, on_train_arrived, on_train_departed, on_train_idle, on_train_rebuilt }
---- (Felder siehe api/public-events.lua). Daten wie bei get_delivery, dazu `train` (LuaTrain) und bei
---- on_delivery_canceled `reason` („station-lost“, „manual“, „rebuilt“, „provider-empty“, „remote“).
+--- (fields see api/public-events.lua). Data as in get_delivery, plus `train` (LuaTrain) and for
+--- on_delivery_canceled `reason` ("station-lost", "manual", "rebuilt", "provider-empty", "remote").
 function More.get_event_ids()
   return util.table.deepcopy(PublicEvents.ids)
 end
 
---- Eine laufende Lieferung (wie ein Eintrag aus get_deliveries) oder nil.
+--- A running delivery (like an entry from get_deliveries) or nil.
 function More.get_delivery(id)
   local delivery = storage.deliveries.active[id]
   if not delivery then return nil end
   local info = PublicEvents.info(delivery)
-  info.train = nil -- wie get_deliveries: ohne Entity-Referenz
+  info.train = nil -- like get_deliveries: without an entity reference
   return info
 end
 
---- Laufende Lieferung abbrechen: Die UTL-Halte verschwinden, der Zug fährt mit seinem eigenen
---- Fahrplan weiter (Cleanup/Tanken, sonst ins Depot). Liefert true, wenn es sie gab.
+--- Abort a running delivery: the UTL stops disappear, the train continues with its own
+--- schedule (cleanup/refuelling, otherwise to the depot). Returns true if it existed.
 function More.cancel_delivery(id)
   local delivery = storage.deliveries.active[id]
   if not delivery then return false end
@@ -43,8 +43,8 @@ function More.cancel_delivery(id)
   return true
 end
 
---- Was UTL über einen Zug weiß, oder nil, wenn UTL ihn nicht kennt:
---- { id, idle (frei im Depot), network, depot (Name des Heimatdepots), depot_stop (unit),
+--- What UTL knows about a train, or nil if UTL does not know it:
+--- { id, idle (free in the depot), network, depot (name of the home depot), depot_stop (unit),
 ---   delivery (id), service ("fuel" | "cleanup" | "both" | "relocate" …), stuck_minutes }.
 function More.get_train(train_id)
   local trains = storage.trains
@@ -65,21 +65,21 @@ function More.get_train(train_id)
     delivery = delivery and delivery.id or nil,
     service = service,
     stuck_minutes = delivery and Stuck.minutes(delivery) or nil,
-    held_by = trains.held[train_id], -- Mod, der ihn festhält (hold_train)
+    held_by = trains.held[train_id], -- mod that is holding it (hold_train)
   }
 end
 
---- Text von /utl-log für ein Team (Name): alle Züge mit Auftrag, Ladung, Bestand und Verlauf. nil = Team unbekannt.
+--- Text of /utl-log for a team (name): all trains with a job, cargo, stock and history. nil = team unknown.
 function More.get_train_log(force)
   local index = force_index(force)
   return index and (TrainLog.build(index)) or nil
 end
 
---- Freie Züge in Depots: Liste { id, network, depot, length, surface, force }.
---- `filter` (optional): { surface = Index, force = Name, network = Name }.
+--- Free trains in depots: list { id, network, depot, length, surface, force }.
+--- `filter` (optional): { surface = index, force = name, network = name }.
 function More.get_idle_trains(filter)
   filter = filter or {}
-  -- Depot eines Add-ons mit eigenen Zügen: { role = "mod/name" }
+  -- depot of an add-on with its own trains: { role = "mod/name" }
   if filter.role then
     local list = {}
     for id, entry in pairs(storage.trains.addon_idle) do
@@ -108,8 +108,8 @@ function More.get_idle_trains(filter)
   return list
 end
 
---- UTL-Stationen: Liste { unit, stop (unit_number der Haltestelle), stop_name, network, roles,
---- surface, force }. `filter` (optional): { surface = Index, force = Name, network = Name,
+--- UTL stations: list { unit, stop (unit_number of the train stop), stop_name, network, roles,
+--- surface, force }. `filter` (optional): { surface = index, force = name, network = name,
 --- role = "provider" | "requester" | "depot" | "fuel" | "cleanup" | "storage", addon_role = "mod/name" }.
 function More.get_stations(filter)
   filter = filter or {}
@@ -141,8 +141,8 @@ function More.get_stations(filter)
   return list
 end
 
---- Netznamen, die auf einer Oberfläche für ein Team vorkommen (Heimatnetze der Stationen und
---- verbundene Netze), sortiert. `force` = Name, Standard „player“.
+--- Network names that occur on a surface for a team (home networks of the stations and
+--- linked networks), sorted. `force` = name, default "player".
 function More.get_networks(surface_index, force)
   local index = force_index(force or "player")
   if not index then return {} end
@@ -161,16 +161,16 @@ function More.get_networks(surface_index, force)
   return list
 end
 
---- Zugeteilte Rechte eines Spielers im Team `force` (Name): { pause = true | { [netz] = true }, pause_all = true,
---- links = …, team_values = true } – leer, wenn er keine hat. Verwalter (Admins, Leiter) dürfen ohnehin alles.
+--- Granted rights of a player in the team `force` (name): { pause = true | { [network] = true }, pause_all = true,
+--- links = …, team_values = true } – empty if they have none. Managers (admins, leaders) may do everything anyway.
 function More.get_rights(force, player_index)
   local index = force_index(force)
   local own = index and Rights.get(index, player_index)
   return own and util.table.deepcopy(own) or {}
 end
 
---- Recht setzen: `key` = "pause" | "pause_all" | "links" | "team_values"; `value` = nil (entziehen), true (ja bzw.
---- alle Netze) oder bei pause/links eine Liste von Netznamen { "A", "B" }. Liefert true bei Erfolg.
+--- Set a right: `key` = "pause" | "pause_all" | "links" | "team_values"; `value` = nil (take away), true (yes or
+--- all networks) or for pause/links a list of network names { "A", "B" }. Returns true on success.
 function More.set_rights(force, player_index, key, value)
   local index = force_index(force)
   if not (index and type(player_index) == "number") then return false end

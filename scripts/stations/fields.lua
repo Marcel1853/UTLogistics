@@ -1,12 +1,12 @@
---- Alle Zahlenwerte einer Station an einer Stelle: Gruppe, Symbol, Standard, Grenzen.
---- Fenster, Standardwerte, Migration und Remote-API lesen nur diese Liste.
+--- All numeric values of a station in one place: group, icon, default, limits.
+--- Window, defaults, migration and remote API only read this list.
 local Config = require("scripts.core.config")
 local Util = require("scripts.lib.util")
 
 local Fields = {}
 
---- Gruppen in Anzeige-Reihenfolge. `visible(cfg)` entscheidet, ob der Abschnitt erscheint. `options`: steht im
---- Reiter „Optionen“ (gui/station/panel-options.lua) statt bei den Werten.
+--- Groups in display order. `visible(cfg)` decides whether the section appears. `options`: is in the
+--- "Options" tab (gui/station/panel-options.lua) instead of with the values.
 Fields.groups = {
   {
     name = "common",
@@ -22,15 +22,15 @@ Fields.groups = {
     options = true,
     visible = function() return true end,
     fields = {
-      -- Platz der Auftrags-/Depot-Ausgabe (output-place.lua): Auswahlpunkte unter dem Schalter `output`
+      -- Position of the job/depot output (output-place.lua): radio buttons below the switch `output`
       { key = "output_place", signal = "utl-output-place", default = 1, min = 1, max = 3, below = "output" },
     },
     toggles = {
-      -- am Depot heißt derselbe Schalter „Depot-Ausgabe“ (eigenes Bauteil, eigene Signale)
+      -- at the depot the same switch is called "Depot output" (own entity, own signals)
       { key = "output", signal = "utl-station-output", setting = "station_output", research = "utl-loading-control",
         rebuild = true,
         depot = { label = "depot-output", signal = "utl-depot-output" } },
-      -- pausiert: keine neuen Lieferungen von/zu dieser Station, Züge eines pausierten Depots bleiben stehen (GitHub #10)
+      -- paused: no new deliveries from/to this station, trains of a paused depot stay where they are (GitHub #10)
       { key = "paused", signal = "utl-station-paused" },
     },
   },
@@ -42,10 +42,10 @@ Fields.groups = {
       { key = "provide_stack_threshold", signal = "utl-provide-stack-threshold", default = 0, min = 0 },
       { key = "provide_priority", signal = "utl-provide-priority", default = 0 },
       { key = "locked_slots", signal = "utl-locked-slots", default = 0, min = 0 },
-      -- eigene Mindestladung in % des Laderaums für Züge, die hier laden (0 = aus); getrennt vom Kartenwert
+      -- own minimum load in % of the cargo space for trains that load here (0 = off); separate from the map value
       { key = "provide_min_load", signal = "utl-provide-min-load", default = 0, min = 0, max = 100 },
     },
-    -- Schalter (ja/nein) unter den Zahlen desselben Abschnitts
+    -- switches (yes/no) below the numbers of the same section
     toggles = {
       { key = "filter_load", signal = "utl-filter-load", setting = "wagon_filters", research = "utl-loading-control" },
     },
@@ -57,7 +57,7 @@ Fields.groups = {
       { key = "request_threshold", signal = "utl-request-threshold", setting = "default_request_threshold", min = 1 },
       { key = "request_stack_threshold", signal = "utl-request-stack-threshold", default = 0, min = 0 },
       { key = "request_priority", signal = "utl-request-priority", default = 0 },
-      -- eigene Mindestladung in % des Laderaums für Lieferungen hierher (0 = aus); getrennt vom Kartenwert
+      -- own minimum load in % of the cargo space for deliveries to here (0 = off); separate from the map value
       { key = "request_min_load", signal = "utl-request-min-load", default = 0, min = 0, max = 100 },
     },
   },
@@ -65,8 +65,8 @@ Fields.groups = {
     name = "fuel",
     visible = function(cfg) return cfg.roles.fuel end,
     fields = {},
-    -- Tankstelle fordert ihren Treibstoff selbst an (Anforderungs-Slots) und/oder gibt welchen ab (GitHub #22);
-    -- beides Standard aus
+    -- fuel station requests its own fuel (request slots) and/or provides fuel (GitHub #22);
+    -- both off by default
     toggles = {
       { key = "fuel_request", signal = "utl-fuel-request", rebuild = true },
       { key = "fuel_provide", signal = "utl-fuel-provide", rebuild = true },
@@ -88,21 +88,21 @@ for _, group in ipairs(Fields.groups) do
   for _, toggle in ipairs(group.toggles or {}) do Fields.toggles[toggle.key] = toggle end
 end
 
---- Standardwert eines Schalters: die Map-Einstellung, solange die Station nichts eigenes sagt.
+--- Default of a switch: the map setting, as long as the station does not say otherwise.
 function Fields.toggle_default(toggle)
   if not toggle.setting then return false end
   local cfg = Config.get()
   return cfg and cfg[toggle.setting] == true
 end
 
---- Standardwert eines Feldes (Schwellen kommen aus den Map-Einstellungen).
+--- Default of a field (thresholds come from the map settings).
 function Fields.default(field)
   if field.setting then return Config.get()[field.setting] end
   return field.default
 end
 
---- Wert auf die Grenzen des Feldes bringen – und auf den Signalbereich, denn alle Felder landen als Signale im
---- Einstellungs-Kombinator (auch Werte aus Blaupausen-Parametern und der Remote-Schnittstelle).
+--- Bring a value into the limits of the field – and into the signal range, because all fields end up as signals in
+--- the settings combinator (also values from blueprint parameters and the remote interface).
 function Fields.clamp(field, value)
   value = Util.clamp_signal(math.floor(value))
   if field.min and value < field.min then value = field.min end
@@ -110,7 +110,7 @@ function Fields.clamp(field, value)
   return value
 end
 
---- Fehlende Felder mit Standardwerten auffüllen.
+--- Fill missing fields with default values.
 function Fields.fill(cfg)
   for key, field in pairs(Fields.by_key) do
     if cfg[key] == nil then cfg[key] = Fields.default(field) end
@@ -118,21 +118,21 @@ function Fields.fill(cfg)
   for key, toggle in pairs(Fields.toggles) do
     if cfg[key] == nil then cfg[key] = Fields.toggle_default(toggle) end
   end
-  -- Rolle „Aktiver Anbieter“ (wie die aktive Anbieterkiste): alles abgeben, auch ohne Anforderung
+  -- role "Active provider" (like the active provider chest): give everything away, even without a request
   if cfg.active_provider == nil then cfg.active_provider = false end
   cfg.requests = cfg.requests or {}       -- [slot] = { signal = SignalID, count = n }
-  -- Slot-Nummern als Zahl: über das Blaupausen-Textformat (JSON) können Lücken-Listen mit
-  -- Text-Schlüsseln („3“) zurückkommen
+  -- Slot numbers as numbers: through the blueprint string format (JSON) lists with gaps can come back
+  -- with text keys ("3")
   local function numeric_keys(list)
     if type(list) ~= "table" then return end
-    -- erst sammeln, dann umschreiben: neue Schlüssel während `pairs` anlegen bricht mit „invalid key to 'next'“
-    -- ab (GitHub-Issue #1, jrivard: Absturz, wenn ein Roboter eine kopierte UTL-Haltestelle baut)
+    -- collect first, then rewrite: adding new keys during `pairs` aborts with "invalid key to 'next'"
+    -- (GitHub issue #1: crash when a robot builds a copied UTL train stop)
     local moved = {}
     for key, value in pairs(list) do
       local n = type(key) == "string" and tonumber(key)
       if n then
         moved[n] = value
-        list[key] = nil -- vorhandenen Schlüssel leeren ist während `pairs` erlaubt
+        list[key] = nil -- clearing an existing key is allowed during `pairs`
       end
     end
     for n, value in pairs(moved) do list[n] = value end
@@ -143,36 +143,36 @@ function Fields.fill(cfg)
     numeric_keys(cfg.cleanup.items)
     numeric_keys(cfg.cleanup.fluids)
   end
-  cfg.request_map = cfg.request_map or {} -- [key] = Menge (abgeleitet)
-  -- Zusatznetze („auch in diesen Netzen“); leer = nur das Heimatnetz cfg.network
-  -- Cleanup: was hier geleert werden darf. Standard wie früher: alles.
+  cfg.request_map = cfg.request_map or {} -- [key] = amount (derived)
+  -- Extra networks ("also in these networks"); empty = only the home network cfg.network
+  -- Cleanup: what may be emptied here. Default: everything.
   cfg.cleanup = cfg.cleanup or { all_items = true, all_fluids = true, items = {}, fluids = {} }
-  cfg.cleanup.items = cfg.cleanup.items or {}   -- [slot] = Item-Name
-  cfg.cleanup.fluids = cfg.cleanup.fluids or {} -- [slot] = Flüssigkeits-Name
-  -- Inhalt wieder anbieten: false | "reserve" | "normal" | "first" (Rang als Anbieter)
+  cfg.cleanup.items = cfg.cleanup.items or {}   -- [slot] = item name
+  cfg.cleanup.fluids = cfg.cleanup.fluids or {} -- [slot] = fluid name
+  -- Offer the contents again: false | "reserve" | "normal" | "first" (rank as provider)
   if cfg.cleanup.offer == nil then cfg.cleanup.offer = false end
-  cfg.cleanup.offer_tier = cfg.cleanup.offer_tier or "reserve" -- gemerkt, auch wenn aus
-  -- Lager: je Ware Mindest- und Höchstbestand; Restladung annehmen wie ein Cleanup
+  cfg.cleanup.offer_tier = cfg.cleanup.offer_tier or "reserve" -- remembered even when off
+  -- Storage: minimum and maximum stock per item; accept leftover cargo like a cleanup
   cfg.storage = cfg.storage or {}
   cfg.storage.limits = cfg.storage.limits or {} -- [slot] = { signal = SignalID, min = n, max = n }
   if cfg.storage.accept_leftover == nil then cfg.storage.accept_leftover = true end
 end
 
-Fields.storage_slots = 20 -- Höchstzahl; je Force freigeschaltet: Unlocks.storage_slots
+Fields.storage_slots = 20 -- maximum number; unlocked per force: Unlocks.storage_slots
 
---- Rang als Anbieter: 2 = zuerst leeren, 1 = normal (jeder gewöhnliche Anbieter), 0 = Reserve.
---- Wird vor der Anbieter-Priorität verglichen. Aktiver Anbieter = „zuerst leeren“ (wie Vanilla:
---- aktive Kisten werden vor allen anderen geleert).
+--- Rank as provider: 2 = empty first, 1 = normal (every ordinary provider), 0 = reserve.
+--- Compared before the provide priority. Active provider = "empty first" (like vanilla:
+--- active chests are emptied before all others).
 local OFFER_RANK = { first = 2, normal = 1, reserve = 0 }
 function Fields.provider_rank(cfg)
   if cfg.mode == "cleanup" then return OFFER_RANK[cfg.cleanup and cfg.cleanup.offer] or 0 end
-  if cfg.mode == "storage" then return 0 end -- je Ware genauer: station.provide_rank (reader.lua)
+  if cfg.mode == "storage" then return 0 end -- more precisely per item: station.provide_rank (reader.lua)
   if Fields.is_active(cfg) then return 2 end
   return 1
 end
 
---- Aktiver Anbieter? Nur normale Stationen – ein Lager oder Cleanup würde sonst Ware zwischen
---- Lagern hin- und herschieben.
+--- Active provider? Only normal stations – a storage or cleanup would otherwise push cargo back
+--- and forth between storages.
 function Fields.is_active(cfg)
   return cfg.active_provider == true and cfg.mode == "station" and cfg.roles and cfg.roles.provider == true
 end
@@ -181,8 +181,8 @@ Fields.RANK_RESERVE, Fields.RANK_NORMAL = 0, 1
 Fields.cleanup_item_slots = 10
 Fields.cleanup_fluid_slots = 5
 
---- Nimmt eine Cleanup-Station diese Ware an? Zweiter Wert: ausdrücklich eingetragen (nicht nur
---- über „Alle Items“/„Alle Flüssigkeiten“) – solche Stationen werden bevorzugt.
+--- Does a cleanup station accept this item? Second value: entered explicitly (not only via
+--- "All items"/"All fluids") – such stations are preferred.
 function Fields.cleanup_accepts(cfg, kind, name)
   local cleanup = cfg.cleanup
   if not cleanup then return true, false end

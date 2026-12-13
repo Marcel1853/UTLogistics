@@ -1,13 +1,13 @@
---- Dispatcher: verbindet Bedarf mit Angebot und einem freien Zug.
+--- Dispatcher: connects demand with supply and a free train.
 ---
---- Pro Lauf fest gedeckelt (UPS): höchstens `max_deliveries` neue Lieferungen, und pro Anfrage
---- nur wenige Anbieter/Züge – die Auswahl selbst steht in `select.lua`, die Warnungen in
+--- Hard cap per run (UPS): at most `max_deliveries` new deliveries, and only a few
+--- providers/trains per request – the selection itself is in `select.lua`, the warnings in
 --- `no-train-alerts.lua`.
 ---
---- Auswahl (Ziel: wenige Züge, volle Ladungen):
----   Anfragen:  höhere Abnehmer-Priorität zuerst.
----   Anbieter:  höhere Anbieter-Priorität, dann mehr lieferbare Menge, dann näher am Abnehmer.
----   Zug:       mehr Ladung pro Fahrt zuerst, dann näher am Anbieter; erreichbar laut Pfadsuche.
+--- Selection (goal: few trains, full loads):
+---   Requests:   higher requester priority first.
+---   Providers:  higher provider priority, then larger deliverable amount, then closer to the requester.
+---   Train:      more cargo per trip first, then closer to the provider; reachable according to the path search.
 local Deliveries = require("scripts.deliveries.deliveries")
 local Networks = require("scripts.stations.networks")
 local Depot = require("scripts.trains.depot")
@@ -28,10 +28,10 @@ local Dispatch = {}
 
 local dist2 = Util.dist2
 
---- Sammelwarnung je Netz (Heartbeat-Aufgabe).
+--- Collective warning per network (heartbeat task).
 Dispatch.starving_alerts = Warn.starving_alerts
 
---- Umweg über `b` in Prozent der direkten Strecke a → r (Luftlinie, keine Pfadsuche).
+--- Detour via `b` in percent of the direct distance a → r (straight line, no path search).
 local function detour_percent(a, b, r)
   local direct = math.sqrt(dist2(a, r))
   local via = math.sqrt(dist2(a, b)) + math.sqrt(dist2(b, r))
@@ -39,9 +39,9 @@ local function detour_percent(a, b, r)
   return (via - direct) * 100 / direct
 end
 
---- Zweiter Anbieter (Kartenwert „utl-multi-pickup“): Reicht `first` nicht für den Bedarf, den
---- nächstbesten Anbieter auf derselben Seite (nicht hinter einem Aufzug) für den Rest nehmen – nur
---- wenn der Umweg höchstens „utl-multi-pickup-detour“ Prozent ausmacht (0 = egal).
+--- Second provider (map value "utl-multi-pickup"): if `first` does not cover the demand, take the
+--- next best provider on the same side (not behind an elevator) for the rest – only
+--- if the detour is at most "utl-multi-pickup-detour" percent (0 = does not matter).
 local function second_provider(request, providers, first)
   if not storage.cfg.multi_pickup or first.via or first.amount >= request.need then return nil end
   local limit = storage.cfg.multi_pickup_detour or 50
@@ -56,17 +56,17 @@ local function second_provider(request, providers, first)
 end
 
 local function try_request(request)
-  -- Kein einziger freier Zug im Netzwerk: nicht nach Anbietern suchen (spart im Dauerbetrieb den
-  -- Großteil der Zeit). Nur die Wartezeit für die Warnung mitführen; erst wenn gewarnt würde,
-  -- wird ein Anbieter für den Text gesucht.
+  -- Not a single free train in the network: do not look for providers (saves most of the time in
+  -- continuous operation). Only keep track of the waiting time for the warning; a provider for the
+  -- text is only looked up when a warning would be raised.
   if #Select.pools_for(request.station) == 0 then
-    if request.only_active then return false end -- Leeren aktiver Anbieter: keine Warnung
+    if request.only_active then return false end -- Emptying active providers: no warning
     local unit, key = request.station.unit, request.key
     if Deliveries.incoming(unit, key) > 0 then
       Warn.waiting_since(unit, key, true)
       return false
     end
-    -- bietet die Ware überhaupt jemand an? Sonst ist „kein Anbieter“ der richtige Grund, nicht „kein Zug“
+    -- does anyone offer this item at all? Otherwise "no provider" is the right reason, not "no train"
     local offered = storage.dispatch.providers[key]
     Why.set(unit, key, (offered and next(offered)) and "no_train" or "no_provider", request.station.config.network)
     if game.tick - Warn.waiting_since(unit, key) < storage.cfg.alert_no_train_minutes * 3600 then return false end
@@ -79,7 +79,7 @@ local function try_request(request)
     if not request.only_active then Why.set(request.station.unit, request.key, "no_provider", request.station.config.network) end
     return false
   end
-  local below, unreachable = 0, nil -- Gründe ohne Zug, für eine genauere Warnung
+  local below, unreachable = 0, nil -- Reasons for having no train, for a more precise warning
   local tried = math.min(#providers, Select.PROVIDER_TRIES)
   for i = 1, tried do
     local provider = providers[i]
@@ -88,18 +88,18 @@ local function try_request(request)
     local record, amount, later, fuel_stop, reason, where = Select.train(request, provider, wanted)
     if reason == "below_threshold" then below = below + 1 end
     if reason == "unreachable" then unreachable = unreachable or where end
-    if later then return false, true end -- im nächsten Lauf weiter, keine Warnung
+    if later then return false, true end -- continue in the next run, no warning
     local pickup = nil
     if record and second and amount > provider.amount then
-      -- Rest beim zweiten Anbieter, wenn der Zug ihn erreicht; sonst nur der erste (falls das lohnt)
-      -- Weg Depot → zweiter Anbieter, erster → zweiter und zweiter → Abnehmer (je gecacht)
+      -- Rest from the second provider if the train can reach it; otherwise only the first (if that is worthwhile)
+      -- Path depot → second provider, first → second and second → requester (each cached)
       local p2 = second.station.stop
       local ok ---@type boolean?
-      ok = Select.length_ok(second.station.config, record.length) -- Zuglänge auch am zweiten Halt
+      ok = Select.length_ok(second.station.config, record.length) -- train length at the second stop as well
       if ok then ok = Reach.check(record.train, record.stop, p2) end
       if ok then ok = Reach.between(record.train, provider.station.stop, p2) end
       if ok then ok = Reach.between(record.train, p2, request.station.stop) end
-      if ok == nil then return false, true end -- Such-Budget aufgebraucht: im nächsten Lauf weiter
+      if ok == nil then return false, true end -- Search budget used up: continue in the next run
       if ok then
         pickup = { station = second.station, manifest = { [request.key] = amount - provider.amount } }
       elseif provider.amount >= request.minimum then
@@ -110,7 +110,7 @@ local function try_request(request)
     end
     if record then
       local manifest, packed = Select.manifest(request, provider, record, amount)
-      -- Mindestladung (Kartenwert und die eigenen Werte von Anbieter und Abnehmer): zu wenig → noch warten
+      -- Minimum load (map value and the own values of provider and requester): too little → keep waiting
       if not Select.full_enough(record, manifest, provider.station.config, request.station.config, packed) then
         if not request.only_active then Why.set(request.station.unit, request.key, "min_load") end
         return false
@@ -125,10 +125,10 @@ local function try_request(request)
     local unit, key, best = request.station.unit, request.key, providers[1]
     if unreachable then
       Why.set(unit, key, "unreachable", unreachable.valid and unreachable.backer_name or "?")
-      Warn.unreachable(request, unreachable)        -- passende Züge da, aber kein Weg
+      Warn.unreachable(request, unreachable)        -- suitable trains exist, but no path
     elseif below == tried then
       Why.set(unit, key, "below", best.station.stop.backer_name, math.floor(best.amount), request.minimum)
-      Warn.below_threshold(request, best)           -- Züge da, aber zu wenig Ware für eine Fahrt
+      Warn.below_threshold(request, best)           -- trains exist, but not enough cargo for a trip
     else
       Why.set(unit, key, "no_fit")
       Warn.no_train(request, best, true)
@@ -137,11 +137,11 @@ local function try_request(request)
   return false
 end
 
---- Reihenfolge der Kandidaten wie bei der normalen Auswahl (select.lua): Bedarfs-Priorität, Rang
---- des Anbieters (Cleanup „zuerst leeren“ / „nur Reserve“, Lager-Restladung), Angebots-Priorität,
---- volle Ladung, zuletzt kurzer Weg vom Zug zum Anbieter.
+--- Order of the candidates as in the normal selection (select.lua): request priority, rank of the
+--- provider (cleanup "empty first" / "reserve only", leftover cargo in storage), provide priority,
+--- full load, and finally a short way from the train to the provider.
 local function better(a, b)
-  if a.request.tier ~= b.request.tier then return a.request.tier < b.request.tier end -- echte Anfragen zuerst
+  if a.request.tier ~= b.request.tier then return a.request.tier < b.request.tier end -- real requests first
   if a.request.priority ~= b.request.priority then return a.request.priority > b.request.priority end
   if a.provider.rank ~= b.provider.rank then return a.provider.rank > b.provider.rank end
   if a.provider.priority ~= b.provider.priority then return a.provider.priority > b.provider.priority end
@@ -149,18 +149,18 @@ local function better(a, b)
   return a.distance < b.distance
 end
 
---- Direkt der nächste Auftrag (Wunsch Marcel): Ein Zug, der gerade entladen hat oder vom
---- Cleanup/Tanken kommt, übernimmt sofort eine passende Lieferung – bevorzugt mit einem Anbieter
---- in seiner Nähe – statt erst ins Depot zu fahren. `from_stop` = Haltestelle, die er gerade
---- verlässt (Schlüssel für den Erreichbarkeits-Cache). Liefert die Lieferung oder nil.
+--- Straight to the next job: a train that has just unloaded or comes from cleanup/refuelling
+--- takes over a suitable delivery right away – preferably with a provider
+--- nearby – instead of going to the depot first. `from_stop` = train stop it is leaving right now
+--- (key for the reachability cache). Returns the delivery or nil.
 function Dispatch.chain(train, network, from_stop, depot_name)
   if not (storage.cfg.chaining and train.valid and from_stop and from_stop.valid) then return nil end
-  if Held.is(train.id) then return nil end -- ein anderer Mod hält ihn fest
-  -- erst Cleanup/Tanken; fast leer (unter dem Mindest-Treibstoff): ins Depot, keine weitere Fahrt
+  if Held.is(train.id) then return nil end -- another mod is holding it
+  -- cleanup/refuelling first; almost empty (below the minimum fuel): to the depot, no further trip
   if Depot.has_cargo(train) or Fuel.needs_station(train, network, from_stop) or Fuel.is_empty(train) then return nil end
   local front = train.front_stock
   if not front then return nil end
-  -- Netz pausiert: keine Anschlussfahrt, der Zug fährt heim (GitHub #10)
+  -- network paused: no follow-up trip, the train goes home (GitHub #10)
   if Pause.network(Networks.place(front.surface_index, front.force_index), network) then return nil end
   local slots, wagons, fluid = Depot.measure(train)
   local record = {
@@ -173,7 +173,7 @@ function Dispatch.chain(train, network, from_stop, depot_name)
   local best
   for _, request in ipairs(Select.requests(true)) do
     local r_stop = request.station.stop
-    if Select.has_room(request.station) -- Anfragen kommen jetzt auch ohne freien Platz herein
+    if Select.has_room(request.station) -- requests now also come in without free room
       and r_stop.surface_index == record.surface_index and r_stop.force_index == record.force_index
       and Networks.related(Networks.place(record.surface_index, record.force_index), request.station.config.network, network) then
       local providers = Select.providers(request) or {}
@@ -193,7 +193,7 @@ function Dispatch.chain(train, network, from_stop, depot_name)
     end
   end
   if not best then return nil end
-  -- Add-on-Rolle beteiligt: Darf dieser Zug die Fahrt übernehmen?
+  -- add-on role involved: may this train take the trip?
   if not TrainFilter.apply({ { record = record } }, best.provider.station, best.request.station, best.request.key)[1] then
     return nil
   end
@@ -205,8 +205,8 @@ function Dispatch.chain(train, network, from_stop, depot_name)
   end
   local delivery = Deliveries.create(record, best.provider.station, best.request.station, manifest, nil)
   if delivery then
-    -- delivery.train_id statt train.id: ein Empfänger von on_delivery_created darf den Zug umbauen
-    Log.debug("Anschlussfahrt: Zug " .. delivery.train_id .. " übernimmt Lieferung " .. delivery.id .. " direkt ab "
+    -- delivery.train_id instead of train.id: a receiver of on_delivery_created may rebuild the train
+    Log.debug("Follow-up trip: train " .. delivery.train_id .. " takes delivery " .. delivery.id .. " directly from "
       .. Log.stop_name(from_stop) .. ".")
     delivery.chained = true
     storage.deliveries.chained = (storage.deliveries.chained or 0) + 1
@@ -215,25 +215,25 @@ function Dispatch.chain(train, network, from_stop, depot_name)
   return delivery
 end
 
---- Heartbeat-Aufgabe.
+--- Heartbeat task.
 function Dispatch.run()
   Index.update()
   Reach.begin_run()
-  -- Auch ohne freie Züge weiterlaufen (gedeckelt), damit „kein freier Zug“ gewarnt werden kann.
+  -- Keep running without free trains too (capped), so that "no free train" can be reported.
   local requests = Select.requests()
   local budget = storage.cfg.max_deliveries
   local created = 0
-  local busy = {} -- pro Lauf nur eine neue Lieferung je Abnehmer
+  local busy = {} -- only one new delivery per requester and run
   for i = 1, #requests do
     if created >= budget then break end
     local request = requests[i]
     local unit = request.station.unit
-    -- Nachladen zuerst: der Bedarf kann auf eine laufende Lieferung gehen, auch wenn der
-    -- Abnehmer sein Zuglimit schon ausgeschöpft hat (der Zug fährt ja ohnehin dorthin).
+    -- Top up first: the demand can go onto a running delivery, even if the requester has already
+    -- reached its train limit (that train is going there anyway).
     if not busy[unit] and not request.only_active and TopUp.try(request) then
       busy[unit] = true
       created = created + 1
-      Why.clear(unit, request.key) -- über das Nachladen bedient
+      Why.clear(unit, request.key) -- served by topping up
     elseif not busy[unit] and not Select.has_room(request.station) then
       if not request.only_active then Why.set(unit, request.key, "requester_full") end
     elseif not busy[unit] then
@@ -242,7 +242,7 @@ function Dispatch.run()
         busy[unit] = true
         created = created + 1
       elseif later then
-        break -- Budget für neue Pfadsuchen aufgebraucht: Rest im nächsten Lauf
+        break -- Budget for new path searches used up: the rest in the next run
       end
     end
   end

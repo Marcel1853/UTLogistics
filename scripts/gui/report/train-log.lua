@@ -1,8 +1,8 @@
---- /utl-log: Momentaufnahme aller Züge mit Auftrag als Textdatei für ein GitHub-Issue (englisch). Gelesen wird erst
---- beim Befehl; am Spiel ändert sich nichts. Keine Spielernamen, keine Pfade.
----   Kopf        – der Bericht aus report-text.lua
----   Lieferungen – Einschätzung (festgefahrene zuerst), Zug, Waren mit Bestand je Kabel, Fahrplan, Verlauf
----   Sonstige    – Züge beim Tanken, am Cleanup, unterwegs ins Depot; die letzten Lieferungen
+--- /utl-log: snapshot of all trains with a job as a text file for a GitHub issue (English). It is only read
+--- when the command is used; nothing changes in the game. No player names, no paths.
+---   Header     – the report from report-text.lua
+---   Deliveries – assessment (stuck ones first), train, items with stock per wire, schedule, history
+---   Others     – trains refuelling, at the cleanup, on their way to the depot; the latest deliveries
 local Deliveries = require("scripts.deliveries.deliveries")
 local Reservations = require("scripts.deliveries.reservations")
 local Shares = require("scripts.deliveries.shares")
@@ -21,8 +21,8 @@ local S = defines.train_state
 local STATE = {}
 for name, value in pairs(S) do STATE[value] = name end
 
-local RECENT = 20 -- so viele beendete Lieferungen
-local STUCK_MINUTES = 5 -- wenn die Warnung „Zug steckt fest“ abgeschaltet ist
+local RECENT = 20 -- this many finished deliveries
+local STUCK_MINUTES = 5 -- if the warning "Train is stuck" is switched off
 
 local function minutes(ticks)
   return ("%.1f min"):format(ticks / 3600)
@@ -33,19 +33,19 @@ local function force_of(train)
   return front and front.force_index
 end
 
---- Bestand einer Station ohne Schwelle; beim Lager das zuletzt gelesene Angebot (Reader.stock läse es neu ein).
+--- Stock of a station without the threshold; for storage the supply read last (Reader.stock would read it again).
 local function stock_of(station)
   if not station then return {} end
   if station.config.mode == "storage" then return station.provide end
   return Reader.stock(station)
 end
 
---- Waren einer Lieferung: Zeilen und – beim Laden/Entladen – der Satz, worauf der Zug wartet.
+--- Items of a delivery: lines and – while loading/unloading – the sentence about what the train is waiting for.
 local function goods(delivery, train, lines)
   local pickup_unit = Reservations.pickup_unit(delivery)
   local pickup = Registry.get(pickup_unit)
   local stock = stock_of(pickup)
-  -- bis hier muss der Zug voll sein, bevor er weiterfährt (zwei Anbieter: beim ersten nur dessen Anteil)
+  -- the train must be filled up to here before it continues (two providers: at the first only its share)
   local target = delivery.second and delivery.leg ~= 2 and Shares.first(delivery) or delivery.manifest
   local keys = {}
   for key in pairs(delivery.manifest) do keys[#keys + 1] = key end
@@ -68,7 +68,7 @@ local function goods(delivery, train, lines)
   return missing, left, short
 end
 
---- Einschätzung: Stufe ("STUCK" | "WAIT" | "OK") und Satz dazu.
+--- Assessment: level ("STUCK" | "WAIT" | "OK") and a sentence for it.
 local function verdict(delivery, train, missing, left, short)
   local since = game.tick - (delivery.progress or delivery.started)
   local limit = (storage.cfg.stuck_minutes or 0) > 0 and storage.cfg.stuck_minutes or STUCK_MINUTES
@@ -95,7 +95,7 @@ local function verdict(delivery, train, missing, left, short)
   return "OK", "on the way to " .. target
 end
 
---- Eine Lieferung als Textblock: { level, since, id, text }. Auch für das Fenster /utl-debug (gui/debug/window.lua).
+--- One delivery as a text block: { level, since, id, text }. Also for the window /utl-debug (gui/debug/window.lua).
 local function delivery_block(delivery, train)
   local detail = {}
   local missing, left, short = goods(delivery, train, detail)
@@ -130,14 +130,14 @@ TrainLog.block = delivery_block
 
 local ORDER = { STUCK = 1, WAIT = 2, OK = 3 }
 
---- Reihenfolge der Blöcke: festgefahrene zuerst, dann die am längsten wartenden.
+--- Order of the blocks: stuck ones first, then those waiting longest.
 function TrainLog.before(a, b)
   if a.level ~= b.level then return ORDER[a.level] < ORDER[b.level] end
   if a.since ~= b.since then return a.since > b.since end
   return a.id < b.id
 end
 
---- Alle Lieferungen des Teams, festgefahrene zuerst, dann die am längsten wartenden.
+--- All deliveries of the team, stuck ones first, then those waiting longest.
 local function deliveries(force_index)
   local blocks, stuck = {}, 0
   for _, delivery in pairs(storage.deliveries.active) do
@@ -152,7 +152,7 @@ local function deliveries(force_index)
   return blocks, stuck
 end
 
---- Züge ohne Lieferung, die trotzdem unterwegs sind: tanken, Cleanup, Add-on-Auftrag, Rückweg ins Depot.
+--- Trains without a delivery that are on the road anyway: refuelling, cleanup, add-on job, way back to the depot.
 local function other_trains(force_index, lines)
   local trains = storage.trains
   local tasks = {}
@@ -194,7 +194,7 @@ local function recent(force_index, lines)
   if shown == 0 then lines[#lines + 1] = "none" end
 end
 
---- Ganzer Text für ein Team. Liefert Text, Zahl der Lieferungen und Zahl der festgefahrenen.
+--- Whole text for a team. Returns text, number of deliveries and number of stuck ones.
 function TrainLog.build(force_index)
   local options = {}
   for _, key in ipairs(Text.OPTIONS) do options[key] = true end
@@ -213,7 +213,7 @@ function TrainLog.build(force_index)
   return table.concat(lines, "\n") .. "\n", #blocks, stuck
 end
 
---- Datei nur auf dem Rechner dieses Spielers schreiben und ihm sagen, wo sie liegt.
+--- Write the file only on the computer of this player and tell them where it is.
 function TrainLog.write(player)
   local text, count, stuck = TrainLog.build(player.force_index)
   local name = "utl-log-" .. game.tick .. ".txt"

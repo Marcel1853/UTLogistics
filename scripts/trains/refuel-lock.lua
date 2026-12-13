@@ -1,7 +1,7 @@
---- Tankstelle mit „Treibstoff anbieten“ (GitHub #22): Am selben Halt tanken Züge, und andere werden beladen. Die
---- Lade-Greifarme unterscheiden das nicht und würden auch einem tankenden Zug Treibstoff in die Wagen legen.
---- Deshalb sperrt UTL dessen Güterwagen, solange er tankt (Sperre ab Slot 1: nichts kommt hinein, Ladung darin bleibt),
---- und stellt bei der Abfahrt den alten Stand wieder her. Aufgerufen aus refuel-target.lua.
+--- Fuel station with "Provide fuel" (GitHub #22): at the same stop some trains refuel and others are loaded. The
+--- loading inserters cannot tell them apart and would also put fuel into the wagons of a refuelling train.
+--- So UTL locks its cargo wagons while it refuels (bar from slot 1: nothing goes in, cargo inside stays),
+--- and restores the old state at departure. Called from refuel-target.lua.
 local RefuelLock = {}
 
 local CARGO = defines.inventory.cargo_wagon
@@ -12,7 +12,7 @@ local function map()
   return trains.refuel_locked
 end
 
---- Zug steht zum Tanken an `station`: Wagen sperren (nur, wenn die Station Treibstoff anbietet).
+--- Train is at `station` for refuelling: lock the wagons (only if the station provides fuel).
 function RefuelLock.set(train, station)
   if not station.config.roles.provider or map()[train.id] then return end
   local wagons = {}
@@ -26,7 +26,7 @@ function RefuelLock.set(train, station)
   if wagons[1] then map()[train.id] = { train = train, wagons = wagons } end
 end
 
---- Sperre zurücknehmen. Wurde sie inzwischen geändert (Spieler, neue Ladefilter), bleibt der neue Stand.
+--- Remove the lock. If it was changed in the meantime (player, new wagon filters), the new state stays.
 function RefuelLock.clear(train_id)
   local entry = map()[train_id]
   if not entry then return end
@@ -39,7 +39,7 @@ function RefuelLock.clear(train_id)
   end
 end
 
---- Sicherheitsnetz (Heartbeat): Zug umgebaut oder zerlegt, ohne abzufahren – die Wagen wieder freigeben.
+--- Safety net (heartbeat): train rebuilt or taken apart without leaving – release the wagons again.
 function RefuelLock.sweep()
   for id, entry in pairs(map()) do
     if not (entry.train.valid and entry.train.id == id) then RefuelLock.clear(id) end

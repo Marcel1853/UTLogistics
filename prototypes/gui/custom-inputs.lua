@@ -1,6 +1,6 @@
--- Tastenkürzel für das Manager-Fenster (im Spiel unter Einstellungen → Steuerung änderbar).
+-- Hotkeys for the manager window (can be changed in the game under Settings → Controls).
 data:extend({
-  -- Klick auf einen UTL-Kombinator außerhalb der Reichweite (scripts/gui/common/open-distant.lua)
+  -- click on a UTL combinator out of reach (scripts/gui/common/open-distant.lua)
   {
     type = "custom-input",
     name = "utl-open-distant",
@@ -12,12 +12,12 @@ data:extend({
     type = "custom-input",
     name = "utl-toggle-manager",
     key_sequence = "CONTROL + SHIFT + U",
-    -- Unter Linux fängt IBus Strg + Umschalt + U ab (Unicode-Eingabe) – deshalb eine zweite Taste.
+    -- On Linux IBus intercepts Ctrl + Shift + U (Unicode input) – hence a second key.
     alternative_key_sequence = "CONTROL + ALT + U",
     order = "a",
   },
-  -- Pipette (Q) auf Waren-Feldern in UTL-Fenstern (scripts/gui/common/pipette.lua): gesperrte
-  -- Auswahlknöpfe und Symbol-Knöpfe übergeht die Pipette des Spiels – UTL macht sie dort selbst.
+  -- Pipette (Q) on item fields in UTL windows (scripts/gui/common/pipette.lua): the game's pipette skips
+  -- locked choose buttons and icon buttons – UTL handles it there itself.
   {
     type = "custom-input",
     name = "utl-pipette",

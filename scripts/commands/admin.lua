@@ -1,4 +1,4 @@
---- /utl-admin: Admin-Fenster öffnen bzw. schließen (nur Admins).
+--- /utl-admin: open or close the admin window (admins only).
 local Admin = require("scripts.gui.admin.window")
 
 commands.add_command("utl-admin", { "utl-command.admin-help" }, function(command)

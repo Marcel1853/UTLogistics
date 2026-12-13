@@ -1,8 +1,8 @@
--- Selbsttest R41 (08.10.2026): Schnittstelle für Add-ons auf eigener Oberfläche.
---   a) add_delivery_stop: Halt „R41-Umbau“ vor dem Anbieter, Ereignis on_train_arrived dort mit Lieferung
---   b) begin/end_train_change: beim Laden Wagen ab- und wieder ankuppeln, ohne den Fahrplan zu
---      sichern – UTL hängt die Lieferung um und setzt die fehlenden Halte selbst neu
---   c) hold_train/release_train: festgehaltener Zug ist nicht frei, nach der Freigabe wieder
+-- Self-test R41: interface for add-ons on a surface of its own.
+--   a) add_delivery_stop: stop "R41-Umbau" in front of the provider, event on_train_arrived there with a delivery
+--   b) begin/end_train_change: uncouple and recouple a wagon while loading, without saving the
+--      schedule – UTL moves the delivery over and sets the missing stops again itself
+--   c) hold_train/release_train: a held train is not free, after releasing it is again
 --   d) get_trains_at_station, api_version, on_train_idle, on_train_rebuilt
 local Api = {}
 
@@ -11,7 +11,7 @@ local CARGO = defines.inventory.cargo_wagon
 local LINE = 1
 local MOD = "utl-selftest"
 
---- Ereignisse mitschreiben (aus Rounds.listen, in on_init und on_load angemeldet).
+--- Record events (from Rounds.listen, registered in on_init and on_load).
 function Api.record(name, event)
   local log = storage.r41_events or { arrived = {}, rebuilt = {}, idle = 0 }
   storage.r41_events = log
@@ -56,7 +56,7 @@ function Api.build(check)
   cfg(prov, { mode = "station", provide = true, request = false })
   cfg(req, { mode = "station", provide = false, request = true, request_threshold = 100 })
   remote.call("utl", "set_request", req.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
-  -- Zug Lok – Wagen – Lok
+  -- train locomotive – wagon – locomotive
   local l1 = s.create_entity({ name = "locomotive", position = { 4, LINE }, direction = 4, force = force }) --[[@as LuaEntity]]
   local wagon = s.create_entity({ name = "cargo-wagon", position = { -3, LINE }, direction = 4, force = force }) --[[@as LuaEntity]]
   local l2 = s.create_entity({ name = "locomotive", position = { -10, LINE }, direction = 12, force = force }) --[[@as LuaEntity]]
@@ -71,7 +71,7 @@ function Api.build(check)
     req = req.unit_number, prov = prov.unit_number }
 end
 
---- Lieferung an den Abnehmer R41: Halt einfügen, laden, umbauen, entladen.
+--- Delivery to the requester R41: insert a stop, load, rebuild, unload.
 local function delivery_step(r, d, check)
   local train = r.loco.train
   if d.state == "to_provider" and not r.added then
@@ -83,7 +83,7 @@ local function delivery_step(r, d, check)
     local inv = r.wagon.get_inventory(CARGO)
     local old = train.id
     r.changed = { old = old }
-    -- Umbau wie ein Kuppel-Add-on: melden, abkuppeln, ankuppeln, Fahrplan NICHT selbst sichern
+    -- rebuild like a coupling add-on: report, uncouple, couple, do NOT save the schedule ourselves
     remote.call("utl", "begin_train_change", { old })
     r.loco.disconnect_rolling_stock(defines.rail_direction.back)
     r.loco.connect_rolling_stock(defines.rail_direction.back)
@@ -103,12 +103,12 @@ local function delivery_step(r, d, check)
   elseif d.state == "unloading" and not r.unloaded then
     r.unloaded = d.id
     r.wagon.get_inventory(CARGO).clear()
-    -- kein Anschlussauftrag: Die gerade Strecke hat keine Wendeschleife, der Zug soll ins Depot
+    -- no follow-up job: the straight line has no loop, the train should go to the depot
     remote.call("utl", "configure_station", r.req, { request = false })
   end
 end
 
---- Liefert true, wenn R41 fertig ist.
+--- Returns true when R41 is finished.
 function Api.watch(r, check)
   if not r or r.done then return true end
   if not r.unloaded then
@@ -118,7 +118,7 @@ function Api.watch(r, check)
   end
   local train = r.loco.valid and r.loco.train
   local events = storage.r41_events or { arrived = {}, rebuilt = {}, idle = 0 }
-  -- nach der Lieferung frei im Depot: festhalten und wieder freigeben
+  -- free in the depot after the delivery: hold and release again
   if r.unloaded and not r.hold and train and train.state == defines.train_state.wait_station
     and train.station and train.station.backer_name == "R41-Depot" then
     local function idle()
@@ -141,7 +141,7 @@ function Api.watch(r, check)
         events.arrived["R41-Umbau"] == r.added and events.rebuilt[r.changed.old] == true and events.idle > 0,
         serpent.line({ ankunft = events.arrived["R41-Umbau"], lieferung = r.added, umbau = events.rebuilt[r.changed.old],
           frei = events.idle }))
-      -- Meilenstein 2: normale Lieferung auf Wunsch eines Add-ons anlegen (Abnehmer bestellt nichts)
+      -- milestone 2: create a normal delivery at the request of an add-on (the requester orders nothing)
       local too_much, why = remote.call("utl", "create_delivery", { provider = r.prov, requester = r.req,
         name = "iron-plate", amount = 999999 })
       local id = remote.call("utl", "create_delivery", { provider = r.prov, requester = r.req, name = "iron-plate",

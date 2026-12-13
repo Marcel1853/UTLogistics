@@ -1,19 +1,19 @@
---- Szenario „UTL-Nachladen“: Aufbau und alles, was in der Welt zu sehen ist.
---- Ein City Block mit Depot (1 Zug, 2 Wagen), Anbieter (Eisen), Abnehmer, Tankstelle und Cleanup
---- (damit man länger zuschauen kann, ohne dass der Zug liegen bleibt). Dazu Anzeigefelder
---- mit Erklärung und schwebende Texte: über dem Zug seine Ladeliste, über dem Abnehmer sein Bedarf.
+--- Scenario "UTL-Nachladen": layout and everything that can be seen in the world.
+--- One city block with a depot (1 train, 2 wagons), provider (iron), requester, fuel station and cleanup
+--- (so that you can watch for longer without the train running out of fuel). Plus display panels
+--- with explanations and floating texts: the manifest above the train, the demand above the requester.
 ---
---- Am Abnehmer stehen **Eisenkisten** (man sieht, was ankommt). Dahinter leert eine Schaltung die
---- Kisten in eine Vernichtungs-Kiste – aber erst, wenn keine Runde läuft und seit 20 s Ware darin
---- liegt: Zähler (Entscheider mit Rückkopplung) zählt, solange Eisen in den Kisten ist und das
---- Signal R (Runde läuft) 0 ist; ab T > 1200 arbeiten die Leer-Greifarme.
+--- There are **iron chests** at the requester (you see what arrives). Behind them a circuit empties the
+--- chests into a chest that destroys items – but only when no round is running and there have been items in them
+--- for 20 s: a counter (decider with feedback) counts while there is iron in the chests and the
+--- signal R (round running) is 0; from T > 1200 on the emptying inserters work.
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
 local World = {}
 
 local W = defines.wire_connector_id
-World.EMPTY_DELAY = 20 * 60 -- so lange nach der Runde bleibt die Ware sichtbar in den Kisten
+World.EMPTY_DELAY = 20 * 60 -- this long after the round the items stay visible in the chests
 
 World.SURFACE = "utl-nachladen"
 World.KEY = "item|iron-plate|normal"
@@ -26,7 +26,7 @@ local STATIONS = {
   { kind = "cleanup", name = "Cleanup", network = "Demo" },
 }
 
---- Die drei Stationen gleichmäßig über die Plätze des Blocks verteilen.
+--- Spread the three stations evenly over the places of the block.
 local function assign(places)
   local specs = {}
   local step = math.max(1, math.floor(#places / #STATIONS))
@@ -34,7 +34,7 @@ local function assign(places)
   return specs
 end
 
--- Rechtsvektor je Fahrtrichtung der Haltestelle (Anzeigefeld zwischen Nebengleis und Hauptgleis)
+-- vector to the right per direction of travel of the train stop (display panel between siding and main track)
 local RIGHT = { [0] = { 1, 0 }, [4] = { 0, 1 }, [8] = { -1, 0 }, [12] = { 0, -1 } }
 
 local function sign(stop, key)
@@ -43,19 +43,19 @@ local function sign(stop, key)
     { type = "item", name = "iron-plate" })
 end
 
---- Schwebender Text, der `target` folgt (Entity oder Position).
+--- Floating text that follows `target` (entity or position).
 local function label(surface, target, text, color)
   return rendering.draw_text({
     text = text, surface = surface, target = target, color = color or { 1, 1, 1 },
     scale = 3, font = "default-large-bold", alignment = "center", vertical_alignment = "bottom",
-    -- wächst und schrumpft mit der Welt: in der kleinen Kamera im Fenster bleibt er klein
+    -- grows and shrinks with the world: it stays small in the small camera in the window
     use_rich_text = true, scale_with_zoom = false,
   })
 end
 
 local function signal(name) return { type = "virtual", name = name } end
 
---- Freier Platz für `name` nahe `near` (oder nil).
+--- Free place for `name` near `near` (or nil).
 local function place(surface, name, near, extra)
   local position = surface.find_non_colliding_position(name, near, 8, 0.5)
   if not position then return nil end
@@ -64,12 +64,12 @@ local function place(surface, name, near, extra)
   return surface.create_entity(spec)
 end
 
---- Abnehmer: Vernichtungs-Kisten des Baukastens durch Eisenkisten ersetzen, dahinter je ein
---- Greifarm in eine Vernichtungs-Kiste, dazu die Zeitschaltung. Liefert Kisten und Schalter „R“.
+--- Requester: replace the destroying chests of the builder with iron chests, behind each an
+--- inserter into a chest that destroys items, plus the timer circuit. Returns chests and switch "R".
 local function rebuild_requester(surface, stop, combinator)
   local p = stop.position
-  -- Die Kisten des Abnehmers hängen per grünem Draht an seiner Haltestelle bzw. am Eingang seines
-  -- Combinators. Daran erkennen – der Cleanup hat auch Vernichtungs-Kisten, aber ohne Draht.
+  -- The chests of the requester are connected by green wire to its train stop or to the input of its
+  -- combinator. Recognise them by that – the cleanup also has destroying chests, but without a wire.
   local ids = {}
   local net = stop.get_circuit_network(W.circuit_green)
   if net then ids[net.network_id] = true end
@@ -87,7 +87,7 @@ local function rebuild_requester(surface, stop, combinator)
   for _, chest in ipairs(old) do
     local pos = chest.position
     local feeder = surface.find_entities_filtered({ type = "inserter", position = pos, radius = 1.2 })[1]
-    -- Leitungen nach außen (Haltestelle bzw. Combinator) merken, bevor die Kiste weg ist
+    -- remember the lines to the outside (train stop or combinator) before the chest is gone
     local outside = {}
     for _, conn in pairs(chest.get_wire_connector(W.circuit_green, true).connections) do
       if conn.target.owner.name ~= "infinity-chest" then outside[#outside + 1] = conn.target end
@@ -98,7 +98,7 @@ local function rebuild_requester(surface, stop, combinator)
       for _, target in ipairs(outside) do new.get_wire_connector(W.circuit_green, true).connect_to(target) end
       chests[#chests + 1] = new
       if feeder then
-        -- Richtung Gleis → Kiste; der Leer-Greifarm sitzt eine Kachel weiter außen
+        -- direction rail → chest; the emptying inserter is one tile further out
         local r = { pos.x - feeder.position.x, pos.y - feeder.position.y }
         local ins = surface.create_entity({ name = "bulk-inserter", position = { pos.x + r[1], pos.y + r[2] },
           direction = feeder.direction, force = "player" })
@@ -114,7 +114,7 @@ local function rebuild_requester(surface, stop, combinator)
       end
     end
   end
-  -- Kisten untereinander verbinden (grün): so liest die Station alle zusammen
+  -- connect the chests with each other (green): that way the station reads all of them together
   table.sort(chests, function(a, b)
     if a.position.x ~= b.position.x then return a.position.x < b.position.x end
     return a.position.y < b.position.y
@@ -124,7 +124,7 @@ local function rebuild_requester(surface, stop, combinator)
   end
   if #chests == 0 or #voids == 0 then return chests, nil end
 
-  -- Zeitschaltung hinter der letzten Kiste
+  -- timer circuit behind the last chest
   local last = chests[#chests].position
   local away = { voids[#voids].position.x - last.x, voids[#voids].position.y - last.y }
   local base = { last.x + 4 * away[1], last.y + 4 * away[2] }
@@ -149,8 +149,8 @@ local function rebuild_requester(surface, stop, combinator)
   counter.get_wire_connector(W.combinator_input_green, true).connect_to(chests[#chests].get_wire_connector(W.circuit_green, true))
   one.get_wire_connector(W.circuit_red, true).connect_to(input_red)
   round.get_wire_connector(W.circuit_red, true).connect_to(input_red)
-  output_red.connect_to(input_red) -- Rückkopplung: zählt jeden Tick um 1 hoch
-  -- Leer-Greifarme in einer Kette an den Zähler (nächster zuerst)
+  output_red.connect_to(input_red) -- feedback: counts up by 1 every tick
+  -- emptying inserters in a chain to the counter (nearest first)
   table.sort(voids, function(a, b)
     local da = (a.position.x - counter.position.x) ^ 2 + (a.position.y - counter.position.y) ^ 2
     local db = (b.position.x - counter.position.x) ^ 2 + (b.position.y - counter.position.y) ^ 2
@@ -167,7 +167,7 @@ local function rebuild_requester(surface, stop, combinator)
   return chests, round.get_control_behavior()
 end
 
---- Alles bauen und einstellen. Liefert die Teile, die der Ablauf braucht.
+--- Build and configure everything. Returns the parts the sequence needs.
 function World.build()
   local built = Builder.build({ surface = World.SURFACE, grid = 1, depots = {}, assign = assign })
   local result = { surface = built.surface, area = built.areas[1] }
@@ -198,7 +198,7 @@ function World.build()
   end
   local train = built.trains[1]
   result.locomotive = train and train.front_stock
-  -- schwebende Texte: über der Lok die Ladeliste, über dem Abnehmer der Bedarf
+  -- floating texts: the manifest above the locomotive, the demand above the requester
   if result.locomotive then
     result.train_label = label(result.surface, { entity = result.locomotive, offset = { 0, -3 } },
       { "utl-demo.train-idle" })
@@ -208,7 +208,7 @@ function World.build()
   return result
 end
 
---- Eisen in den Kisten des Abnehmers.
+--- Iron in the chests of the requester.
 function World.stock(chests)
   local n = 0
   for _, chest in pairs(chests or {}) do
@@ -217,7 +217,7 @@ function World.stock(chests)
   return n
 end
 
---- Signal „Runde läuft“ an/aus (solange es an ist, bleiben die Kisten voll).
+--- Signal "round running" on/off (while it is on, the chests stay full).
 function World.set_round(switch, running)
   if switch and switch.valid then switch.enabled = running end
 end

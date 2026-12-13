@@ -1,8 +1,8 @@
---- Team-Bereich (Leiter + Lade-Werte) für den Manager-Reiter „Einstellungen“ und das
---- Admin-Fenster. `tag` = Tag-Name der GUI („utl_mgr“ / „utl_admin“).
---- Ohne Teams („solo“) zeigt er dieselben Werte als Kartenwerte (Config), ohne Leiter-Zeile.
---- `opts.leaders = false`: ohne Leiter-Zeile (Manager-Reiter „Einstellungen“ – die Leiter stehen im Reiter „Rechte“);
---- `opts.values = false`: nur die Leiter-Zeile (Reiter „Rechte“).
+--- Team area (leaders + loading values) for the manager tab "Settings" and the
+--- admin window. `tag` = tag name of the GUI ("utl_mgr" / "utl_admin").
+--- Without teams ("solo") it shows the same values as map values (Config), without the leader row.
+--- `opts.leaders = false`: without the leader row (manager tab "Settings" – the leaders are in the "Rights" tab);
+--- `opts.values = false`: only the leader row ("Rights" tab).
 local Row = require("scripts.gui.common.setting-row")
 local TeamConfig = require("scripts.core.team-config")
 local Teams = require("scripts.core.teams")
@@ -28,7 +28,7 @@ function Panel.build(parent, tag, opts)
   return refs
 end
 
---- Leiter-Zeile: Leiter als Knöpfe (× entfernt), dahinter Auswahl für einen neuen Leiter.
+--- Leader row: leaders as buttons (× removes), followed by a selection for a new leader.
 function Panel.build_leaders(parent, refs)
   local tag = refs.tag
   local leader_row = parent.add({ type = "flow", direction = "horizontal" })
@@ -44,7 +44,7 @@ function Panel.build_leaders(parent, refs)
   refs.leader_add.style.width = 200
 end
 
---- Ohne Teams: die Lade-Werte als Kartenwerte zeigen (nur Admins dürfen ändern).
+--- Without teams: show the loading values as map values (only admins may change them).
 local function refresh_solo(refs, can_edit)
   if refs.leader_row then refs.leader_row.visible = false end
   for _, r in pairs(refs.rows) do
@@ -58,9 +58,9 @@ local function refresh_solo(refs, can_edit)
   end
 end
 
---- Team `force_index` anzeigen; `can_edit` = Felder und Leiter-Knöpfe bedienbar.
---- `keep_last` = den letzten Leiter nicht entfernbar machen (Admins dürfen auch den letzten).
---- `solo` = es gibt keine Teams (siehe refresh_solo).
+--- Show the team `force_index`; `can_edit` = fields and leader buttons can be used.
+--- `keep_last` = make it impossible to remove the last leader (admins may remove the last one too).
+--- `solo` = there are no teams (see refresh_solo).
 function Panel.refresh(refs, force_index, can_edit, keep_last, solo)
   if solo then return refresh_solo(refs, can_edit) end
   if refs.leader_row then Panel.refresh_leaders(refs, force_index, can_edit, keep_last) end
@@ -74,7 +74,7 @@ function Panel.refresh(refs, force_index, can_edit, keep_last, solo)
   end
 end
 
---- Leiter-Zeile auffrischen; `can_edit` = Knöpfe bedienbar.
+--- Refresh the leader row; `can_edit` = buttons can be used.
 function Panel.refresh_leaders(refs, force_index, can_edit, keep_last)
   refs.leader_row.visible = true
   local leaders, others = Teams.members(force_index)
@@ -95,8 +95,8 @@ function Panel.refresh_leaders(refs, force_index, can_edit, keep_last)
   refs.candidates = candidates
 end
 
---- Team-Wert aus einer Aktion übernehmen (Rechte prüft der Aufrufer). Ohne Teams (`solo`) wird
---- der Kartenwert gesetzt. Liefert true bei Änderung.
+--- Take over a team value from an action (the caller checks the rights). Without teams (`solo`)
+--- the map value is set. Returns true on a change.
 function Panel.apply(refs, force_index, action, id, element, solo)
   local r = refs.rows[id]
   if not r then return false end
@@ -104,7 +104,7 @@ function Panel.apply(refs, force_index, action, id, element, solo)
   if not ok then return false end
   if solo then
     local name = r.proto.name
-    -- ⟲: Manager-Wert weg; ist keiner gesetzt, zurück auf den Standard
+    -- ⟲: manager value removed; if none is set, back to the default
     if value == nil and not Config.is_own(name) then value = r.proto.default_value end
     if value ~= nil and Config.value(name) == value then return false end
     Config.set(name, value)

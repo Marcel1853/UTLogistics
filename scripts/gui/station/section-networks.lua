@@ -1,7 +1,7 @@
---- Abschnitt „Netzwerk“ im linken Kasten (Netze haben Namen, keine Zahlen):
---- oben das Heimatnetz als Auswahlliste mit Umbenennen-Knopf, darunter der Kasten „Verbunden mit“.
---- Verbindungen gelten für das ganze Netz auf dieser Oberfläche (Stern, siehe
---- scripts/stations/networks.lua), nicht nur für diese Station.
+--- Section "Network" in the left box (networks have names, not numbers):
+--- at the top the home network as a drop-down with a rename button, below it the box "Linked with".
+--- Links apply to the whole network on this surface (star, see
+--- scripts/stations/networks.lua), not only to this station.
 local Networks = require("scripts.stations.networks")
 local Unlocks = require("scripts.core.unlocks")
 local Elevators = require("scripts.compat.se-elevators")
@@ -10,7 +10,7 @@ local Nets = {}
 
 local DEFAULT_NETWORK = "default"
 
---- Netze, die sich mit dem Heimatnetz verbinden lassen (frei, nicht schon in einem Stern).
+--- Networks that can be linked with the home network (free, not already in a star).
 local function candidates(place, home, limit)
   local list = {}
   for _, name in ipairs(Networks.known()) do
@@ -21,12 +21,12 @@ local function candidates(place, home, limit)
   return list
 end
 
---- Verbundene Netze als Knöpfe; ein Klick löst die Verbindung. Ist das Heimatnetz selbst Partner,
---- steht hier sein Zentrum.
+--- Linked networks as buttons; a click removes the link. If the home network is a partner itself,
+--- its centre is shown here.
 function Nets.fill_chips(chips, star)
   chips.clear()
   local names = star.role == "partner" and { star.center } or star.partners
-  chips.visible = #names > 0 -- ohne Verbindungen keine leere Zeile
+  chips.visible = #names > 0 -- no empty row without links
   for _, name in ipairs(names) do
     local center = star.role == "partner"
     chips.add({
@@ -40,8 +40,8 @@ function Nets.fill_chips(chips, star)
   end
 end
 
---- Einträge der Liste „Netz hinzufügen“: nur Netze, die sich verbinden lassen. Kein Platzhalter-
---- Eintrag (sonst stünde er in der aufgeklappten Liste noch einmal).
+--- Entries of the list "Add network": only networks that can be linked. No placeholder
+--- entry (otherwise it would appear once more in the opened list).
 function Nets.fill_add(add, items)
   add.items = items
   if #add.items > 0 then add.selected_index = 0 end
@@ -49,9 +49,9 @@ function Nets.fill_add(add, items)
   add.tooltip = { #items > 0 and "utl-gui.networks-add-tooltip" or "utl-gui.networks-add-none" }
 end
 
---- Eingabezeile (Textfeld, ✓, ✗); `target` = „home“ (Heimatnetz umbenennen) oder „extra“
---- (neues Zusatznetz). Sie wird nur ein- und ausgeblendet, damit beim Tippen nichts neu
---- aufgebaut wird (sonst ginge der Fokus verloren).
+--- Input row (text field, ✓, ✗); `target` = "home" (rename the home network) or "extra"
+--- (new extra network). It is only shown and hidden so that nothing is rebuilt while
+--- typing (otherwise the focus would be lost).
 local function edit_row(parent, target)
   local row = parent.add({ type = "flow", direction = "horizontal" })
   row.visible = false
@@ -80,7 +80,7 @@ function Nets.build(parent, station)
   parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.network" },
     tooltip = { "utl-gui.network-tooltip" } })
 
-  -- Heimatnetz
+  -- home network
   local row = parent.add({ type = "flow", direction = "horizontal" })
   row.style.vertical_align = "center"
   row.add({ type = "sprite", style = "utl_entry_sprite", sprite = "virtual-signal/utl-network",
@@ -103,14 +103,14 @@ function Nets.build(parent, station)
     tooltip = { "utl-gui.network-rename-tooltip" }, tags = { utl_action = "network_rename" } })
   refs.home_edit, refs.home_field = edit_row(parent, "home")
 
-  -- Verbunden mit: Kasten über die volle Breite, darin die verbundenen Netze als Knöpfe und
-  -- darunter die Zeile zum Hinzufügen (vorhandenes Netz wählen oder mit „Neu“ anlegen).
+  -- Linked with: box across the full width, in it the linked networks as buttons and
+  -- below them the row for adding (choose an existing network or create one with "New").
   local box = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   box.style.padding = 8
   box.style.top_margin = 4
   box.style.horizontally_stretchable = true
   local stop = station.stop
-  -- Ort = Oberfläche + Team der Haltestelle (Verbindungen gelten je Ort)
+  -- place = surface + team of the train stop (links apply per place)
   local place = stop and stop.valid and Networks.place_of(stop)
   local limit = Unlocks.networks_limit(Unlocks.force_of(station))
   local star = place and Networks.star(place, cfg.network) or { partners = {} }
@@ -136,8 +136,8 @@ function Nets.build(parent, station)
   refs.new = add_row.add({ type = "button", style = "utl_net_new_button", caption = { "utl-gui.networks-new" },
     tooltip = { "utl-gui.networks-new-tooltip" }, tags = { utl_action = "network_new" } })
 
-  -- Hinzufügen sperren und sagen, warum: Partner (kein eigener Stern), Grenze erreicht bzw. noch
-  -- nicht erforscht, oder die Station hat keine Haltestelle (keine Oberfläche).
+  -- Lock adding and say why: partner (no star of its own), limit reached or not
+  -- researched yet, or the station has no train stop (no surface).
   local why
   if not place then
     why = { "utl-gui.status-no-stop" }
@@ -155,7 +155,7 @@ function Nets.build(parent, station)
   end
   refs.new_edit, refs.new_field = edit_row(box, "extra")
 
-  -- Space Exploration: Lieferungen über den Weltraumaufzug (Schalter je Netz und Team)
+  -- Space Exploration: deliveries via the space elevator (switch per network and team)
   if place and Elevators.available() then
     local _, force_index = Networks.split_place(place)
     local here = Elevators.at(place)
@@ -170,7 +170,7 @@ function Nets.build(parent, station)
   return refs
 end
 
---- Eingabezeile zeigen: `target` ist „home“ (Heimatnetz umbenennen) oder „extra“ (Netz anlegen).
+--- Show the input row: `target` is "home" (rename the home network) or "extra" (create a network).
 function Nets.start_edit(refs, target, text)
   local row, field = refs.home_edit, refs.home_field
   if target == "extra" then row, field = refs.new_edit, refs.new_field end
@@ -190,12 +190,12 @@ function Nets.stop_edit(refs, target)
   end
 end
 
---- Text der Eingabezeile eines Ziels.
+--- Text of the input row of a target.
 function Nets.edit_text(refs, target)
   return (target == "extra" and refs.new_field or refs.home_field).text
 end
 
---- Heimatnetz setzen; leer bedeutet „default“. Ein Netz ist nie Heimat- und Zusatznetz zugleich.
+--- Set the home network; empty means "default". A network is never home and extra network at once.
 function Nets.apply_home(cfg, text)
   local name = text and text:match("^%s*(.-)%s*$") or ""
   cfg.network = name ~= "" and name or DEFAULT_NETWORK
