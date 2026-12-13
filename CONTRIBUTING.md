@@ -53,9 +53,9 @@ folder, and your changes are gone.
 
 - [dev/architecture.md](dev/architecture.md): how UTL works inside
 - [dev/testing.md](dev/testing.md): how to run the tests
-- [dev/ideen.md](dev/ideen.md): open ideas (German)
-- [dev/pläne/](dev/pläne): plans of the larger changes (German)
-- [dev/grafik.md](dev/grafik.md): how the graphics are made (German)
+- [dev/ideas.md](dev/ideas.md): open ideas
+- [dev/plans/](dev/plans): plans of the larger changes
+- [dev/graphics.md](dev/graphics.md): how the graphics are made
 - [AGENTS.md](AGENTS.md): notes for AI assistants
 
 ## Factorio modding skill
