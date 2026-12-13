@@ -20,9 +20,15 @@ local TRIPS = {
   { "restladung ungleich, hier gleichmäßig geladen: keine warnung", { 750, 750 }, 1, pre = { 500, 0 } },
   { "restladung gleicht aus, hier ungleich geladen", { 0, 1000 }, 2, pre = { 1000, 0 } },
   { "wieder gleichmäßig", { 1000, 1000 }, 2 },
+  -- Gesperrte Slots (Rückmeldung in #21): Sie sind für die Ware offen und zählen als freier Platz. Voller Zug: je Wagen
+  -- 38 Slots bestellt, 2 gesperrt.
+  { "gesperrte slots: nur ein wagen im überlauf", { 4000, 3600 }, 3, locked = 2, order = 7600 },
+  { "gesperrte slots: alle wagen im überlauf", { 4000, 4000 }, 3, locked = 2, order = 7600 },
+  { "gesperrte slots, halb voller zug: ungleich", { 1200, 800 }, 4, locked = 2 },
+  { "gesperrte slots, halb voller zug: gleichmäßig", { 1000, 1000 }, 4, locked = 2 },
   -- zwei Anbieter mit je 1000: jeder wird für sich beurteilt ({ Mengen }, erwartet hier, erwartet beim zweiten)
-  { "zwei anbieter: nur der zweite lädt ungleich", { 500, 500 }, 2, two = { 800, 200 }, other = 1 },
-  { "zwei anbieter: nur der erste lädt ungleich", { 800, 200 }, 3, two = { 500, 500 }, other = 1 },
+  { "zwei anbieter: nur der zweite lädt ungleich", { 500, 500 }, 4, two = { 800, 200 }, other = 1 },
+  { "zwei anbieter: nur der erste lädt ungleich", { 800, 200 }, 5, two = { 500, 500 }, other = 1 },
 }
 
 local function stop(s, force, name, x, east)
@@ -122,8 +128,9 @@ function BalanceRound.watch(r, check)
     if trip.two then remote.call("utl", "set_map_config", "utl-multi-pickup", true) end
     supply(r.sources[1], trip.two and 1000 or 50000)
     supply(r.sources[2], trip.two and 1000 or 0)
-    r.loaded, r.short = {}, nil
-    request(r, 2000)
+    r.loaded, r.short, r.room = {}, nil, nil
+    remote.call("utl", "configure_station", r.prov.unit_number, { filter_load = true, locked_slots = trip.locked or 0 })
+    request(r, trip.order or 2000)
     go(r, "load")
   elseif r.phase == "load" and trip.pre and not r.loaded.pre and d and d.state == "to_provider" then
     r.loaded.pre = true
@@ -137,12 +144,16 @@ function BalanceRound.watch(r, check)
     end
     if not r.loaded[second] then
       r.loaded[second] = true
+      -- Gegenprobe: UTL hat die Wagen wirklich gefiltert, beim vollen Zug bis zum letzten Slot
+      local inventory = r.wagons[2].get_inventory(CARGO)
+      r.room = inventory.is_filtered() and inventory.get_insertable_count(IRON) or 0
       put(r, second and trip.two or trip[2])
     end
   elseif r.phase == "load" and d and d.state == "to_requester" then
     local fine = alerts(r.prov) == trip[3] and alerts(r.prov2) == (trip.other or 0) and not r.short
       and (not trip.two or r.loaded[true] == true) and (not trip.pre or r.loaded.pre == true)
-    check("R56 " .. trip[1], fine, serpent.line({ alerts(r.prov), alerts(r.prov2), zu_wenig = r.short, r.loaded[true] }))
+      and (not trip.locked or r.room >= (trip.order and 4000 or 1200))
+    check("R56 " .. trip[1], fine, serpent.line({ alerts(r.prov), alerts(r.prov2), zu_wenig = r.short, platz = r.room, r.loaded[true] }))
     go(r, "empty")
   elseif r.phase == "empty" and d and d.state == "unloading" then
     for _, wagon in ipairs(r.wagons) do
