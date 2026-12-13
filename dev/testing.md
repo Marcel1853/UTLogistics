@@ -9,7 +9,7 @@ not touched. Output of the tests is German.
 - Factorio 2.1. Set the path to the program: `export FACTORIO=/path/to/factorio/bin/x64/factorio`
 - The repository as a folder in Factorio's `mods` folder, next to `flib_*.zip`
 - For the ship test also the zips of Cargo Ships, its graphics mod and Robot256Lib
-- For lint: the submodule `dev/skills` and VS Code with the Lua and Factorio Modding Tool Kit (FMTK) extensions
+- For lint: the submodule `dev/skills/factorio-modding-skill` and VS Code with the Lua and Factorio Modding Tool Kit (FMTK) extensions
 
 ## Before a pull request
 

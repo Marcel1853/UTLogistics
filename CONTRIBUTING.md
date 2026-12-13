@@ -60,8 +60,9 @@ folder, and your changes are gone.
 
 ## Factorio modding skill
 
-`dev/skills` is a link to [MySkillsAi-s](https://github.com/Marcel1853/MySkillsAi-s): checked Factorio 2.1 knowledge, test
-templates and tools for AI assistants. To use it in Claude Code, copy the folder into your skills:
+`dev/skills/factorio-modding-skill` is a link to my Factorio skill: checked Factorio 2.1 knowledge, test templates and tools for
+AI assistants. It comes from [MySkillsAi-s](https://github.com/Marcel1853/MySkillsAi-s), branch `factorio-modding-skill`, which holds
+only this skill. To use it in Claude Code, copy the folder into your skills:
 
 ```
 cp -r dev/skills/factorio-modding-skill ~/.claude/skills/

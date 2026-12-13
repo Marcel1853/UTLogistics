@@ -12,7 +12,7 @@ failed=0
 
 lint_line() {
   local dir="$1" log="$OUT/lint-$1.txt"
-  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (dev/skills fehlt: git submodule update --init)"; return; fi
+  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (dev/skills/factorio-modding-skill fehlt: git submodule update --init)"; return; fi
   (cd "$MOD_DIR" && "$LINT" . "$dir") 2>&1 | tr '\r' '\n' > "$log"
   if grep -q "no problems found" "$log"; then
     echo "Lint $dir: sauber"
