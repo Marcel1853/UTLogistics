@@ -13,7 +13,7 @@ local Registry = require("scripts.stations.registry")
 local Blueprint = require("scripts.stations.blueprint")
 local Paste = require("scripts.stations.settings-paste")
 local Ask = require("scripts.parameter.fields")
-local Windows = require("scripts.parameter.windows")
+local Windows = require("scripts.gui.parameter.window")
 local util = require("util")
 
 local TOOL = "utl-param-planner"
