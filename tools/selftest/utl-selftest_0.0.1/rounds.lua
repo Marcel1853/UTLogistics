@@ -16,6 +16,7 @@ local Load = require("rounds-load") -- R49, R50
 local Stock = require("rounds-stock") -- R52
 local FuelRound = require("rounds-fuel") -- R53
 local PlaceRound = require("rounds-place") -- R55
+local BalanceRound = require("rounds-balance") -- R56
 
 --- R36: UTL-Ereignisse mitzählen (Anmeldung in on_init und on_load, siehe control.lua).
 function Rounds.listen()
@@ -230,6 +231,7 @@ function Rounds.build(check)
     r46 = BusyFit.build(), -- R46: „passt nicht“ nur bei echtem Einstellungsfehler (eigene Oberfläche)
     r47 = LampRound.build(), -- R47: farbige Haltestellen-Lampen (eigene Oberfläche)
     r52 = Stock.build(), -- R52: nie mehr zusagen, als in der Kiste liegt (GitHub #25)
+    r56 = BalanceRound.build(), -- R56: Warnung „Ungleich beladen“ (GitHub #21)
     r53 = FuelRound.build(), -- R53: Tankstelle bietet Treibstoff an (GitHub #22)
     r49 = Load.build(), -- R49/R50: Nachladen mit Ware im Wagen, Ladeliste beim Einfahren senken
     r48 = Job.build(), -- R48: Auftrags-Ausgabe und gesperrte Slots mit zwei Zügen (eigene Oberfläche)
@@ -454,13 +456,14 @@ function Rounds.watch(r, check)
   local r48_done = Job.watch(r.r48, check)
   local r52_done = Stock.watch(r.r52, check)
   local r53_done = FuelRound.watch(r.r53, check)
+  local r56_done = BalanceRound.watch(r.r56, check)
   if not r.r55 then
     r.r55 = true
     PlaceRound.run(check)
   end
   local others = r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
     and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
-    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done
+    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done
   local r49_done = Load.watch(r.r49, check, others)
   if (others and r49_done) or game.tick - r.start > 60000 then
     r.done = true

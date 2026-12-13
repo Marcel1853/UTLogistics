@@ -103,6 +103,14 @@ data:extend({
     maximum_value = 120,
     order = "d-aa",
   },
+  -- Warnen, wenn ein Anbieter die Wagen eines Zugs ungleich belädt (Standard aus; nur zum Prüfen der Stationen)
+  {
+    type = "bool-setting",
+    name = "utl-uneven-alert",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "d-ab",
+  },
   {
     type = "int-setting",
     name = "utl-default-provide-threshold",

@@ -1,7 +1,7 @@
 --- Warnungen wie bei LTN: Factorio-Warnungen (rechts unten, anklickbar, auf der Karte),
 --- pro Spieler in drei Gruppen abschaltbar (Einstellungen → Mod-Einstellungen → Spieler):
 ---   no_train  – Bedarf und Anbieter da, aber kein passender freier Zug
----   cargo     – Restladung, Fehlmenge beim Anbieter
+---   cargo     – Restladung, Fehlmenge beim Anbieter, Wagen ungleich beladen
 ---   train     – kein Weg, kein freies Depot, Tanken fehlgeschlagen, Lieferung abgebrochen, Zug steckt fest
 --- Gleiche Warnung (Schlüssel) höchstens alle REPEAT_TICKS, damit nichts flackert oder spammt.
 local PublicEvents = require("scripts.api.public-events")
@@ -23,6 +23,7 @@ local ICONS = {
   no_path = { type = "virtual", name = "signal-no-entry" },
   fuel = { type = "virtual", name = "signal-fuel" },
   canceled = { type = "virtual", name = "signal-deny" },
+  uneven = { type = "virtual", name = "signal-not-equal" },
   stuck = { type = "virtual", name = "signal-alert" },
 }
 

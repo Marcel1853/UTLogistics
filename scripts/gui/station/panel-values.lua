@@ -55,10 +55,12 @@ function Values.add_toggle(grid, cfg, toggle, force)
   })
 end
 
-function Values.build(parent, station)
+--- Abschnitte aufbauen: „Allgemein“ und „Anbieter“ in `left`, alle anderen in `right` (darf derselbe Kasten sein).
+function Values.build(left, right, station)
   local cfg = station.config
   for _, group in ipairs(Fields.groups) do
     if not group.options and group.visible(cfg) then
+      local parent = (group.name == "common" or group.name == "provider") and left or right
       local flow = parent.add({ type = "flow", direction = "vertical" })
       flow.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.section-" .. group.name } })
       local frame = flow.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })

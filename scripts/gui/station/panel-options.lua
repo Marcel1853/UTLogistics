@@ -1,5 +1,4 @@
 --- Reiter „Optionen“: Schalter, die keine Zahlen sind – Auftrags-/Depot-Ausgabe mit ihrem Platz, Station pausiert.
---- (Beim Stations-Kombinator ohne Reiter steht der Kasten über den Werten.)
 local Fields = require("scripts.stations.fields")
 local Unlocks = require("scripts.core.unlocks")
 local Values = require("scripts.gui.station.panel-values")
@@ -28,12 +27,10 @@ local function add_choices(parent, station, field)
   end
 end
 
---- `titled`: mit Überschrift (Fenster ohne Reiter).
-function Options.build(parent, station, titled)
+function Options.build(parent, station)
   local cfg, force = station.config, Unlocks.force_of(station)
   for _, group in ipairs(Fields.groups) do
     if group.options and group.visible(cfg) then
-      if titled then parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.tab-options" } }) end
       local frame = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
       frame.style.padding = 6
       frame.style.horizontally_stretchable = true

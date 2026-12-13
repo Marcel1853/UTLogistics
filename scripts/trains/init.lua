@@ -4,6 +4,7 @@ local Registry = require("scripts.stations.registry")
 local Depot = require("scripts.trains.depot")
 local DepotRoute = require("scripts.trains.depot-route")
 local Deliveries = require("scripts.deliveries.deliveries")
+local Balance = require("scripts.deliveries.wagon-balance")
 local Dispatch = require("scripts.dispatcher.dispatch")
 local Trim = require("scripts.dispatcher.trim")
 local Replan = require("scripts.trains.wagon-replan")
@@ -71,6 +72,7 @@ local function on_state(event)
       if before == "to_provider" and delivery.state == "loading" then
         Trim.on_arrival(delivery)
         Replan.check(delivery)
+        Balance.on_arrival(delivery)
       end
     else
       local unit = storage.stations.by_stop[stop.unit_number]
@@ -89,6 +91,7 @@ local function on_state(event)
     end
   elseif event.old_state == S.wait_station then
     if delivery then
+      Balance.on_depart(delivery)
       -- Lieferung fertig, Zug leer und betankt: direkt der nächste Auftrag statt ins Depot
       if Deliveries.on_depart(delivery) then
         local requester = Registry.get(delivery.requester)
