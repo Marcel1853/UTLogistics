@@ -1,24 +1,26 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.1.0
-Date: 2026-12-11
+Date: 2026-12-13
   Features:
     - Number fields accept k, M and G like Factorio's own: "16k" = 16000, "1.5k" = 1500, also in calculations ("2*16k"). Thanks to takacshello (#18).
     - The number fields of the parameter planner take the same input, including calculations like "4000*2". Invalid input keeps the previous value.
-    - New map setting "Lower the order to the stock on arrival" (off by default): if the provider has less than ordered when the train arrives, the train takes what is there and the rest is ordered again (GitHub issue #20).
+    - New map setting "Lower the order to the stock on arrival" (off by default): if the provider has less than ordered when the train arrives, the train takes what is there and the rest is ordered again. Thanks to ttomiczek (#20).
     - New command /utl-log (also a button in the window "Report a problem"): writes all trains with a job to a file for a GitHub issue - stuck ones first, what they wait for, cargo, the provider's stock per wire, the schedule and what happened so far. Works any time, even if nothing is wrong.
     - New command /utl-debug (admins only): window "Debug log" with the same information live in the game - stuck and waiting trains first, with a filter and "Show" for each train. It only calculates while it is open, a few trains at a time.
-    - Fuel station: new switch "Offer fuel" (off by default). Other trains can pick up locomotive fuel there, like at a provider, while trains still refuel at the same stop. With "Request fuel" also on, the requested amount stays there. Wagons of a refuelling train are locked meanwhile, and "max. trains" counts both kinds of trains (GitHub issue #22).
-    - New map setting "Alert when wagons are loaded unevenly" (off by default): when a train leaves a provider and one cargo wagon got more than one slot less of a good than another although it still had room, the station raises an alert - once, until a train leaves evenly loaded. Helps to find missing inserters or unequal chests (GitHub issue #21).
+    - Fuel station: new switch "Offer fuel" (off by default). Other trains can pick up locomotive fuel there, like at a provider, while trains still refuel at the same stop. With "Request fuel" also on, the requested amount stays there. Wagons of a refuelling train are locked meanwhile, and "max. trains" counts both kinds of trains. Thanks to ttomiczek (#22).
+    - New map setting "Alert when wagons are loaded unevenly" (off by default): when a train leaves a provider and one cargo wagon got more than one slot less of a good than another although it still had room, the station raises an alert - once, until a train leaves evenly loaded. Helps to find missing inserters or unequal chests. Thanks to ttomiczek (#21).
     - Station window: new tab "Options" with the job output, its position and "Station paused". The tab "Values" now only holds numbers. The window of the station combinator has the same tabs, in two columns.
-    - Job output and depot output: new option "Position of the output" - beside the train stop as before, or behind it (second tile from the rail, or directly at the rail), so the platform can stay two tiles wide. Its wires stay connected when you change the position (GitHub issue #23).
-    - Manager, tab "Stations": buttons to show only certain roles (provider, requester, depot ...), remembered per player (GitHub issue #26).
-    - Manager, tabs "Stations" and "Inventory": paused stations are marked "(paused)", also if their network or everything is paused (GitHub issues #26, #27).
+    - Job output and depot output: new option "Position of the output" - beside the train stop as before, or behind it (second tile from the rail, or directly at the rail), so the platform can stay two tiles wide. Its wires stay connected when you change the position. Thanks to ttomiczek (#23).
+    - Manager, tab "Stations": buttons to show only certain roles (provider, requester, depot ...), remembered per player. Thanks to ttomiczek (#26).
+    - Manager, tabs "Stations" and "Inventory": paused stations are marked "(paused)", also if their network or everything is paused. Thanks to ttomiczek (#26, #27).
     - Manager, tab "Networks": "(paused)" is now at the start of the entry, so it is no longer cut off.
     - Debug log: warns if the wagon filters and locked slots leave too little room for the ordered amount.
+  Changes:
+    - Developer documentation is now in the GitHub repository: how UTL works, how to run the tests and how to contribute. Thanks to ttomiczek (#24).
   Bugfixes:
     - Remote interface: "configure_station" now keeps number values within the limits of the station window.
-    - A station no longer counts its own signals as stock. If the job output was on the same wire as the chests (or the train stop sent the train contents to it), the provider offered more than it had while a train was loading, and the next train waited for goods that were never there. A requester asked for too much while unloading (GitHub issue #25).
-    - "Top up while loading" with locked slots or several goods: the wagon filters are now planned around the goods that are already in the wagons, and only as much is added as really fits. Before, the train could be overloaded with one good and wait for another one that no longer had enough slots (GitHub issue #19).
+    - A station no longer counts its own signals as stock. If the job output was on the same wire as the chests (or the stop had "Read train contents" on, which Factorio puts on both wires), the provider offered more than it had while a train was loading or leaving, and the next train waited for goods that were never there. A requester asked for too much while unloading. Thanks to ttomiczek (#25).
+    - "Top up while loading" with locked slots or several goods: the wagon filters are now planned around the goods that are already in the wagons, and only as much is added as really fits. Before, the train could be overloaded with one good and wait for another one that no longer had enough slots. Thanks to ttomiczek (#19).
     - Calculations like "4000*2" did nothing in the station values, in the settings and admin windows and for fluid amounts.
     - The station window no longer grows taller than the screen: the goods list of a storage station scrolls after 5 rows, and the tabs scroll if needed. Before, a storage station with many goods pushed the train stop window down and out of view.
     - The window "Report a problem" is centered again after it unfolds; before, its lower part was off the screen.

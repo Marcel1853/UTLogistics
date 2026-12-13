@@ -207,7 +207,9 @@ UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
   Mengen, die beim Überfahren lesbar bleiben, und k/M/G in Zahlenfeldern („16k“).
 - **ttomiczek** – viele genaue Fehlermeldungen und Ideen auf GitHub: Netze und Stationen pausieren,
   Qualität auf den Waren-Symbolen, Koordinaten im Manager, Züge nutzen ihre Restladung, gesperrte Slots
-  je Ware, die Auftrags-Ausgabe je Zug, den Auftrag beim Einfahren an den Bestand anpassen und mehr.
+  je Ware, die Auftrags-Ausgabe je Zug und ihr Platz, den Auftrag beim Einfahren an den Bestand anpassen,
+  Tankstellen, die Treibstoff anbieten, die Warnung bei ungleich beladenen Wagen, der Rollen-Filter im
+  Manager, die Doku für Entwickler und mehr.
 - **momift** – gemischte Kisten: Wagenfilter und die Auftrags-Ausgabe.
 - **NightWolf_89** – die Rolle „Aktiver Anbieter“ und die Auftrags-Ausgabe in Blaupausen.
 - **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.
