@@ -108,7 +108,8 @@ on the map, click a train to follow it.
 The Filter button next to the magnifier filters everything by one item or fluid – or just click a good's
 icon. Right-click the button to clear. You can set the window size yourself: Settings → Mod settings → Per
 player. Something wrong? **Report a problem** in the Alerts tab (or `/utl-report`) checks the usual settings
-first and builds a report for a GitHub issue.
+first and builds a report for a GitHub issue. `/utl-log` writes all trains with a job to a file you can
+attach: what they wait for, their cargo and what the provider has. Admins can watch the same live with `/utl-debug`.
 
 ![UTL Manager filtered by copper plate: only the two stations with copper plates are listed](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 

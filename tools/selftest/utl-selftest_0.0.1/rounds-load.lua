@@ -3,6 +3,7 @@
 --   R49 (GitHub #19): Nachladen, während schon Ware im Wagen liegt. Die zweite Ware ist größer als die erste (Reihenfolge
 --       der Filter dreht sich um); trotzdem muss die ganze Bestellung in die Wagen passen. Danach bis zum Rand nachladen.
 --   R50 (GitHub #20): Beim Einfahren ist weniger da als bestellt → Ladeliste sinkt; unter der Bedarfs-Schwelle nicht.
+--   R51 (13.12.2026): Zug-Log (/utl-log) ohne Auftrag, beim Laden und mit fehlender Ware beim Anbieter.
 local Load = {}
 
 local W = defines.wire_connector_id
@@ -92,6 +93,8 @@ local function delivery_of(r)
   end
 end
 
+local function has(text, part) return text ~= nil and text:find(part, 1, true) ~= nil end
+
 local function go(r, phase) r.phase, r.since = phase, game.tick end
 
 --- Liefert true, wenn beide Runden fertig sind. `ready` = alle anderen Runden sind fertig.
@@ -106,6 +109,8 @@ function Load.watch(r, check, ready)
   local d = delivery_of(r)
   local waited = game.tick - r.since
   if r.phase == "start" then
+    local log = remote.call("utl", "get_train_log", "player") or ""
+    check("R51 zug-log ohne auftrag", log:find("### Deliveries: ", 1, true) ~= nil and log:find("R49-Anbieter", 1, true) == nil, log)
     map("utl-load-timeout", 0) -- der Zug soll auf die ganze Bestellung warten
     map("utl-top-up", true)
     supply(r, 20000, 20000)
@@ -113,6 +118,10 @@ function Load.watch(r, check, ready)
     go(r, "load")
   elseif r.phase == "load" and d and d.state == "loading" then
     for _, wagon in ipairs(r.train.wagons) do wagon.get_inventory(CARGO).insert({ name = "iron-plate", count = 200 }) end
+    local log = remote.call("utl", "get_train_log", "player")
+    check("R51 zug-log beim laden", has(log, "R49-Anbieter -> R49-Abnehmer") and has(log, "waits for 100 iron-plate (provider has 20000)")
+      and has(log, "iron-plate: ordered 500, in train 400, provider stock 20000 (red wire 0, green wire 20000)")
+      and has(log, "ordered 500 iron-plate") and has(log, "arrived, loading") and has(log, "> R49-Anbieter*"), log)
     request(r, 500, 3000)
     go(r, "topped")
   elseif r.phase == "topped" and d and d.manifest[COPPER] then
@@ -171,6 +180,9 @@ function Load.watch(r, check, ready)
     go(r, "arrive2")
   elseif r.phase == "arrive2" and d and d.state == "loading" then
     check("R50 unter der bedarfs-schwelle wird nicht gesenkt", d.manifest[IRON] == 2000, serpent.line(d.manifest))
+    local log = remote.call("utl", "get_train_log", "player")
+    check("R51 zug-log: ware fehlt beim anbieter",
+      has(log, "waits for 2000 iron-plate (provider has 200) - NOT ENOUGH IN STOCK") and has(log, "### Last finished deliveries\n- "), log)
     return finish(r)
   end
   return false

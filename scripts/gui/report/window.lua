@@ -6,6 +6,7 @@
 --- Ein Mod kann keinen Browser öffnen und nichts in die Zwischenablage legen – darum markierter Text + Strg + C.
 local Checks = require("scripts.gui.report.checks")
 local Text = require("scripts.gui.report.report-text")
+local TrainLog = require("scripts.gui.report.train-log")
 
 local Report = {}
 
@@ -161,6 +162,11 @@ function Report.open(player)
   link_row.add({ type = "button", caption = { "utl-report.select" }, tags = { [TAG] = "select_link" } })
 
   heading(box, { "utl-report.attach-heading" })
+  local log_row = box.add({ type = "flow", direction = "horizontal" })
+  log_row.style.vertical_align = "center"
+  log_row.add({ type = "button", caption = { "utl-report.write-log" }, tooltip = { "utl-command.log-help" },
+    tags = { [TAG] = "write_log" } })
+  note(log_row, { "utl-report.write-log-hint" }).style.maximal_width = WIDTH - 220
   note(box, { "utl-report.attach-log" })
   note(box, { "utl-report.attach-save" })
   note(box, { "utl-report.attach-crash" })
@@ -183,6 +189,8 @@ function Report.handle(player, action, tags, element)
   if action == "close" then
     Report.close(player.index)
   elseif action == "confirm" then
+    w.report_box.visible = element.state
+    w.frame.force_auto_center() -- aufgeklappt ist es höher: sonst ragt es unten aus dem Bild
     return true
   elseif action == "option" then
     w.options[tags.option] = element.state
@@ -190,6 +198,8 @@ function Report.handle(player, action, tags, element)
   elseif action == "select_text" then
     w.text.select_all()
     w.text.focus()
+  elseif action == "write_log" then
+    TrainLog.write(player)
   elseif action == "select_link" then
     w.link.select_all()
     w.link.focus()

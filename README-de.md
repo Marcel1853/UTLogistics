@@ -111,6 +111,8 @@ Der Filter-Knopf neben der Lupe filtert alles nach einem Gegenstand oder einer F
 einfach auf ein Waren-Symbol. Rechtsklick auf den Knopf hebt den Filter auf. Die Fenstergröße stellst du selbst
 ein: Einstellungen → Mod-Einstellungen → Spieler. Stimmt etwas nicht? **Fehler melden** im Reiter Alarme (oder
 `/utl-report`) prüft erst die üblichen Einstellungen und baut dann einen Bericht für ein GitHub-Issue.
+`/utl-log` schreibt alle Züge mit Auftrag in eine Datei zum Anhängen: worauf sie warten, was sie geladen haben und
+was beim Anbieter liegt. Admins sehen dasselbe live mit `/utl-debug`.
 
 ![UTL-Manager gefiltert nach Kupferplatte: Nur die zwei Stationen mit Kupferplatten stehen in der Liste](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 

@@ -21,6 +21,7 @@ local Output = require("scripts.stations.output")
 local Statistics = require("scripts.deliveries.statistics")
 local Home = require("scripts.compat.se-home")
 local Reservations = require("scripts.deliveries.reservations")
+local Trail = require("scripts.deliveries.trail")
 local PublicEvents = require("scripts.api.public-events")
 
 local Deliveries = {}
@@ -205,11 +206,13 @@ function Deliveries.on_arrive(delivery, stop)
     Log.debug("Lieferung " .. delivery.id .. ": Zug " .. delivery.train_id .. " lädt an " .. Log.stop_name(stop) .. ".")
     Filters.repair(delivery) -- Slots, die beim Losschicken noch belegt waren
     train_at(pickup, delivery.train, "load")
+    Trail.add(delivery, "arrived, loading")
     PublicEvents.raise("on_delivery_state_changed", delivery)
   elseif delivery.state == "to_requester" and unit == stop_unit_of(delivery.requester) then
     delivery.state = "unloading"
     Log.debug("Lieferung " .. delivery.id .. ": Zug " .. delivery.train_id .. " entlädt an " .. Log.stop_name(stop) .. ".")
     train_at(delivery.requester, delivery.train, "unload")
+    Trail.add(delivery, "arrived, unloading")
     PublicEvents.raise("on_delivery_state_changed", delivery)
   end
 end
@@ -221,6 +224,7 @@ function Deliveries.on_depart(delivery)
     -- erster von zwei Anbietern fertig: weiter zum zweiten
     delivery.state = "to_provider"
     delivery.leg = 2
+    Trail.add(delivery, "left the first provider")
     train_at(delivery.provider, nil)
     release_provider(delivery)
     reread(delivery.provider)
@@ -287,6 +291,7 @@ function Deliveries.on_depart(delivery)
           "missing:" .. delivery.id)
       end
     end
+    Trail.add(delivery, "left the provider with", delivery.manifest)
     PublicEvents.raise("on_delivery_state_changed", delivery)
   elseif delivery.state == "unloading" then
     train_at(delivery.requester, nil)

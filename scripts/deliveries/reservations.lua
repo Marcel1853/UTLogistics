@@ -7,6 +7,7 @@
 local Output = require("scripts.stations.output")
 local Lamps = require("scripts.stations.lamps")
 local Shares = require("scripts.deliveries.shares")
+local Trail = require("scripts.deliveries.trail")
 
 local Reservations = {}
 
@@ -66,6 +67,7 @@ function Reservations.book(delivery)
   local deliveries = storage.deliveries
   for key, amount in pairs(Reservations.first_share(delivery)) do add(deliveries.outgoing, delivery.provider, key, amount) end
   for key, amount in pairs(delivery.manifest) do add(deliveries.incoming, delivery.requester, key, amount) end
+  Trail.add(delivery, "ordered", delivery.manifest)
   count_train(delivery.provider, 1)
   count_train(delivery.requester, 1)
   local second = delivery.second
@@ -83,6 +85,7 @@ function Reservations.lower(delivery, manifest)
     add(storage.deliveries.incoming, delivery.requester, key, -less)
   end
   delivery.manifest = manifest
+  Trail.add(delivery, "lowered to the stock:", manifest)
 end
 
 --- Reservierung beim (ersten) Anbieter freigeben (einmalig).

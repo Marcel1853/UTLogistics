@@ -8,6 +8,7 @@
 --- Flüssigkeiten nur dieselbe Sorte – ein Flüssigkeitswagen fasst nur eine.
 local Pause = require("scripts.dispatcher.pause")
 local Deliveries = require("scripts.deliveries.deliveries")
+local Trail = require("scripts.deliveries.trail")
 local Registry = require("scripts.stations.registry")
 local Depot = require("scripts.trains.depot")
 local Schedule = require("scripts.trains.schedule")
@@ -89,6 +90,7 @@ function TopUp.try(request)
             Deliveries.undo_top_up(delivery, request.key, take)
             return false
           end
+          Trail.add(delivery, "topped up by", { [request.key] = take })
           -- Ladefilter auf die neue Ladeliste bringen
           if delivery.state == "loading" then
             Replan.apply(delivery, locked)

@@ -327,7 +327,7 @@ Events.on(defines.events.on_player_removed, function(event) Rights.forget_player
 -- Entfernte Spieler: ihre Fenster-Einträge wegräumen (die Fenster selbst sind mit dem Spieler weg)
 Events.on(defines.events.on_player_removed, function(event)
   local index = event.player_index
-  for _, name in pairs({ "guis", "managers", "manager_prefs", "admin_windows", "readout_guis", "report_windows" }) do
+  for _, name in pairs({ "guis", "managers", "manager_prefs", "admin_windows", "readout_guis", "debug_windows", "report_windows" }) do
     local tbl = storage[name]
     if tbl then tbl[index] = nil end
   end

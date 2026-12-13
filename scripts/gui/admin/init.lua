@@ -1,17 +1,6 @@
---- Verdrahtet das Admin-Fenster mit Befehl und GUI-Events.
+--- Verdrahtet das Admin-Fenster mit den GUI-Events (Befehl: scripts/commands/admin.lua).
 local Events = require("scripts.core.events")
 local Admin = require("scripts.gui.admin.window")
-
---- /utl-admin: Fenster öffnen bzw. schließen (nur Admins).
-commands.add_command("utl-admin", { "utl-command.admin-help" }, function(command)
-  local player = command.player_index and game.get_player(command.player_index)
-  if not player then return end
-  if not player.admin then
-    player.print({ "utl-command.admin-only" })
-    return
-  end
-  if Admin.get(player.index) then Admin.close(player.index) else Admin.open(player) end
-end)
 
 local function context(event)
   local element = event.element

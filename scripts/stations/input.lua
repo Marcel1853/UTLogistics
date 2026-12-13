@@ -1,4 +1,6 @@
 --- Liest die Eingangssignale einer Station – egal ob UTL-Combinator oder UTL-Haltestelle.
+local Util = require("scripts.lib.util")
+
 local Input = {}
 
 local W = defines.wire_connector_id
@@ -15,6 +17,21 @@ function Input.read(station)
   if not entity.valid then return nil end
   local c = CONNECTORS[station.kind]
   return entity.get_signals(c[1], c[2])
+end
+
+--- Menge einer Ware (Schlüssel) je Kabel: rot, grün. Für /utl-log: hängt dieselbe Kiste an beiden Farben, zählt sie
+--- doppelt – hier sieht man es.
+function Input.per_wire(station, key)
+  local entity = station.entity
+  if not entity.valid then return 0, 0 end
+  local counts = {}
+  for i, connector in ipairs(CONNECTORS[station.kind]) do
+    counts[i] = 0
+    for _, s in pairs(entity.get_signals(connector) or {}) do
+      if Util.signal_key(s.signal) == key then counts[i] = counts[i] + s.count end
+    end
+  end
+  return counts[1], counts[2]
 end
 
 --- Hängt überhaupt ein Kabel (rot oder grün) am Eingang? Für den Hinweis im Stationsfenster.

@@ -6,6 +6,7 @@ local Networks = require("scripts.stations.networks")
 local Deliveries = require("scripts.deliveries.deliveries")
 local PublicEvents = require("scripts.api.public-events")
 local Stuck = require("scripts.deliveries.stuck")
+local TrainLog = require("scripts.gui.report.train-log")
 local Rights = require("scripts.core.rights")
 local util = require("util")
 
@@ -66,6 +67,12 @@ function More.get_train(train_id)
     stuck_minutes = delivery and Stuck.minutes(delivery) or nil,
     held_by = trains.held[train_id], -- Mod, der ihn festhält (hold_train)
   }
+end
+
+--- Text von /utl-log für ein Team (Name): alle Züge mit Auftrag, Ladung, Bestand und Verlauf. nil = Team unbekannt.
+function More.get_train_log(force)
+  local index = force_index(force)
+  return index and (TrainLog.build(index)) or nil
 end
 
 --- Freie Züge in Depots: Liste { id, network, depot, length, surface, force }.

@@ -1,13 +1,6 @@
---- Verdrahtet das Fenster „Fehler melden“ mit Befehl und GUI-Events.
+--- Verdrahtet das Fenster „Fehler melden“ mit den GUI-Events (Befehl: scripts/commands/report.lua).
 local Events = require("scripts.core.events")
 local Report = require("scripts.gui.report.window")
-
---- /utl-report: Fenster öffnen bzw. schließen.
-commands.add_command("utl-report", { "utl-command.report-help" }, function(command)
-  local player = command.player_index and game.get_player(command.player_index)
-  if not player then return end
-  if Report.get(player.index) then Report.close(player.index) else Report.open(player) end
-end)
 
 local function context(event)
   local element = event.element
