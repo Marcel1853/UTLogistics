@@ -19,6 +19,12 @@ function Input.read(station)
   return entity.get_signals(c[1], c[2])
 end
 
+--- Nummer des Netzes am roten (1) bzw. grünen (2) Eingang, nil ohne Kabel.
+function Input.network_id(station, index)
+  local network = station.entity.get_circuit_network(CONNECTORS[station.kind][index])
+  return network and network.network_id
+end
+
 --- Menge einer Ware (Schlüssel) je Kabel: rot, grün. Für /utl-log: hängt dieselbe Kiste an beiden Farben, zählt sie
 --- doppelt – hier sieht man es.
 function Input.per_wire(station, key)

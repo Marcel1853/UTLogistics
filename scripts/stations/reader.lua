@@ -6,6 +6,7 @@ local Util = require("scripts.lib.util")
 local Input = require("scripts.stations.input")
 local Registry = require("scripts.stations.registry")
 local StorageReader = require("scripts.stations.storage-reader")
+local OwnSignals = require("scripts.stations.own-signals")
 
 local Reader = {}
 
@@ -21,7 +22,8 @@ end
 -- Wiederverwendete Arbeitstabelle [key] = Netto-Menge (nur Lua-Zustand, kein storage).
 local net = {}
 
-local function collect(signals, cfg)
+local function collect(station, cfg)
+  local signals = Input.read(station)
   for key in pairs(net) do net[key] = nil end
   if signals then
     for i = 1, #signals do
@@ -30,6 +32,7 @@ local function collect(signals, cfg)
       if key then net[key] = (net[key] or 0) + s.count end
     end
   end
+  OwnSignals.subtract(station, net) -- eigener Auftrag und Zuginhalt am selben Kabel sind kein Bestand
   -- Lager rechnet mit Grenzen statt mit Anforderungs-Slots (storage-reader.lua)
   local requests = cfg.mode ~= "storage" and cfg.request_map
   if requests then
@@ -95,7 +98,7 @@ end
 function Reader.read(station)
   if not station.entity.valid then return end
   local cfg = station.config
-  collect(Input.read(station), cfg)
+  collect(station, cfg)
   if cfg.mode == "storage" then
     StorageReader.apply(station, net, cfg)
   else
@@ -121,7 +124,7 @@ function Reader.stock(station)
     Reader.read(station)
     return station.provide
   end
-  collect(Input.read(station), station.config)
+  collect(station, station.config)
   local stock = {}
   for key, n in pairs(net) do stock[key] = n end
   return stock

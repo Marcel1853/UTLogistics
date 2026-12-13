@@ -155,7 +155,11 @@ function Output.write(station, heading, depots)
 
   local deliveries = storage.deliveries
   local goods, sign = job_here(station.unit)
-  for key, amount in pairs(goods) do put(key, sign * amount) end
+  local sent = {}
+  for key, amount in pairs(goods) do
+    put(key, sign * amount)
+    sent[key] = sign * amount
+  end
   if station.config.roles.depot then
     DepotOutput.write(station, put_signal, depots)
   else
@@ -178,13 +182,15 @@ function Output.write(station, heading, depots)
   put_signal("utl-paused", Pause.station(station) and 1 or 0)
 
   local sig = output.unit_number .. "|" .. table.concat(parts, ";")
-  if station.output_sig == sig then return end
+  if station.output_sig == sig and station.output_goods then return end
   local behavior = output.get_or_create_control_behavior()
   local section = behavior.get_section(1) or behavior.add_section()
   if not section then return end
   section.filters = {}
   for i, slot in ipairs(slots) do section.set_slot(i, slot) end
   station.output_sig = sig
+  -- gesendete Waren merken: der Leser zieht sie ab, wenn sie am eigenen Eingang ankommen (own-signals.lua)
+  station.output_before, station.output_goods, station.output_tick = station.output_goods, sent, game.tick
 end
 
 --- Eine Station zum Neuschreiben vormerken (aus deliveries.lua bei jeder Reservierung).
