@@ -269,7 +269,8 @@ function Tab.refresh(refs, manager)
     items[i] = { "utl-manager.network-entry", Filter.name(manager, net.name, net.surface), #net.stations,
       net.idle, net.deliveries }
     if Pause.network(Networks.place(net.surface, manager.force or 1), net.name) then
-      items[i] = { "", items[i], " ", { "utl-manager.network-paused" } }
+      -- vorn, sonst wird es bei langen Einträgen abgeschnitten (ohne Farbe: auf dem gelben Balken unlesbar)
+      items[i] = { "", { "utl-manager.network-paused" }, " ", items[i] }
     end
     -- Warnzeichen vor Netzen, denen etwas Grundlegendes fehlt
     if check_of and NetCheck.has_warning(check_of(net.surface, net.name)) then

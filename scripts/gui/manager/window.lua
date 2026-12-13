@@ -23,7 +23,7 @@ local Manager = {}
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
 -- Bei jedem Umbau des Fensters erhöhen (alte Fenster werden dann geschlossen statt aufgefrischt).
-local GUI_VERSION = 22 -- 22: Reiter „Rechte“ · 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
+local GUI_VERSION = 23 -- 23: Rollen-Filter · 22: Reiter „Rechte“ · 21: Pause-Knopf/Titel · 20: Netz pausieren · 19: Netzwerk-Check · 18: Ware anklicken, Zustand gemerkt · 8: Reiter „Statistik“ · 9: Anheften, Blättern · 10: Spalten sortieren · 11: kleiner Pfeil
 -- 12: Aufzug-Häkchen im Reiter „Netzwerke“ · 13: Reiter von Add-ons (register_manager_tab) · 14: Waren-Filter
 -- 15: Waren-Filter größer und mit Beschriftung „Filter“ · 16: Fenster größer und einstellbar
 -- 17: Einstellungen und Inventar mit Kästen

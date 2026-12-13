@@ -7,6 +7,9 @@ Date: 2026-12-11
     - New map setting "Lower the order to the stock on arrival" (off by default): if the provider has less than ordered when the train arrives, the train takes what is there and the rest is ordered again (GitHub issue #20).
     - New command /utl-log (also a button in the window "Report a problem"): writes all trains with a job to a file for a GitHub issue - stuck ones first, what they wait for, cargo, the provider's stock per wire, the schedule and what happened so far. Works any time, even if nothing is wrong.
     - New command /utl-debug (admins only): window "Debug log" with the same information live in the game - stuck and waiting trains first, with a filter and "Show" for each train. It only calculates while it is open, a few trains at a time.
+    - Manager, tab "Stations": buttons to show only certain roles (provider, requester, depot ...), remembered per player (GitHub issue #26).
+    - Manager, tabs "Stations" and "Inventory": paused stations are marked "(paused)", also if their network or everything is paused (GitHub issues #26, #27).
+    - Manager, tab "Networks": "(paused)" is now at the start of the entry, so it is no longer cut off.
     - Debug log: warns if the wagon filters and locked slots leave too little room for the ordered amount.
   Bugfixes:
     - A station no longer counts its own signals as stock. If the job output was on the same wire as the chests (or the train stop sent the train contents to it), the provider offered more than it had while a train was loading, and the next train waited for goods that were never there. A requester asked for too much while unloading (GitHub issue #25).

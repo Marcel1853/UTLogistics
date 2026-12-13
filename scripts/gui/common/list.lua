@@ -4,6 +4,8 @@
 local List = {}
 
 List.MAX_ROWS = 200
+--- Hinweis „(pausiert)“ bei einer Station, orange damit er auffällt.
+List.PAUSED = { "", "[color=1,0.6,0.2]", { "utl-manager.network-paused" }, "[/color]" }
 
 --- Maßstab für alle Breiten: Fenstergröße des Spielers ÷ Standardgröße. Der Manager setzt ihn vor
 --- jedem Aufbau und Auffrischen (Einstellung „Breite des UTL-Managers“).

@@ -1,10 +1,11 @@
---- Reiter „Inventar“ (wie LTN Manager): links alle angebotenen, angeforderten und unterwegs
+--- Reiter „Inventar“: links alle angebotenen, angeforderten und unterwegs
 --- befindlichen Waren im Netz; Klick auf eine Ware zeigt rechts, wo sie liegt und wohin sie fährt.
 local Widgets = require("scripts.gui.common.widgets")
 local List = require("scripts.gui.common.list")
 local Section = require("scripts.gui.common.section")
 local flib_format = require("__flib__.format")
 local Filter = require("scripts.gui.manager.surface-filter")
+local Pause = require("scripts.dispatcher.pause")
 
 local Tab = {}
 
@@ -117,6 +118,7 @@ local function detail(refs, key, totals, manager)
       local row = box_row(stations)
       -- zu lange Namen werden gekürzt statt die rechte Seite zu verbreitern
       List.station_label(row, nil, station.stop.backer_name, station.stop).style.horizontally_squashable = true
+      if Pause.station(station) then row.add({ type = "label", caption = List.PAUSED }) end
       pusher(row)
       local grid = Widgets.slot_grid(row, 1)
       if provide then Widgets.add_slot(grid, key, provide, "provide") end

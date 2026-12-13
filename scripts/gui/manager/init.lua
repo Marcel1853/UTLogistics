@@ -8,6 +8,7 @@ local List = require("scripts.gui.common.list")
 local Networks = require("scripts.stations.networks")
 local Unlocks = require("scripts.core.unlocks")
 local Filter = require("scripts.gui.manager.surface-filter")
+local RoleFilter = require("scripts.gui.manager.role-filter")
 local TeamConfig = require("scripts.core.team-config")
 local Teams = require("scripts.core.teams")
 local Config = require("scripts.core.config")
@@ -174,6 +175,9 @@ Events.on(defines.events.on_gui_click, function(event)
       manager.ware_filter = kind .. "|" .. name
       Manager.refresh(event.player_index)
     end
+  elseif action == "role_filter" then
+    RoleFilter.toggle(event.player_index, tags.role)
+    Manager.refresh(event.player_index)
   elseif action == "ware" then
     manager.ware = manager.ware ~= tags.key and tags.key or nil
     Manager.refresh(event.player_index)
