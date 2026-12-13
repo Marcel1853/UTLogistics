@@ -8,6 +8,7 @@ local C = require("scripts.core.constants")
 local Builder = require("scripts.gui.common.builder")
 local Main = require("scripts.gui.station.panel-main")
 local Values = require("scripts.gui.station.panel-values")
+local Options = require("scripts.gui.station.panel-options")
 local RequestsSection = require("scripts.gui.station.section-requests")
 local Goods = require("scripts.gui.station.section-goods")
 local CleanupSection = require("scripts.gui.station.section-cleanup")
@@ -25,7 +26,7 @@ local NAME = "utl_station_window"
 local DOCK = "utl_station_dock"
 -- Bei jedem Umbau des Fensters erhöhen: offene Fenster aus alten Spielständen werden dann
 -- geschlossen statt mit falschem Aufbau aufgefrischt.
-local GUI_VERSION = 23 -- 23: Reiter scrollen statt über den Bildschirm hinaus · 22: Schalter „pausiert“ · 21: 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
+local GUI_VERSION = 24 -- 24: Reiter „Optionen“ (Ausgabe, Platz, pausiert) · 23: Reiter scrollen statt über den Bildschirm hinaus · 22: Schalter „pausiert“ · 21: 21: Hinweise und „Warum kommt kein Zug?“ unter dem Status · 11: Netzwerk-Abschnitt aufgeräumt · 12: Cleanup-Angebot · 13: Lager · 14: Rechnen mit s
 -- 20: Andock-Panel im freien Modus (Knöpfe links/rechts/frei am Haltestellenfenster)
 -- 19: Rollen und Abschnitte von Add-ons (Schnittstelle für andere Mods)
 -- 18: Position des Panels wählbar (links/rechts/frei), Tankstelle „Treibstoff anfordern“
@@ -208,16 +209,19 @@ function Window.open(player, station, standalone)
   local is_stop = station.kind == "stop"
   local frame = create_frame(player, station, standalone)
   if keep_location and frame.parent == player.gui.screen then frame.location = keep_location end
-  local left_parent, right_parent, tabs
+  local left_parent, right_parent, options_parent, tabs
   if is_stop then
-    -- Panel an der Haltestelle: zwei Reiter statt alles untereinander (passt auf den Bildschirm).
+    -- Panel an der Haltestelle: drei Reiter statt alles untereinander (passt auf den Bildschirm).
     tabs = frame.add({ type = "tabbed-pane" })
     local tab_station = tabs.add({ type = "tab", caption = { "utl-gui.tab-station" } })
     local tab_values = tabs.add({ type = "tab", caption = { "utl-gui.tab-values" } })
+    local tab_options = tabs.add({ type = "tab", caption = { "utl-gui.tab-options" } })
     left_parent = tab_page(tabs, player)
     right_parent = tab_page(tabs, player)
+    options_parent = tab_page(tabs, player)
     tabs.add_tab(tab_station, left_parent)
     tabs.add_tab(tab_values, right_parent)
+    tabs.add_tab(tab_options, options_parent)
     tabs.selected_tab_index = keep_tab or 1
   else
     local boxes = frame.add({ type = "flow", direction = "horizontal" })
@@ -234,6 +238,7 @@ function Window.open(player, station, standalone)
   local goods = Goods.build(left, station)
 
   local right = box(right_parent, is_stop and LEFT_WIDTH or RIGHT_WIDTH)
+  Options.build(options_parent and box(options_parent, LEFT_WIDTH) or right, station, not is_stop)
   Values.build(right, station)
   CleanupSection.build(right, station)
   -- Abschnitte von Add-ons (register_gui_section): leeren Flow übergeben, das Add-on baut darin
@@ -278,7 +283,7 @@ function Window.refresh_all()
   end
 end
 
---- Reiter des Haltestellen-Panels wählen (1 = Station, 2 = Werte); der Combinator hat keine Reiter.
+--- Reiter des Haltestellen-Panels wählen (1 = Station, 2 = Werte, 3 = Optionen); der Combinator hat keine Reiter.
 function Window.select_tab(player_index, index)
   local gui = Window.get(player_index)
   if gui and gui.tabs and gui.tabs.valid then gui.tabs.selected_tab_index = index end

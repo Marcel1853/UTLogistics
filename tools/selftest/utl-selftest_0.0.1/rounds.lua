@@ -15,6 +15,7 @@ local Job = require("rounds-job") -- R48
 local Load = require("rounds-load") -- R49, R50
 local Stock = require("rounds-stock") -- R52
 local FuelRound = require("rounds-fuel") -- R53
+local PlaceRound = require("rounds-place") -- R55
 
 --- R36: UTL-Ereignisse mitzählen (Anmeldung in on_init und on_load, siehe control.lua).
 function Rounds.listen()
@@ -453,6 +454,10 @@ function Rounds.watch(r, check)
   local r48_done = Job.watch(r.r48, check)
   local r52_done = Stock.watch(r.r52, check)
   local r53_done = FuelRound.watch(r.r53, check)
+  if not r.r55 then
+    r.r55 = true
+    PlaceRound.run(check)
+  end
   local others = r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
     and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
     and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done

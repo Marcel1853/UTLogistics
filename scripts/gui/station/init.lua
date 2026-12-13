@@ -8,6 +8,7 @@ local Reader = require("scripts.stations.reader")
 local Window = require("scripts.gui.station.window")
 local Main = require("scripts.gui.station.panel-main")
 local Values = require("scripts.gui.station.panel-values")
+local Options = require("scripts.gui.station.panel-options")
 local Fields = require("scripts.stations.fields")
 local RequestsSection = require("scripts.gui.station.section-requests")
 local CleanupSection = require("scripts.gui.station.section-cleanup")
@@ -186,6 +187,8 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
       local toggle = Fields.toggles[tags.key]
       changed(event, station, toggle ~= nil and toggle.rebuild == true) -- neue Abschnitte → Fenster neu
     end
+  elseif tags.utl_action == "value_pick" then
+    if Options.pick(station.config, tags.key, tags.value) then changed(event, station, true) end
   elseif tags.utl_action == "storage_leftover" then
     StorageSection.set_leftover(station.config, event.element.state)
     changed(event, station, true)

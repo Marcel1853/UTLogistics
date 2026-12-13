@@ -214,7 +214,8 @@ local interface = {
           -- sonst verlöre { cleanup = { offer = … } } die Warenliste
           for sub, v in pairs(value) do cfg[key][sub] = v end
         else
-          cfg[key] = value
+          local field = Fields.by_key[key]
+          cfg[key] = field and Fields.clamp(field, value) or value
         end
       end
     end

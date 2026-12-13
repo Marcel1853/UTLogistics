@@ -18,33 +18,12 @@ local Unlocks = require("scripts.core.unlocks")
 local DepotOutput = require("scripts.stations.depot-output")
 local Pause = require("scripts.dispatcher.pause")
 local Shares = require("scripts.deliveries.shares")
+local Place = require("scripts.stations.output-place")
 
 local Output = {}
 
 -- Stationen je Takt: die Ausgabe ändert sich nur beim Anlegen und Abschließen von Lieferungen.
 local PER_TICK = 20
-
--- Richtung der Haltestelle → Vektor nach rechts (dort steht die Ausgabe, weg vom Gleis).
-local RIGHT = {
-  [defines.direction.north] = { 1, 0 },
-  [defines.direction.east] = { 0, 1 },
-  [defines.direction.south] = { -1, 0 },
-  [defines.direction.west] = { 0, -1 },
-}
-
---- Platz für die Ausgabe: direkt an der Kante der Haltestelle (die ist 2 × 2 groß), also
---- 1,5 Felder neben ihr. Ist dort etwas im Weg – meist ein Gleis –, rückt sie feldweise weiter
---- nach außen und zur Not auf die andere Seite.
-local function place_for(stop)
-  local right = RIGHT[stop.direction] or RIGHT[defines.direction.north]
-  local p = stop.position
-  local spots = {}
-  for _, step in ipairs({ 1.5, 2.5, 3.5 }) do
-    spots[#spots + 1] = { x = p.x + right[1] * step, y = p.y + right[2] * step }
-  end
-  spots[#spots + 1] = { x = p.x - right[1] * 1.5, y = p.y - right[2] * 1.5 }
-  return spots
-end
 
 --- Ausgabe einer Station holen oder anlegen. nil, wenn die Station keine Haltestelle hat oder
 --- die Ausgabe abgeschaltet ist. Depots bekommen die Depot-Ausgabe; wechselt die Rolle, wird das
@@ -63,8 +42,16 @@ function Output.ensure(station)
 
   local surface = stop.surface
   local output
-  for _, position in ipairs(place_for(stop)) do
-    local area = { { position.x - 0.6, position.y - 0.6 }, { position.x + 0.6, position.y + 0.6 } }
+  -- Platz hinter der Haltestelle gewählt: zuerst dort, ist er belegt, am gewohnten Platz (mit Hinweis im Fenster)
+  local place = station.config.output_place or 1
+  local spots = {}
+  if place ~= 1 and not Place.ghost_waits(stop, place, name) then
+    spots[1] = { at = Place.spots(stop, place)[1], place = place }
+  end
+  for _, position in ipairs(Place.spots(stop, 1)) do spots[#spots + 1] = { at = position, place = 1 } end
+  for _, spot in ipairs(spots) do
+    local position = spot.at
+    local area = Place.area(position)
     -- Schon vorhanden (Spielstand, Klon) oder als Geist aus einer Blaupause? Nicht die Ausgabe
     -- einer Nachbarstation übernehmen (dichte Haltestellenreihen) – selten, deshalb ohne Index.
     output = surface.find_entities_filtered({ area = area, name = name })[1]
@@ -86,10 +73,14 @@ function Output.ensure(station)
         end
       end
     end
-    output = output or surface.create_entity({
-      name = name, position = position, force = stop.force, raise_built = false,
-    })
-    if output then break end
+    if not output and (spot.place == 1 or Place.free(stop, position)) then
+      output = surface.create_entity({ name = name, position = position, force = stop.force, raise_built = false })
+    end
+    if output then
+      station.output_place = spot.place
+      station.output_blocked = spot.place ~= place or nil
+      break
+    end
   end
   if not output then return nil end
   output.operable = false   -- die Signale setzt UTL
@@ -102,7 +93,7 @@ end
 --- Ausgabe entfernen (Station weg oder abgeschaltet).
 function Output.destroy(station)
   local output = station.output
-  station.output = nil
+  station.output, station.output_place, station.output_blocked = nil, nil, nil
   if output and output.valid then output.destroy() end
 end
 
@@ -228,6 +219,7 @@ end
 --- Einstellung geändert oder Haltestelle neu verbunden: Ausgabe anlegen bzw. entfernen.
 function Output.refresh(station)
   if station.config.output and Config.get().station_output and Unlocks.loading(Unlocks.force_of(station)) then
+    if not Place.move(station) then Output.destroy(station) end -- dort wartet ein Geist: den nimmt Output.ensure
     Output.write(station)
   else
     Output.destroy(station)

@@ -5,7 +5,8 @@ local Util = require("scripts.lib.util")
 
 local Fields = {}
 
---- Gruppen in Anzeige-Reihenfolge. `visible(cfg)` entscheidet, ob der Abschnitt erscheint.
+--- Gruppen in Anzeige-Reihenfolge. `visible(cfg)` entscheidet, ob der Abschnitt erscheint. `options`: steht im
+--- Reiter „Optionen“ (gui/station/panel-options.lua) statt bei den Werten.
 Fields.groups = {
   {
     name = "common",
@@ -15,9 +16,19 @@ Fields.groups = {
       { key = "max_train_length", signal = "utl-max-train-length", default = 0, min = 0 },
       { key = "max_trains", signal = "utl-max-trains", default = 0, min = 0 },
     },
+  },
+  {
+    name = "options",
+    options = true,
+    visible = function() return true end,
+    fields = {
+      -- Platz der Auftrags-/Depot-Ausgabe (output-place.lua): Auswahlpunkte unter dem Schalter `output`
+      { key = "output_place", signal = "utl-output-place", default = 1, min = 1, max = 3, below = "output" },
+    },
     toggles = {
       -- am Depot heißt derselbe Schalter „Depot-Ausgabe“ (eigenes Bauteil, eigene Signale)
       { key = "output", signal = "utl-station-output", setting = "station_output", research = "utl-loading-control",
+        rebuild = true,
         depot = { label = "depot-output", signal = "utl-depot-output" } },
       -- pausiert: keine neuen Lieferungen von/zu dieser Station, Züge eines pausierten Depots bleiben stehen (GitHub #10)
       { key = "paused", signal = "utl-station-paused" },

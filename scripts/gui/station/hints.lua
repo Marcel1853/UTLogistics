@@ -69,6 +69,7 @@ local function next_step(station)
   local stop, cfg = station.stop, station.config
   if not (stop and stop.valid) then return nil end -- sagt schon die Zustandszeile
   local roles = cfg.roles
+  if station.output_blocked then return { "utl-gui.output-blocked" } end
   if cfg.mode == "station" and not (cfg.provide or cfg.request) then return { "utl-gui.hint-role" } end
   -- Anbieter, Abnehmer und Lager lesen die Kiste über das Kabel: ohne Kabel hält UTL einen Abnehmer für leer und
   -- schickt immer wieder Züge (Marcel, 06.12.: Hinweis fehlte bei einem Abnehmer)

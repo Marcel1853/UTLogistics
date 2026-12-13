@@ -47,6 +47,7 @@ local SIGNALS = {
   { "utl-logo", { { icon = "__UTLogistics__/graphics/icons/utl-logo.png", icon_size = 64 } } },
   -- Rolle als Zahl (Einstellungs-Kombinator, Blaupausen-Parameter): 1 Anbieter … 9 aktiver Anbieter + Abnehmer
   { "utl-role", icon("train-stop.png", "signal_R.png") },
+  { "utl-output-place", icon("constant-combinator.png", "signal-map-marker.png") },
   { "utl-station-output", icon("constant-combinator.png", "signal-lightning.png") },
   { "utl-station-paused", { { icon = ICONS .. "train-stop.png", icon_size = 64 },
     { icon = PAUSE, icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
@@ -110,6 +111,7 @@ local FLAT = {
   ["utl-depot-priority"] = flat("depot-garage-flat", "signal", "signal-star"),
   ["utl-network"] = flat("network"),
   ["utl-role"] = flat("train-stop", "signal", "signal_R"),
+  ["utl-output-place"] = flat("output", "signal", "signal-map-marker"),
   ["utl-station-output"] = flat("output", "signal", "signal-lightning"),
   ["utl-station-paused"] = { { icon = "__UTLogistics__/graphics/icons/signals/flat/train-stop.png", icon_size = 64 },
     { icon = PAUSE, icon_size = 64, scale = 0.25, shift = { 8, 8 } } },

@@ -36,7 +36,7 @@ local function add_row(grid, cfg, field)
 end
 
 --- Schalterzeile (ja/nein) im selben Raster wie die Zahlen.
-local function add_toggle(grid, cfg, toggle, force)
+function Values.add_toggle(grid, cfg, toggle, force)
   local locked = toggle.research and not Unlocks.loading(force)
   local variant = cfg.roles.depot and toggle.depot or nil -- z. B. „Depot-Ausgabe“ statt „Auftrags-Ausgabe“
   local label = variant and variant.label or toggle.key
@@ -58,7 +58,7 @@ end
 function Values.build(parent, station)
   local cfg = station.config
   for _, group in ipairs(Fields.groups) do
-    if group.visible(cfg) then
+    if not group.options and group.visible(cfg) then
       local flow = parent.add({ type = "flow", direction = "vertical" })
       flow.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.section-" .. group.name } })
       local frame = flow.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
@@ -67,7 +67,7 @@ function Values.build(parent, station)
       grid.style.cell_padding = 2
       grid.style.column_alignments[1] = "center"
       for _, field in ipairs(group.fields) do add_row(grid, cfg, field) end
-      for _, toggle in ipairs(group.toggles or {}) do add_toggle(grid, cfg, toggle, Unlocks.force_of(station)) end
+      for _, toggle in ipairs(group.toggles or {}) do Values.add_toggle(grid, cfg, toggle, Unlocks.force_of(station)) end
     end
   end
 end
