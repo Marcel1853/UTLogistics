@@ -8,7 +8,7 @@ local Ask = {}
 
 -- Rollen-Nummern (settings-combinator.lua): 1 Anbieter, 2 aktiver Anbieter, 3 Abnehmer,
 -- 4 Anbieter + Abnehmer, 5 Depot, 6 Tankstelle, 7 Cleanup, 8 Lager, 9 aktiver Anbieter + Abnehmer
-local PROVIDER = { [1] = true, [2] = true, [4] = true, [9] = true }
+local PROVIDER = { [1] = true, [2] = true, [4] = true, [6] = true, [9] = true } -- Tankstelle: Treibstoff anbieten
 local REQUEST_SLOT = { [3] = true, [4] = true, [6] = true, [9] = true } -- Tankstelle: Treibstoff anfordern
 local DEPOT = { [5] = true }
 local FUEL = { [6] = true }
@@ -23,6 +23,7 @@ Ask.list = {
   { key = "role", kind = "role", tab = "general" },
   { key = "network", kind = "network", tab = "general" },
   { key = "fuel_request", kind = "toggle", roles = FUEL, tab = "goods" },
+  { key = "fuel_provide", kind = "toggle", roles = FUEL, tab = "goods" },
   { key = "request", kind = "request", roles = REQUEST_SLOT, tab = "goods" },
   { key = "min_train_length", kind = "number", tab = "general" },
   { key = "max_train_length", kind = "number", tab = "general" },

@@ -50,6 +50,8 @@ end
 --- dann die Gesamtmenge beider Halte.
 function Deliveries.create(record, provider, requester, manifest, fuel_stop, via, second)
   local train = record.train
+  -- Tankstelle ist zugleich der Anbieter: kein eigener Tankhalt, der Zug tankt beim Laden
+  if fuel_stop and fuel_stop == provider.stop then fuel_stop = nil end
   -- Zeitlimits des Teams, dem der Zug gehört (sonst Kartenwert)
   local force = train.front_stock and train.front_stock.force
   local timeouts = { load = TeamConfig.get(force, "load_timeout"), unload = TeamConfig.get(force, "unload_timeout"),

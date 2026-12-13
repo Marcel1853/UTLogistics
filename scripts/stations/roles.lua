@@ -18,7 +18,9 @@ function Roles.derive(cfg)
   -- Lager: nimmt an und gibt ab; mit „Restladung annehmen“ zugleich Ziel für Restladung
   local storage_mode = cfg.mode == "storage"
   roles.storage = storage_mode
+  -- Tankstelle mit „Treibstoff anbieten“: andere Züge holen hier Treibstoff ab (reader.lua: nur Lok-Treibstoff)
   roles.provider = (station and cfg.provide) or (offers and true) or storage_mode
+    or (cfg.mode == "fuel" and cfg.fuel_provide == true)
   -- Tankstelle mit „Treibstoff anfordern“: ihre Anforderungs-Slots gelten wie bei einem Abnehmer
   roles.requester = (station and cfg.request) or storage_mode or (cfg.mode == "fuel" and cfg.fuel_request == true)
   roles.depot = cfg.mode == "depot"

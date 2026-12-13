@@ -51,7 +51,8 @@ Jede Station bekommt eine Rolle:
 - **Aktiver Anbieter** – wird geleert, auch wenn keiner fragt: zuerst zu Abnehmern, dann ins Lager,
   der Rest zum Cleanup.
 - **Depot** – hier warten leere Züge.
-- **Tankstelle** – Züge fahren hin, wenn eine Lok unter 40 % fällt.
+- **Tankstelle** – Züge fahren hin, wenn eine Lok unter 40 % fällt. Auf Wunsch fordert sie ihren
+  Treibstoff selbst an oder bietet anderen Stationen Treibstoff an.
 - **Cleanup** – Züge mit Restladung werden hier geleert.
 - **Lager** – hält einen Bestand zwischen Minimum und Maximum: darunter fordert es an, darüber bietet
   es an.

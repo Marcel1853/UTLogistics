@@ -3,6 +3,8 @@
 --   R49 (GitHub #19): Nachladen, während schon Ware im Wagen liegt. Die zweite Ware ist größer als die erste (Reihenfolge
 --       der Filter dreht sich um); trotzdem muss die ganze Bestellung in die Wagen passen. Danach bis zum Rand nachladen.
 --   R50 (GitHub #20): Beim Einfahren ist weniger da als bestellt → Ladeliste sinkt; unter der Bedarfs-Schwelle nicht.
+--   R54 (GitHub #25): dieselbe Kiste an Rot UND Grün zählt doppelt (Factorio zählt beide Kabel zusammen). „Bestellung bei
+--       Ankunft senken“ hilft dagegen nicht, denn es liest denselben doppelten Bestand; das Zug-Log zeigt beide Kabel.
 --   R51 (13.12.2026): Zug-Log (/utl-log) ohne Auftrag, beim Laden und mit fehlender Ware beim Anbieter.
 local Load = {}
 
@@ -172,6 +174,23 @@ function Load.watch(r, check, ready)
     for _, wagon in ipairs(r.train.wagons) do wagon.get_inventory(CARGO).clear() end
     go(r, "pause")
   elseif r.phase == "pause" and not d and waited > 600 then
+    r.source.get_wire_connector(W.circuit_red, true).connect_to(r.prov.get_wire_connector(W.circuit_red, true))
+    supply(r, 1000, 0)
+    request(r, 2000, 0)
+    go(r, "both")
+  elseif r.phase == "both" and d and d.state == "loading" then
+    check("R54 kiste an beiden kabeln zählt doppelt, senken hilft nicht", d.manifest[IRON] == 2000, serpent.line(d.manifest))
+    local log = remote.call("utl", "get_train_log", "player")
+    check("R54 zug-log zeigt beide kabel", has(log, "(red wire 1000, green wire 1000)"), log)
+    request(r, 0, 0)
+    fill(r, "iron-plate", 2000)
+    go(r, "left2")
+  elseif r.phase == "left2" and d and d.state == "unloading" then
+    for _, wagon in ipairs(r.train.wagons) do wagon.get_inventory(CARGO).clear() end
+    r.source.get_wire_connector(W.circuit_red, true).disconnect_from(r.prov.get_wire_connector(W.circuit_red, true))
+    supply(r, 0, 0)
+    go(r, "pause2")
+  elseif r.phase == "pause2" and not d and waited > 600 then
     supply(r, 2000, 0)
     request(r, 2000, 0)
     go(r, "way2")

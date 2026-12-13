@@ -54,9 +54,11 @@ Fields.groups = {
     name = "fuel",
     visible = function(cfg) return cfg.roles.fuel end,
     fields = {},
-    -- Tankstelle fordert ihren Treibstoff selbst an (Anforderungs-Slots, Standard aus)
+    -- Tankstelle fordert ihren Treibstoff selbst an (Anforderungs-Slots) und/oder gibt welchen ab (GitHub #22);
+    -- beides Standard aus
     toggles = {
       { key = "fuel_request", signal = "utl-fuel-request", rebuild = true },
+      { key = "fuel_provide", signal = "utl-fuel-provide", rebuild = true },
     },
   },
   {

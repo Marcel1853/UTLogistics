@@ -24,6 +24,7 @@ local TrainEvents = require("scripts.trains.train-events")
 local PublicEvents = require("scripts.api.public-events")
 local Jobs = require("scripts.trains.jobs")
 local RefuelTarget = require("scripts.trains.refuel-target")
+local RefuelLock = require("scripts.trains.refuel-lock")
 
 local S = defines.train_state
 
@@ -127,6 +128,7 @@ local function on_state_and_events(event)
   local train = event.train
   local id = train.id
   local delivery = storage.deliveries.by_train[id]
+  RefuelLock.clear(id) -- Tanken vorbei: vor on_state, der Anschlussauftrag setzt dort schon neue Ladefilter
   on_state(event)
   -- Ereignisse an andere Mods: Ein Empfänger darf den Zug dabei umbauen (an-/abkuppeln) – danach ist
   -- `train` ungültig, also vor jedem weiteren Zugriff prüfen.

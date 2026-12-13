@@ -51,17 +51,43 @@ function Util.stack_size(key)
 end
 
 local fuel_filters = nil
+local fuel_categories = nil
+
+--- Brennstoff-Kategorien aller Lok-Prototypen als Menge (leer, wenn es nur E-Loks gibt).
+local function locomotive_categories()
+  if fuel_categories then return fuel_categories end
+  fuel_categories = {}
+  for _, proto in pairs(prototypes.get_entity_filtered({ { filter = "type", type = "locomotive" } })) do
+    local burner = proto.burner_prototype
+    for category in pairs(burner and burner.fuel_categories or {}) do fuel_categories[category] = true end
+  end
+  return fuel_categories
+end
+
+local fuel_cache = {}
+
+--- Ist die Ware Treibstoff, den Loks verbrennen? (Gleiche Auswahl wie `locomotive_fuel_filters`.)
+function Util.is_locomotive_fuel(key)
+  local cached = fuel_cache[key]
+  if cached ~= nil then return cached end
+  local kind, name = Util.split_key(key)
+  local proto = kind == "item" and prototypes.item[name]
+  local categories = locomotive_categories()
+  local fits = false
+  if proto and proto.fuel_value > 0 then
+    fits = next(categories) == nil
+    for _, category in pairs(proto.fuel_categories or {}) do fits = fits or categories[category] == true end
+  end
+  fuel_cache[key] = fits
+  return fits
+end
 
 --- Auswahl-Filter „Treibstoff, den Loks verbrennen“ (Tankstelle): Brennstoff-Kategorien aller
 --- Lok-Prototypen (Vanilla: chemical) – Uran-Brennelemente oder Fusionsbrennstoff passen nicht in
 --- Fahrzeuge. Ohne Kategorien (nur E-Loks) alles mit Brennwert.
 function Util.locomotive_fuel_filters()
   if fuel_filters then return fuel_filters end
-  local categories = {}
-  for _, proto in pairs(prototypes.get_entity_filtered({ { filter = "type", type = "locomotive" } })) do
-    local burner = proto.burner_prototype
-    for category in pairs(burner and burner.fuel_categories or {}) do categories[category] = true end
-  end
+  local categories = locomotive_categories()
   local list = {}
   for category in pairs(categories) do
     list[#list + 1] = { filter = "fuel-category", ["fuel-category"] = category, mode = #list > 0 and "or" or nil }

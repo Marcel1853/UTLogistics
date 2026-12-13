@@ -104,7 +104,7 @@ function ServiceStops.candidates(train, network, role)
       elseif stop and stop.valid and cfg.roles[role] and stop.surface_index == surface
         and stop.force_index == force
         and Networks.related(place, cfg.network, network) and length_ok(cfg, length)
-        and Capacity.has_room(stop, cfg, heading) then
+        and Capacity.has_room(stop, cfg, heading, nil, Capacity.deliveries_heading(station)) then
         list[#list + 1] = { stop = stop, config = cfg }
       end
     end

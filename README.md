@@ -51,7 +51,8 @@ Each station gets a role:
 - **Active provider** – gets emptied even if nobody asks: first to requesters, then to storages,
   the rest to cleanup.
 - **Depot** – empty trains wait here.
-- **Fuel station** – trains go here when a locomotive drops below 40 %.
+- **Fuel station** – trains go here when a locomotive drops below 40 %. If you like, it orders
+  its own fuel or offers fuel to other stations.
 - **Cleanup** – trains that still have cargo get emptied here.
 - **Storage** – keeps a stock between a minimum and a maximum: below the minimum it requests, above it
   it offers.

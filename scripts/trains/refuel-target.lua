@@ -11,6 +11,7 @@
 local Config = require("scripts.core.config")
 local Fuel = require("scripts.trains.fuel")
 local Registry = require("scripts.stations.registry")
+local RefuelLock = require("scripts.trains.refuel-lock")
 
 local RefuelTarget = {}
 
@@ -25,7 +26,7 @@ function RefuelTarget.target()
   return math.min(100, math.max(target, (cfg.fuel_threshold or 0) + MARGIN))
 end
 
---- Index des UTL-Tankhalts, an dem der Zug gerade wartet; sonst nil.
+--- Index des UTL-Tankhalts, an dem der Zug gerade wartet, und die Station; sonst nil.
 local function fuel_wait_index(train)
   if not (train.valid and train.state == defines.train_state.wait_station) then return nil end
   local stop = train.station
@@ -40,7 +41,7 @@ local function fuel_wait_index(train)
   local wait = record.wait_conditions
   if not (wait and #wait == 2 and wait[1].type == "fuel_full" and wait[2].type == "inactivity"
     and wait[2].ticks == FUEL_INACTIVITY) then return nil end
-  return index
+  return index, station
 end
 
 --- Zugzustand geändert (trains/init.lua): Ankunft an einer Tankstelle merken, Abfahrt vergessen.
@@ -50,8 +51,10 @@ function RefuelTarget.state_changed(train)
     refueling = {}
     storage.trains.refueling = refueling
   end
-  if train.state == defines.train_state.wait_station and fuel_wait_index(train) then
+  local _, station = fuel_wait_index(train)
+  if station then
     refueling[train.id] = train
+    RefuelLock.set(train, station) -- Station bietet auch Treibstoff an: Wagen sperren, solange er tankt
   else
     refueling[train.id] = nil
   end
@@ -59,6 +62,7 @@ end
 
 --- Heartbeat: wartende Züge prüfen und losschicken, sobald das Ziel erreicht ist.
 function RefuelTarget.check()
+  RefuelLock.sweep()
   local refueling = storage.trains.refueling
   if not (refueling and next(refueling)) then return end
   local target = RefuelTarget.target()

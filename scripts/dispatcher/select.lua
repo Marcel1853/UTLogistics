@@ -12,6 +12,8 @@ local Pause = require("scripts.dispatcher.pause")
 local Index = require("scripts.dispatcher.index")
 local Reach = require("scripts.dispatcher.reach")
 local Fuel = require("scripts.trains.fuel")
+local Capacity = require("scripts.trains.capacity")
+local Pending = require("scripts.trains.pending")
 local Fields = require("scripts.stations.fields")
 local Warn = require("scripts.dispatcher.no-train-alerts")
 local Elevators = require("scripts.compat.se-elevators")
@@ -38,7 +40,13 @@ local function has_room(station)
   local limit = station.config.max_trains
   if limit > 0 and Deliveries.trains_at(station.unit) >= limit then return false end
   local stop = station.stop
-  return not (stop and stop.valid) or stop.trains_count < stop.trains_limit
+  if not (stop and stop.valid) then return true end
+  if station.config.fuel_provide and station.config.roles.fuel then
+    -- Tankstelle, die auch Treibstoff abgibt: tankende Züge belegen dieselben Plätze
+    return Capacity.has_room(stop, station.config, {}, nil,
+      Pending.count(stop.unit_number) + Capacity.deliveries_heading(station))
+  end
+  return stop.trains_count < stop.trains_limit
 end
 
 local function usable(station)

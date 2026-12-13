@@ -7,6 +7,7 @@ Date: 2026-12-11
     - New map setting "Lower the order to the stock on arrival" (off by default): if the provider has less than ordered when the train arrives, the train takes what is there and the rest is ordered again (GitHub issue #20).
     - New command /utl-log (also a button in the window "Report a problem"): writes all trains with a job to a file for a GitHub issue - stuck ones first, what they wait for, cargo, the provider's stock per wire, the schedule and what happened so far. Works any time, even if nothing is wrong.
     - New command /utl-debug (admins only): window "Debug log" with the same information live in the game - stuck and waiting trains first, with a filter and "Show" for each train. It only calculates while it is open, a few trains at a time.
+    - Fuel station: new switch "Offer fuel" (off by default). Other trains can pick up locomotive fuel there, like at a provider, while trains still refuel at the same stop. With "Request fuel" also on, the requested amount stays there. Wagons of a refuelling train are locked meanwhile, and "max. trains" counts both kinds of trains (GitHub issue #22).
     - Manager, tab "Stations": buttons to show only certain roles (provider, requester, depot ...), remembered per player (GitHub issue #26).
     - Manager, tabs "Stations" and "Inventory": paused stations are marked "(paused)", also if their network or everything is paused (GitHub issues #26, #27).
     - Manager, tab "Networks": "(paused)" is now at the start of the entry, so it is no longer cut off.

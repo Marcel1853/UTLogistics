@@ -19,6 +19,15 @@ function Pending.counts()
   return counts
 end
 
+--- Wie viele Züge sind zu dieser einen Haltestelle unterwegs?
+function Pending.count(unit)
+  local count = 0
+  for _, units in pairs(map()) do
+    if units[unit] then count = count + 1 end
+  end
+  return count
+end
+
 --- Fahrt(en) vormerken. `stops` darf Lücken enthalten (`pairs`, nicht `ipairs`).
 function Pending.reserve(train_id, stops)
   local units = map()[train_id] or {}

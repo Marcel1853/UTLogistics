@@ -34,9 +34,17 @@ local function collect(station, cfg)
   end
   OwnSignals.subtract(station, net) -- eigener Auftrag und Zuginhalt am selben Kabel sind kein Bestand
   -- Lager rechnet mit Grenzen statt mit Anforderungs-Slots (storage-reader.lua)
-  local requests = cfg.mode ~= "storage" and cfg.request_map
+  local fuel = cfg.mode == "fuel"
+  -- Tankstelle ohne „Treibstoff anfordern“: Einträge in den Slots wirken nicht, auch nicht als Reserve
+  local requests = cfg.mode ~= "storage" and not (fuel and not cfg.fuel_request) and cfg.request_map
   if requests then
     for key, count in pairs(requests) do net[key] = (net[key] or 0) - count end
+  end
+  -- Tankstelle mit „Treibstoff anbieten“: anderes als Lok-Treibstoff am Kabel wird nicht angeboten
+  if fuel and cfg.fuel_provide then
+    for key, n in pairs(net) do
+      if n > 0 and not Util.is_locomotive_fuel(key) then net[key] = 0 end
+    end
   end
 end
 

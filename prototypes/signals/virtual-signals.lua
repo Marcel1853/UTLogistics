@@ -41,6 +41,7 @@ local SIGNALS = {
   { "utl-request-min-load", icon("requester-chest.png", "signal-percent.png") },
   { "utl-depot-priority", icon("train-stop.png", "signal-star.png") },
   { "utl-fuel-request", arrow("coal.png", "signal-input.png") },
+  { "utl-fuel-provide", arrow("coal.png", "signal-output.png") },
   { "utl-network", icon("radar.png", "signal_N.png") },
   -- UTL-Logo als Signal (Schaltungen, Anzeigen, Kartenmarker)
   { "utl-logo", { { icon = "__UTLogistics__/graphics/icons/utl-logo.png", icon_size = 64 } } },
@@ -105,6 +106,7 @@ local FLAT = {
   ["utl-request-priority"] = flat("requester-chest", "signal", "signal-star"),
   ["utl-request-min-load"] = flat("requester-chest", "signal", "signal-percent"),
   ["utl-fuel-request"] = flat("fuel-pump-flat", "arrows", "signal-input"),
+  ["utl-fuel-provide"] = flat("fuel-pump-flat", "arrows", "signal-output"),
   ["utl-depot-priority"] = flat("depot-garage-flat", "signal", "signal-star"),
   ["utl-network"] = flat("network"),
   ["utl-role"] = flat("train-stop", "signal", "signal_R"),
