@@ -14,6 +14,7 @@ local LampRound = require("rounds-lamps") -- R47
 local Job = require("rounds-job") -- R48
 local Load = require("rounds-load") -- R49, R50
 local Stock = require("rounds-stock") -- R52
+local Wiring = require("rounds-wiring") -- R57
 local FuelRound = require("rounds-fuel") -- R53
 local PlaceRound = require("rounds-place") -- R55
 local BalanceRound = require("rounds-balance") -- R56
@@ -29,6 +30,7 @@ function Rounds.listen()
       if name == "on_delivery_created" and not (event.train and event.train.valid) then storage.r36.bad = true end
       Api.record(name, event)
       Api2.record(name, event)
+      if name == "on_delivery_state_changed" then Wiring.on_state(storage.r57, event) end
     end)
   end
 end
@@ -231,6 +233,7 @@ function Rounds.build(check)
     r46 = BusyFit.build(), -- R46: „passt nicht“ nur bei echtem Einstellungsfehler (eigene Oberfläche)
     r47 = LampRound.build(), -- R47: farbige Haltestellen-Lampen (eigene Oberfläche)
     r52 = Stock.build(), -- R52: nie mehr zusagen, als in der Kiste liegt (GitHub #25)
+    r57 = Wiring.build(), -- R57: Verkabelung aus GitHub #25 (Zuginhalt an Rot, Kisten an Grün)
     r56 = BalanceRound.build(), -- R56: Warnung „Ungleich beladen“ (GitHub #21)
     r53 = FuelRound.build(), -- R53: Tankstelle bietet Treibstoff an (GitHub #22)
     r49 = Load.build(), -- R49/R50: Nachladen mit Ware im Wagen, Ladeliste beim Einfahren senken
@@ -455,6 +458,7 @@ function Rounds.watch(r, check)
   local r47_done = LampRound.watch(r.r47, check)
   local r48_done = Job.watch(r.r48, check)
   local r52_done = Stock.watch(r.r52, check)
+  local r57_done = Wiring.watch(r.r57, check)
   local r53_done = FuelRound.watch(r.r53, check)
   local r56_done = BalanceRound.watch(r.r56, check)
   if not r.r55 then
@@ -463,7 +467,7 @@ function Rounds.watch(r, check)
   end
   local others = r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
     and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
-    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done
+    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done and r57_done
   local r49_done = Load.watch(r.r49, check, others)
   if (others and r49_done) or game.tick - r.start > 60000 then
     r.done = true

@@ -22,7 +22,7 @@ end
 -- Wiederverwendete Arbeitstabelle [key] = Netto-Menge (nur Lua-Zustand, kein storage).
 local net = {}
 
-local function collect(station, cfg)
+local function collect(station, cfg, leaving)
   local signals = Input.read(station)
   for key in pairs(net) do net[key] = nil end
   if signals then
@@ -32,7 +32,7 @@ local function collect(station, cfg)
       if key then net[key] = (net[key] or 0) + s.count end
     end
   end
-  OwnSignals.subtract(station, net) -- eigener Auftrag und Zuginhalt am selben Kabel sind kein Bestand
+  OwnSignals.subtract(station, net, leaving) -- eigener Auftrag und Zuginhalt am selben Kabel sind kein Bestand
   -- Lager rechnet mit Grenzen statt mit Anforderungs-Slots (storage-reader.lua)
   local fuel = cfg.mode == "fuel"
   -- Tankstelle ohne „Treibstoff anfordern“: Einträge in den Slots wirken nicht, auch nicht als Reserve
@@ -102,11 +102,11 @@ local function rebuild(station, cfg)
   storage.stations.dirty[station.unit] = true
 end
 
---- Liest eine Station sofort (z. B. nach einer Änderung im Fenster).
-function Reader.read(station)
+--- Liest eine Station sofort (z. B. nach einer Änderung im Fenster). `leaving` (optional) = Zug, der gerade abfährt.
+function Reader.read(station, leaving)
   if not station.entity.valid then return end
   local cfg = station.config
-  collect(station, cfg)
+  collect(station, cfg, leaving)
   if cfg.mode == "storage" then
     StorageReader.apply(station, net, cfg)
   else

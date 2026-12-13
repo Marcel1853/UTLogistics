@@ -169,10 +169,10 @@ local function remove(delivery, canceled)
   Heartbeat.update_registration()
 end
 
---- Station sofort neu lesen, damit der nächste Dispatch-Lauf echte Bestände sieht.
-local function reread(unit)
+--- Station sofort neu lesen, damit der nächste Dispatch-Lauf echte Bestände sieht. `train` = der abfahrende Zug.
+local function reread(unit, train)
   local station = Registry.get(unit)
-  if station then Reader.read(station) end
+  if station then Reader.read(station, train) end
 end
 
 local function stop_unit_of(unit)
@@ -229,7 +229,7 @@ function Deliveries.on_depart(delivery)
     Trail.add(delivery, "left the first provider")
     train_at(delivery.provider, nil)
     release_provider(delivery)
-    reread(delivery.provider)
+    reread(delivery.provider, delivery.train)
     Output.mark(delivery.second.unit)
     -- Hat der erste weniger geladen (Zeitlimit)? Dann am zweiten nur bis „Geladenes + sein Anteil“
     -- warten – sonst wartet der Zug dort auf Ware, die für ihn nicht reserviert ist.
@@ -260,7 +260,7 @@ function Deliveries.on_depart(delivery)
     Output.mark(delivery.requester) -- „Züge unterwegs hierher“ am Abnehmer
     release_provider(delivery)
     Reservations.release_second(delivery)
-    reread(Reservations.pickup_unit(delivery))
+    reread(Reservations.pickup_unit(delivery), delivery.train)
     -- Weniger geladen als bestellt (Zeitlimit, Wartebedingung von Hand/Interrupt beendet)?
     -- Dann Ladeliste und „unterwegs“ beim Abnehmer auf das tatsächlich Geladene setzen – sonst
     -- bestellt der Abnehmer bis zum Entladen zu wenig nach.
@@ -298,7 +298,7 @@ function Deliveries.on_depart(delivery)
   elseif delivery.state == "unloading" then
     train_at(delivery.requester, nil)
     remove(delivery)
-    reread(delivery.requester)
+    reread(delivery.requester, delivery.train)
     Log.debug("Lieferung " .. delivery.id .. " fertig")
     PublicEvents.raise("on_delivery_completed", delivery)
     -- Nicht alles losgeworden (z. B. Interrupt, Wartebedingung geändert): zur Cleanup-Station.
