@@ -1,4 +1,4 @@
---- Rechter Kasten (wie LTN Combinator): Abschnitte „Allgemein“, „Anbieter“, „Abnehmer“,
+--- Rechter Kasten: Abschnitte „Allgemein“, „Anbieter“, „Abnehmer“,
 --- „Depot“. Jede Zeile: Reset-Knopf | Symbol | Beschriftung | … | Zahlenfeld.
 local Fields = require("scripts.stations.fields")
 local Util = require("scripts.lib.util")

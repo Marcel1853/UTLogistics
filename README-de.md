@@ -196,7 +196,8 @@ online geht. Dazu gibt es automatische Tests in
 Ryzen 7 5700G ohne Grafikkarte.
 
 Fehlerberichte und Ideen helfen sehr – am besten in der
-[Diskussion](https://mods.factorio.com/mod/UTLogistics/discussion).
+[Diskussion](https://mods.factorio.com/mod/UTLogistics/discussion). Du willst selbst an UTL mitarbeiten? Dann fang mit
+[CONTRIBUTING.md](https://github.com/Marcel1853/UTLogistics/blob/main/CONTRIBUTING.md) an (Englisch).
 
 ## Danke
 

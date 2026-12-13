@@ -1,4 +1,4 @@
---- Zeilenliste für Tabellen-Reiter (wie LTN Manager): Kopfzeile + Scroll-Bereich mit einer
+--- Zeilenliste für Tabellen-Reiter: Kopfzeile + Scroll-Bereich mit einer
 --- hellen Box pro Zeile. Beim Auffrischen werden nur die Zeilen neu befüllt, der
 --- Scroll-Bereich bleibt bestehen – so springt die Liste nicht jede Sekunde nach oben.
 local List = {}

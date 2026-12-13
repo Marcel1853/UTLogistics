@@ -1,4 +1,4 @@
--- Rundkurs aus Marcels Blaupause (docs/blaupausen/rundkurs_tipps.txt): Gleise, Signale, sechs
+-- Rundkurs aus Marcels Blaupause: Gleise, Signale, sechs
 -- Bahnhöfe auf Ausbuchtungen – oben zwei nach Osten, unten zwei nach Westen, links und rechts je
 -- ein Depot. Je Seite ist einer eine normale Haltestelle mit UTL-Combinator (Kabel schon gesetzt).
 -- Genutzt von den Szenen „Netzwerke“ und „Lager“.

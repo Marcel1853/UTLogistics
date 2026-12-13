@@ -1,4 +1,4 @@
--- Eigene Signale für die Stationswerte (wie bei LTN). Sie dienen als Symbole im Fenster
+-- Eigene Signale für die Stationswerte. Sie dienen als Symbole im Fenster
 -- und können später auch per Schaltung gesetzt werden.
 local ICONS = "__base__/graphics/icons/"
 -- eigenes Pause-Abzeichen (rot-orange mit zwei Balken, auch im Shortcut „Alle Lieferungen pausieren“)

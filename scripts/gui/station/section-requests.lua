@@ -1,4 +1,4 @@
---- Anforderungs-Slots mit Mengen-Editor (wie „Output signals“ bei LTN Combinator):
+--- Anforderungs-Slots mit Mengen-Editor:
 --- Slot anklicken → Ware wählen → Menge in Stacks oder Stück eingeben → ✓.
 --- Rechtsklick auf einen Slot leert ihn.
 local Requests = require("scripts.stations.requests")

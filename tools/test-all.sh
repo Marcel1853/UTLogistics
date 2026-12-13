@@ -7,12 +7,12 @@ set -uo pipefail
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-LINT="$MOD_DIR/docs/factorio-modding-skill/scripts/lint.sh"
+LINT="$MOD_DIR/dev/skills/factorio-modding-skill/scripts/lint.sh"
 failed=0
 
 lint_line() {
   local dir="$1" log="$OUT/lint-$1.txt"
-  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (docs/factorio-modding-skill fehlt)"; return; fi
+  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (dev/skills fehlt: git submodule update --init)"; return; fi
   (cd "$MOD_DIR" && "$LINT" . "$dir") 2>&1 | tr '\r' '\n' > "$log"
   if grep -q "no problems found" "$log"; then
     echo "Lint $dir: sauber"

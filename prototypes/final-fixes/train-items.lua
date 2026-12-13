@@ -99,12 +99,12 @@ if mode == "auto" then
   end
 end
 
--- Zug-Steuerung, die kein Zug-Typ ist (eigene + bekannte Mods).
+-- Zug-Steuerung, die kein Zug-Typ ist (eigene Bauteile und feste Kennungen aus anderen Mods).
 local TRAIN_CIRCUITS = {
   C.station_combinator,
   C.network_combinator,
-  "ltn-combinator",                                                     -- LTN Combinator Modernized
-  "smart-train-combinator", "stc-multi", "stc2-buffer-probe", "stc-typed-probe", -- Smart Train Combinator
+  "ltn-combinator",
+  "smart-train-combinator", "stc-multi", "stc2-buffer-probe", "stc-typed-probe",
 }
 for _, name in ipairs(TRAIN_CIRCUITS) do
   subgroup_by_entity[name] = "utl-train-circuits"

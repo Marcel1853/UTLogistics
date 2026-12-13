@@ -1,4 +1,4 @@
---- Warnungen wie bei LTN: Factorio-Warnungen (rechts unten, anklickbar, auf der Karte),
+--- Warnungen: Factorio-Warnungen (rechts unten, anklickbar, auf der Karte),
 --- pro Spieler in drei Gruppen abschaltbar (Einstellungen → Mod-Einstellungen → Spieler):
 ---   no_train  – Bedarf und Anbieter da, aber kein passender freier Zug
 ---   cargo     – Restladung, Fehlmenge beim Anbieter, Wagen ungleich beladen

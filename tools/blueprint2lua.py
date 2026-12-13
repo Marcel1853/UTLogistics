@@ -2,7 +2,7 @@
 """Blaupause (Textdatei) in eine Lua-Tabelle für das Szenario umwandeln.
 
 Aufruf: tools/blueprint2lua.py <blaupause.txt> <ziel.lua>
-(so entstand scenarios/UTL-Beispiele/rundkurs.lua aus docs/blaupausen/rundkurs_scenarios.txt)
+(so entstand scenarios/UTL-Beispiele/rundkurs.lua)
 Positionen bleiben so, wie sie in der Blaupause stehen (Blockecke = 0/0).
 Reihenfolge: erst Stützen und Rampen, dann die Hochgleise, danach alles Übrige –
 Hochgleise brauchen ihre Stütze, bevor sie gesetzt werden können.

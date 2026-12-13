@@ -1,4 +1,4 @@
---- Stationsfenster im Aufbau von LTN Combinator Modernized:
+--- Stationsfenster: drei Reiter „Station“, „Werte“, „Optionen“.
 ---   links:  Status, Vorschau, Netzwerk, Rollen, Mengen-Editor, Anforderungs-Slots, Live-Waren
 ---   rechts: Abschnitte Allgemein / Anbieter / Abnehmer / Depot mit Symbol-Zeilen
 --- UTL-Combinator:  eigenes Fenster, beide Kästen nebeneinander.

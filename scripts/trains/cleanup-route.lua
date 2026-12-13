@@ -1,4 +1,4 @@
---- Cleanup-Route (Idee aus LTN Cleanup, dort über Haltestellennamen – bei UTL im Fenster):
+--- Cleanup-Route (welche Waren eine Station annimmt, steht im Stationsfenster):
 --- Jede Restware braucht eine Cleanup-Station, die sie annimmt. Stationen, die die Ware
 --- ausdrücklich eingetragen haben, kommen vor „Alle Items“/„Alle Flüssigkeiten“; reicht eine
 --- Station nicht, fährt der Zug mehrere nacheinander an. Unter den passenden nimmt eine

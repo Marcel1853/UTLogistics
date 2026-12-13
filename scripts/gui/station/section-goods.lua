@@ -1,4 +1,4 @@
---- Live-Anzeige (wie „Provided / requested“ bei LTN Manager): was die Station gerade
+--- Live-Anzeige: was die Station gerade
 --- anbietet (grün) und braucht (rot) – nach Schwellen und Anforderungen – und was gerade
 --- unterwegs ist: kommt per Zug (blau) bzw. ist für einen Zug reserviert (gelb).
 local Widgets = require("scripts.gui.common.widgets")

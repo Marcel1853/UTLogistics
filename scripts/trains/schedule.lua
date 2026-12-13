@@ -19,7 +19,7 @@ local FUEL_WAIT = {
 }
 
 -- Cleanup: bis die Waren, die diese Station annimmt, weg sind (je Ware „= 0“, alle mit UND),
--- höchstens 30 s ohne Bewegung in der Ladung (volle Kiste). Wie bei LTN Cleanup nicht „leer“:
+-- höchstens 30 s ohne Bewegung in der Ladung (volle Kiste). Absichtlich nicht „leer“:
 -- auf einer Route über mehrere Cleanups bleibt der Rest für die nächste Station im Zug.
 local function cleanup_conditions(wares)
   local conditions = {}

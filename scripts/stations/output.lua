@@ -155,7 +155,7 @@ function Output.write(station, heading, depots)
     DepotOutput.write(station, put_signal, depots)
   else
     put_signal("utl-trains-incoming", (heading or heading_counts())[station.unit] or 0)
-    -- Solange ein Lieferzug hier steht: seine Kennzahlen dazu (wie bei LTN).
+    -- Solange ein Lieferzug hier steht: seine Kennzahlen dazu.
     local train = deliveries.at_station[station.unit]
     if train then
       put_signal("utl-train-id", train.id)

@@ -1,4 +1,4 @@
---- Reiter „Alarme“ (wie „Alerts“ bei LTN Manager): die letzten Warnungen zum Nachlesen.
+--- Reiter „Alarme“: die letzten Warnungen zum Nachlesen.
 --- Zeit | Symbol | Meldung (mit Anzahl bei Wiederholung) | Ort (Klick → Karte).
 --- Zeigt alle Warnungen, auch Gruppen, die der Spieler als Factorio-Warnung abgeschaltet hat.
 local List = require("scripts.gui.common.list")

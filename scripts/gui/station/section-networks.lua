@@ -1,4 +1,4 @@
---- Abschnitt „Netzwerk“ im linken Kasten (Vorbild LTN Combinator, aber mit Namen statt Zahlen):
+--- Abschnitt „Netzwerk“ im linken Kasten (Netze haben Namen, keine Zahlen):
 --- oben das Heimatnetz als Auswahlliste mit Umbenennen-Knopf, darunter der Kasten „Verbunden mit“.
 --- Verbindungen gelten für das ganze Netz auf dieser Oberfläche (Stern, siehe
 --- scripts/stations/networks.lua), nicht nur für diese Station.

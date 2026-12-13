@@ -1,6 +1,6 @@
 --- Anbieter-Index pro Ware und Menge der Abnehmer – inkrementell gepflegt.
 --- Nur Stationen, deren Angebot/Bedarf sich geändert hat (stations.dirty), werden neu
---- eingetragen. LTN baut so etwas jeden Zyklus komplett neu; das sparen wir uns.
+--- eingetragen. Nie den ganzen Index neu bauen: das kostet bei vielen Stationen.
 --- Entfernte Stationen fallen beim nächsten Zugriff heraus (lazy).
 local Fields = require("scripts.stations.fields")
 

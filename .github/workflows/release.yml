@@ -1,7 +1,7 @@
 # Baut bei jedem Push auf main die Mod-Zip und lädt sie aufs Mod-Portal – aber nur, wenn die
 # Version in info.json dort neu ist. Gibt es auf GitHub noch kein Release für die Version, legt er
 # eins an (Tag vX.Y.Z, Zip als Download, Text = Abschnitt der Version aus changelog.txt).
-# Gepackt wird mit tools/package.sh: ohne tools/, docs/, .github/, .vscode/, CLAUDE.md usw.
+# Gepackt wird mit tools/package.sh: ohne tools/, dev/, docs/, .github/, .vscode/, CLAUDE.md usw.
 # (dieselbe Zip wie lokal).
 #
 # Voraussetzungen:

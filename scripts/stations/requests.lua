@@ -1,6 +1,5 @@
---- Anforderungen, die direkt im Stationsfenster in Slots eingetragen werden
---- (wie die Signal-Slots bei LTN Combinator). Sie wirken wie ein Konstanten-Kombinator
---- mit negativen Werten am Eingang – nur ohne Verdrahtung.
+--- Anforderungen, die direkt im Stationsfenster in Slots eingetragen werden.
+--- Sie wirken wie ein Konstanten-Kombinator mit negativen Werten am Eingang – nur ohne Verdrahtung.
 local Util = require("scripts.lib.util")
 
 local Requests = {}

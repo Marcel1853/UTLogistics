@@ -1,4 +1,4 @@
---- Linker Kasten (wie LTN Combinator): Status, Vorschau, Netzwerk, Rollen-Häkchen.
+--- Linker Kasten: Status, Vorschau, Netzwerk, Rollen-Häkchen.
 local Builder = require("scripts.gui.common.builder")
 local Roles = require("scripts.stations.roles")
 local Nets = require("scripts.gui.station.section-networks")

@@ -1,4 +1,4 @@
---- UTL-Manager (Vorbild LTN Manager): Reiter Depots, Stationen, Netzwerke, Inventar, Verlauf, Alarme.
+--- UTL-Manager: Reiter Depots, Stationen, Netzwerke, Inventar, Verlauf, Alarme.
 --- Öffnen über den Shortcut-Knopf oder Strg + Umschalt + U.
 --- Aufgefrischt wird nur, solange das Fenster offen ist, und nur der sichtbare Reiter.
 local Pause = require("scripts.dispatcher.pause")

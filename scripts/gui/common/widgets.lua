@@ -1,4 +1,4 @@
---- Gemeinsame GUI-Bausteine: Slot-Raster mit Waren (wie LTN Manager) und Zeitangaben.
+--- Gemeinsame GUI-Bausteine: Slot-Raster mit Waren und Zeitangaben.
 local Util = require("scripts.lib.util")
 local Pipette = require("scripts.gui.common.pipette")
 local flib_format = require("__flib__.format")
@@ -22,7 +22,7 @@ function Widgets.ware_name(key)
   return { "", proto and proto.localised_name or name, quality_part }
 end
 
---- Rahmen mit Slot-Tabelle. `rows` = Mindesthöhe in Zeilen (leere Kästen wie bei LTN Manager).
+--- Rahmen mit Slot-Tabelle. `rows` = Mindesthöhe in Zeilen (leere Kästen).
 function Widgets.slot_grid(parent, columns, rows)
   local frame = parent.add({ type = "frame", style = "slot_button_deep_frame" })
   frame.style.width = columns * 40

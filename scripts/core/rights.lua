@@ -1,4 +1,4 @@
---- Rechte für Mitspieler (Manager-Reiter „Rechte“, Plan docs/pläne/2026-12-10_rechte-reiter.md).
+--- Rechte für Mitspieler (Manager-Reiter „Rechte“, Plan dev/pläne/2026-12-10_rechte-reiter.md).
 ---
 ---   * Verwalter dürfen alles: Admins immer, Team-Leiter (teams.lua), wenn es Teams gibt.
 ---   * Verwalter teilen anderen Mitgliedern ihres Teams zusätzliche Rechte zu (Admins für jedes Team).

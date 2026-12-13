@@ -1,4 +1,4 @@
--- Spieler-Einstellungen: Warnungen (wie bei LTN) pro Gruppe abschaltbar.
+-- Spieler-Einstellungen: Warnungen pro Gruppe abschaltbar.
 data:extend({
   {
     type = "bool-setting",

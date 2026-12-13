@@ -1,4 +1,4 @@
---- Reiter „Verlauf“ (wie LTN Manager): Depot | Strecke | Laufzeit | Beendet | Ladung.
+--- Reiter „Verlauf“: Depot | Strecke | Laufzeit | Beendet | Ladung.
 --- Abgebrochene Lieferungen stehen rot mit Grund darin.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")

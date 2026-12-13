@@ -1,7 +1,7 @@
 --- Einstellungen in Blaupausen (auch Strg + C / Strg + V): Beim Erstellen einer Blaupause
 --- bekommen UTL-Haltestellen und -Combinators ihre Einstellungen als Tag „utl“ mit; beim
 --- Bauen aus der Blaupause (Spieler, Roboter, Script) werden sie wieder angewendet.
---- Vorbild: LTN Combinator Modernized (Tags an den Blaupausen-Entities).
+--- Sie stehen als Tags an den Blaupausen-Entities.
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Registry = require("scripts.stations.registry")

@@ -1,4 +1,4 @@
---- Reiter „Depots“ (wie LTN Manager): links die Depots (gleichnamige Haltestellen zusammengefasst)
+--- Reiter „Depots“: links die Depots (gleichnamige Haltestellen zusammengefasst)
 --- mit freien/gesamten Zügen, rechts die Züge des gewählten Depots. Gleichnamige Depots auf
 --- verschiedenen Oberflächen bleiben getrennt (Schlüssel „<oberfläche>|<name>“).
 local List = require("scripts.gui.common.list")

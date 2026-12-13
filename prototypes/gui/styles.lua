@@ -1,4 +1,4 @@
--- GUI-Styles im Stil von LTN Combinator Modernized (Vanilla + flib).
+-- GUI-Styles im Vanilla-Stil, mit flib.
 local styles = data.raw["gui-style"].default
 
 -- Symbol vor einer Einstellungszeile.

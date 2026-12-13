@@ -1,0 +1,3 @@
+[submodule "dev/skills"]
+	path = dev/skills
+	url = https://github.com/Marcel1853/MySkillsAi-s.git

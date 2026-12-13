@@ -191,7 +191,8 @@ automated tests in [`tools/`](https://github.com/Marcel1853/UTLogistics/tree/mai
 test on a Ryzen 7 5700G with no graphics card.
 
 Bug reports and ideas help a lot – post them in the
-[discussion](https://mods.factorio.com/mod/UTLogistics/discussion).
+[discussion](https://mods.factorio.com/mod/UTLogistics/discussion). Want to work on UTL yourself? Start with
+[CONTRIBUTING.md](https://github.com/Marcel1853/UTLogistics/blob/main/CONTRIBUTING.md).
 
 ## Thanks
 
