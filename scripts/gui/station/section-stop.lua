@@ -96,7 +96,7 @@ local function slider_row(grid, action, value, enabled)
   row.style.vertical_align = "center"
   local slider = row.add({ type = "slider", name = "value_slider", style = "notched_slider", maximum_value = SLIDER_MAX[action],
     value = math.min(value, SLIDER_MAX[action]), value_step = action == "stop_priority" and 10 or 1, tags = { utl_action = action } })
-  slider.style.width = 150
+  slider.style.width = 128 -- leaves room for a scrollbar next to it
   slider.enabled = enabled
   row.add({ type = "textfield", name = "value_text", style = "short_slider_value_textfield", text = tostring(value), enabled = enabled,
     lose_focus_on_confirm = true, clear_and_focus_on_right_click = true, tags = { utl_action = action } }).style.width = 48
@@ -112,7 +112,7 @@ function StopSection.build_limits(parent, station)
   local by_hand = not (behavior and behavior.set_trains_limit)
   local check = grid.add({ type = "checkbox", state = limited, enabled = by_hand, caption = { "gui-train-stop.enable-trains-limit" },
     tooltip = { "gui-control-behavior-modes-guis.trains-limit-description" }, tags = { utl_action = "stop_limit_on" } })
-  check.style.width = 184
+  check.style.width = 198
   slider_row(grid, "stop_limit", limited and stop.trains_limit or 0, limited and by_hand)
   grid.add({ type = "label", caption = { "", { "gui-train-stop.train-stop-priority" }, " [img=info]" },
     tooltip = { "gui-train-stop.train-stop-priority-tooltip" } })

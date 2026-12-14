@@ -106,7 +106,7 @@ function Window.open(player, station, standalone)
   local pages = {}
   for i, name in ipairs({ "station", "values", "options" }) do
     local tab = tabs.add({ type = "tab", caption = { stop_layout and i == 1 and "utl-param.tab-goods" or "utl-gui.tab-" .. name } })
-    pages[i] = Layout.page(tabs, player)
+    pages[i] = (stop_layout and Layout.stop_page or Layout.page)(tabs, player)
     tabs.add_tab(tab, pages[i])
   end
 
@@ -114,7 +114,7 @@ function Window.open(player, station, standalone)
   if stop_layout then
     main = Main.build(stop_layout.left, station, true, StopSection)
     left, left2 = Layout.columns(pages[1], single)
-    trains = Trains.build(tabs, function(parent) return Layout.page(parent, player) end, Layout.WIDTH)
+    trains = Trains.build(tabs, function(parent) return Layout.stop_page(parent, player) end, Layout.WIDTH)
   else
     left, left2 = Layout.columns(pages[1], single)
     main = Main.build(left, station, not single)

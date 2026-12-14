@@ -19,10 +19,11 @@ local function screen_height(player)
 end
 
 --- Content of a tab: scrolls instead of getting higher than the screen.
-function Layout.page(parent, player)
+--- `height` = highest the page may get.
+function Layout.page(parent, player, height)
   local page = parent.add({ type = "scroll-pane", direction = "vertical", horizontal_scroll_policy = "never",
     vertical_scroll_policy = "auto", style = "flib_naked_scroll_pane_no_padding" })
-  page.style.maximal_height = math.max(300, screen_height(player) - 260)
+  page.style.maximal_height = height or math.max(300, screen_height(player) - 260)
   return page
 end
 
@@ -47,6 +48,16 @@ function Layout.columns(page, single)
 end
 
 -- ── UTL train stop ────────────────────────────────────────────────────────────────────────────
+
+--- Height the content of the train stop window may have at most: the screen without title bar and a small margin.
+local function content_height(player)
+  return math.max(300, screen_height(player) - 80)
+end
+
+--- Page for a tab of the train stop window: the same, without the row of tabs.
+function Layout.stop_page(parent, player)
+  return Layout.page(parent, player, content_height(player) - 60)
+end
 
 --- Which connection window the player has open: { circuit, logistic }. Both share the same place, so at most one is on.
 --- Remembered per player.
@@ -101,10 +112,11 @@ function Layout.train_stop(player, station, name)
   body.style.horizontal_spacing = Layout.GAP
   local side = body.add({ type = "frame", style = "inside_shallow_frame", direction = "vertical" })
   side.style.width = Layout.WIDTH
-  side.style.minimal_height = math.min(MIN_HEIGHT, screen_height(player) - 200)
+  side.style.minimal_height = math.min(MIN_HEIGHT, content_height(player))
+  side.style.maximal_height = content_height(player) -- with the colour selection open the rest scrolls
   side.style.vertically_stretchable = true
   local header = StopSection.build_header(side, stop)
-  local page = Layout.page(side, player)
+  local page = Layout.page(side, player, content_height(player))
   page.style.padding = 12
   local left = page.add({ type = "flow", direction = "vertical" })
   left.style.vertical_spacing = 6
@@ -118,7 +130,7 @@ function Layout.train_stop(player, station, name)
       local frame = root.add({ type = "frame", direction = "vertical" })
       frame.style.vertically_stretchable = true -- same height as the main window
       titlebar(frame, root, { "gui-control-behavior." .. entry[2] })
-      Circuit["build_" .. entry[1]](Layout.page(frame, player), station)
+      Circuit["build_" .. entry[1]](Layout.page(frame, player, content_height(player)), station)
     end
   end
   return { frame = root, left = left, right = right, header = header }
