@@ -107,7 +107,7 @@ local STEPS = {
   function() player().opened = nil; open(storage.st.store) end,
   function() shot("lager-zwei-spalten") end,
   function() player().opened = nil; open(storage.st.fuel) end,
-  function() select_tab(player().gui.relative, "utl_station_window", 2) end,
+  function() select_tab(player().gui.screen, "utl_station_window", 2) end,
   function() shot("tankstelle-treibstoff") end,
   function() player().opened = nil; place_parameter_blueprint() end,
   function() shot("parameter-allgemein") end,

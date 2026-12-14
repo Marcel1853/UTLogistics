@@ -76,4 +76,13 @@ function OwnRecords.prune(train)
   end
 end
 
+--- A train stop was renamed: keep recognising the records that point to it.
+function OwnRecords.rename(train, old, new)
+  local own = list()[train.id]
+  local n = own and own["station|" .. old]
+  if not n then return end
+  own["station|" .. old] = nil
+  own["station|" .. new] = (own["station|" .. new] or 0) + n
+end
+
 return OwnRecords

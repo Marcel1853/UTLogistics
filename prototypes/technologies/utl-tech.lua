@@ -1,26 +1,30 @@
 local C = require("prototypes.constants")
 
-data:extend({
-  {
+-- Start of UTL in two steps: first the station combinator (turns a normal train stop into a UTL station), then the UTL
+-- train stop, whose recipe needs the combinator. Together they cost as much as the single technology before 0.1.0.
+local function start(name, icon, recipe, prerequisites)
+  return {
     type = "technology",
-    name = "utl-train-logistics",
-    icons = {
-      { icon = "__base__/graphics/technology/automated-rail-transportation.png", icon_size = 256, tint = C.tint },
-    },
-    effects = {
-      { type = "unlock-recipe", recipe = C.train_stop },
-      { type = "unlock-recipe", recipe = C.station_combinator },
-    },
-    prerequisites = { "automated-rail-transportation", "circuit-network" },
+    name = name,
+    icons = { { icon = icon, icon_size = 256, tint = C.tint } },
+    effects = { { type = "unlock-recipe", recipe = recipe } },
+    prerequisites = prerequisites,
     unit = {
-      count = 150,
+      count = 75,
       ingredients = {
         { "automation-science-pack", 1 },
         { "logistic-science-pack", 1 },
       },
       time = 30,
     },
-  },
+  }
+end
+
+data:extend({
+  start("utl-station-combinator", "__base__/graphics/technology/circuit-network.png", C.station_combinator,
+    { "automated-rail-transportation", "circuit-network" }),
+  start("utl-train-logistics", "__base__/graphics/technology/automated-rail-transportation.png", C.train_stop,
+    { "utl-station-combinator" }),
 })
 
 -- Further technologies: loading control (wagon filters + job output) and extra networks in three

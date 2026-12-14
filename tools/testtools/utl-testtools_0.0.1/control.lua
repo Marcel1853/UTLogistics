@@ -339,7 +339,7 @@ local function schiffe(surface)
   end)
   list[#list + 1] = step(function()
     local p = player()
-    check("utl-hafen: panel am hafenfenster", p.gui.relative["utl_station_window"] ~= nil or p.opened ~= nil)
+    check("utl-hafen: utl-fenster offen", p.gui.screen["utl_station_window"] ~= nil)
     shot("hafen-panel")
   end)
   -- blueprint rail ↔ waterway in the hand

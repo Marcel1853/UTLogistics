@@ -6,7 +6,7 @@ local function simulation(init)
   return { init = init, mods = { "UTLogistics", "flib" }, init_update_count = 60 }
 end
 
-local unlock = { type = "research", technology = "utl-train-logistics" }
+local unlock = { type = "research", technology = "utl-station-combinator" }
 
 -- Visible right away: a trigger alone (research) does not work if the technology was already researched
 -- before the mod update – then the tips would stay hidden forever. The trigger still

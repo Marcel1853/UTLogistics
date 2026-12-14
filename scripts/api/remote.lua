@@ -16,6 +16,7 @@ local Requests = require("scripts.stations.requests")
 local Paste = require("scripts.stations.settings-paste")
 local Blueprint = require("scripts.stations.blueprint")
 local Perf = require("scripts.core.perf")
+local RenameStop = require("scripts.trains.rename-stop")
 local Window = require("scripts.gui.station.window")
 local Pipette = require("scripts.gui.common.pipette")
 local Manager = require("scripts.gui.manager.window")
@@ -331,20 +332,22 @@ local interface = {
     return true
   end,
 
+  --- Rename the train stop of a station. If it was the last one with the old name, the schedules of the trains get the
+  --- new name as well (writing `backer_name` does not do that). Returns true on a change.
+  rename_station = function(unit, name)
+    local station = Registry.get(unit)
+    if not (station and station.stop and station.stop.valid and type(name) == "string") then return false end
+    return RenameStop.rename(station.stop, name)
+  end,
+
   --- Open the station window for a player (tips scenes, tests). `tab` 2 = tab "Values"
-  --- (UTL train stop only). For the train stop the vanilla window with the UTL panel opens,
-  --- with `standalone` only the UTL panel as a window of its own.
+  --- With `standalone` a train stop opens in one narrow column, without the circuit connection.
   open_station = function(player_index, unit, tab, standalone)
     local player = game.get_player(player_index)
     local station = Registry.get(unit)
     if not (player and station and station.entity.valid) then return false end
-    if standalone then
-      Window.open(player, station, true)
-    else
-      -- do not open the same train stop again (that would close the window), only switch the tab
-      if station.kind == "stop" and player.opened ~= station.entity then player.opened = station.entity end
-      if not Window.get(player_index) then Window.open(player, station) end
-    end
+    local gui = Window.get(player_index)
+    if not (gui and gui.unit == unit and gui.standalone == standalone) then Window.open(player, station, standalone) end
     if tab then Window.select_tab(player_index, tab) end
     return true
   end,

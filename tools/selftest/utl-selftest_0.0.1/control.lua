@@ -75,7 +75,7 @@ script.on_nth_tick(10, function(e)
     remote.call("utl","unlink_networks", surf, "X", "Y")
     check("stern: verbindung gelöst", (remote.call("utl","get_network_star", surf, "X") --[[@as table]]).role == nil)
     -- unlock everything for the remaining rounds (loading control, extra networks II/III)
-    for _, name in ipairs({ "utl-train-logistics", "utl-loading-control", "utl-networks-2", "utl-networks-3" }) do
+    for _, name in ipairs({ "utl-station-combinator", "utl-train-logistics", "utl-loading-control", "utl-networks-2", "utl-networks-3" }) do
       force.technologies[name].researched = true
     end
     check("station_count == 2", remote.call("utl","station_count") == 2, tostring(remote.call("utl","station_count")))

@@ -62,19 +62,14 @@ Events.on(defines.events.on_gui_opened, function(event)
   local entity = event.entity
   if not is_station_entity(entity) then return end
   local player = game.get_player(event.player_index)
-  if not player then return end
+  if not player or Window.wants_factorio(event.player_index, entity) then return end
   local station = Registry.get_or_add(entity)
   if station then Window.open(player, station) end
 end)
 
 Events.on(defines.events.on_gui_closed, function(event)
-  -- Own window (combinator) or vanilla train stop window with our panel.
-  -- Not for the combinator entity: the vanilla window closes because we replace it.
-  local entity = event.entity
-  local utl_stop_closed = entity and entity.valid and C.utl_stops[entity.name] == true
-  if Window.is_window(event.element) or utl_stop_closed then
-    Window.close(event.player_index)
-  end
+  -- Only our own window. The close event of the entity comes because our window replaces Factorio's.
+  if Window.is_window(event.element) then Window.close(event.player_index) end
 end)
 
 --- Link the home network of this station with another network (star, per surface). The limit
@@ -117,12 +112,6 @@ Events.on(defines.events.on_gui_click, function(event)
   local action, cfg = tags.utl_action, station.config
   if action == "close" then
     Window.close(event.player_index)
-  elseif action == "window_pos" then
-    -- panel left / right / free (per player): rebuild it at the new position
-    Window.close(event.player_index)
-    Window.set_position(event.player_index, tags.side --[[@as string]])
-    local player = game.get_player(event.player_index)
-    if player then Window.open(player, station) end
   elseif action == "reset" then
     if Values.reset(cfg, tags.key) then changed(event, station, true) end
   elseif action == "req_slot" then
@@ -264,7 +253,7 @@ Events.on(defines.events.on_entity_settings_pasted, function(event)
   if not station then return end
   for player_index, gui in pairs(storage.guis) do
     local player = game.get_player(player_index)
-    if player and gui.unit == station.unit then Window.open(player, station) end
+    if player and gui.unit == station.unit then Window.open(player, station, gui.standalone) end
   end
 end)
 

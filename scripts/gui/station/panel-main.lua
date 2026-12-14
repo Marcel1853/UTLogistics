@@ -27,21 +27,26 @@ local function role_checked(cfg, role)
   return cfg.mode == role
 end
 
---- `with_preview` = false for the panel at the UTL train stop (vanilla already shows it).
-function Main.build(parent, station, with_preview)
+--- `stop_section` (optional, UTL train stop): builds train limit and priority below the preview.
+function Main.build(parent, station, with_preview, stop_section)
   local cfg = station.config
   local refs = {}
 
   refs.status = Builder.status(parent)
-  refs.hints = Hints.build(parent) -- "Next step" and "Why is no train coming?"
+  if not stop_section then refs.hints = Hints.build(parent) end -- "Next step" and "Why is no train coming?"
 
   if with_preview then
     local frame = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame" })
     local preview = frame.add({ type = "entity-preview" })
-    preview.style.minimal_height = 128
     preview.style.horizontally_stretchable = true
-    preview.style.vertically_stretchable = true
+    preview.style.minimal_height = 128
+    preview.style.vertically_stretchable = true -- takes the height that is left over
     preview.entity = station.entity
+  end
+
+  if stop_section then
+    stop_section.build_limits(parent, station)
+    refs.hints = Hints.build(parent)
   end
 
   refs.net = Nets.build(parent, station)

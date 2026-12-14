@@ -11,18 +11,34 @@ local CONNECTORS = {
   stop = { W.circuit_red, W.circuit_green },
 }
 
+--- Connectors the station really reads: red, green (nil = turned off). Since Factorio 2.1 a train stop can
+--- be set to read only one wire colour (R/G in its circuit window); the other colour does not count then.
+local function inputs(station)
+  local c = CONNECTORS[station.kind]
+  if station.kind ~= "stop" then return c[1], c[2] end
+  local behavior = station.entity.get_control_behavior()
+  local networks = behavior and behavior.input_networks
+  if not networks then return c[1], c[2] end
+  return networks.red ~= false and c[1] or nil, networks.green ~= false and c[2] or nil
+end
+
 --- All signals (red + green together) or nil.
 function Input.read(station)
   local entity = station.entity
   if not entity.valid then return nil end
-  local c = CONNECTORS[station.kind]
-  return entity.get_signals(c[1], c[2])
+  local red, green = inputs(station)
+  if red and green then return entity.get_signals(red, green) end
+  local only = red or green
+  return only and entity.get_signals(only) or nil
 end
 
---- Number of the network at the red (1) or green (2) input, nil without a wire.
-function Input.network_id(station, index)
-  local network = station.entity.get_circuit_network(CONNECTORS[station.kind][index])
-  return network and network.network_id
+--- Numbers of the networks at the red and green input, nil without a wire or if the colour is not read.
+function Input.network_ids(station)
+  local entity = station.entity
+  local red, green = inputs(station)
+  local a = red and entity.get_circuit_network(red)
+  local b = green and entity.get_circuit_network(green)
+  return a and a.network_id or nil, b and b.network_id or nil
 end
 
 --- Amount of an item (key) per wire: red, green. For /utl-log: if the same chest is connected to both colours, it
@@ -30,24 +46,22 @@ end
 function Input.per_wire(station, key)
   local entity = station.entity
   if not entity.valid then return 0, 0 end
-  local counts = {}
-  for i, connector in ipairs(CONNECTORS[station.kind]) do
-    counts[i] = 0
-    for _, s in pairs(entity.get_signals(connector) or {}) do
-      if Util.signal_key(s.signal) == key then counts[i] = counts[i] + s.count end
+  local function count(connector)
+    local sum = 0
+    for _, s in pairs(connector and entity.get_signals(connector) or {}) do
+      if Util.signal_key(s.signal) == key then sum = sum + s.count end
     end
+    return sum
   end
-  return counts[1], counts[2]
+  local red, green = inputs(station)
+  return count(red), count(green)
 end
 
---- Is there any wire (red or green) at the input? For the hint in the station window.
+--- Is there any wire at an input that is read? For the hint in the station window.
 function Input.wired(station)
-  local entity = station.entity
-  if not entity.valid then return false end
-  for _, connector in ipairs(CONNECTORS[station.kind]) do
-    if entity.get_circuit_network(connector) then return true end
-  end
-  return false
+  if not station.entity.valid then return false end
+  local red, green = Input.network_ids(station)
+  return red ~= nil or green ~= nil
 end
 
 return Input

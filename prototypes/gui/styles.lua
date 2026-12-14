@@ -9,6 +9,21 @@ styles.utl_entry_sprite = {
   stretch_image_to_widget_size = true,
 }
 
+-- Colour button of the train stop window and the colour inside it.
+styles.utl_color_button = {
+  type = "button_style",
+  parent = "tool_button",
+  size = 28,
+  padding = 0, -- the swatch starts 4 px from the edge anyway: 4 + 20 + 4 = centred
+}
+styles.utl_color_swatch = {
+  type = "progressbar_style",
+  parent = "progressbar",
+  width = 20,
+  bar_width = 20,
+  natural_height = 20,
+}
+
 -- Right-aligned number field of a settings row.
 styles.utl_entry_text = {
   type = "textbox_style",
