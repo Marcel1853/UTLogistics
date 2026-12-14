@@ -4,8 +4,8 @@
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarcel1853%2FUTLogistics%2Fmain%2Finfo.json&query=%24.version&label=version&color=orange)](https://mods.factorio.com/mod/UTLogistics)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE)
 
-> **Beta of 0.1.0:** the next bigger update is ready for testing, [download it on GitHub](https://github.com/Marcel1853/UTLogistics/releases/tag/v0.1.0-beta-1). It is not on the
-> mod portal.
+> **Beta of 0.1.0 – updated to beta 2 (14 December 2026):** [download it on GitHub](https://github.com/Marcel1853/UTLogistics/releases/tag/v0.1.0-beta-2). It is not on the mod portal.
+> New in beta 2: the UTL train stop has its own window, including the circuit connection with red and green wire.
 >
 > ⚠️ **Don't switch back and forth between the beta and the normal version with the same save**, this can cause errors.
 > Make an extra copy of your save for the beta or start a new game. Please report bugs as a [GitHub issue](https://github.com/Marcel1853/UTLogistics/issues).
