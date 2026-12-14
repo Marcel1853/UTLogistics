@@ -26,6 +26,14 @@ if settings.startup["utl-stop-style"].value == "utl" then
   for i, points in ipairs(sprites.circuit_wire_connection_points) do connector[i] = { points = points } end
   entity.circuit_connector = connector
   entity.rail_overlay_animations = require("prototypes.sprites.rail-overlay-compact")
+  -- space the model needs in windows and tooltips (measured from the pictures, plus a small margin): it is up to two
+  -- tiles higher than the vanilla stop, with the vanilla values its boom is cut off
+  entity.drawing_boxes = {
+    north = { { -3.1, -4.1 }, { 0.8, 1.1 } },
+    east = { { -1.75, -6.4 }, { 1.75, 0.8 } },
+    south = { { -0.8, -4.1 }, { 3.1, 1.1 } },
+    west = { { -1.75, -4.0 }, { 1.75, 2.75 } }, -- with the parts at the rail below it
+  }
 end
 
 data:extend({ entity })

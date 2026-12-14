@@ -25,7 +25,8 @@ local function mark_ware(button, request)
   button.tooltip = key and { "", tooltip, "\n", Pipette.hint } or tooltip
 end
 
-function Section.build(parent, station)
+--- `columns` = slots per row (default 10).
+function Section.build(parent, station, columns)
   local cfg = station.config
   local refs = { slots = {} }
 
@@ -61,7 +62,8 @@ function Section.build(parent, station)
   parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.requests" },
     tooltip = { "utl-gui.requests-tooltip" } })
   local frame = parent.add({ type = "frame", style = "slot_button_deep_frame", direction = "vertical" })
-  local grid = frame.add({ type = "table", style = "slot_table", column_count = COLUMNS })
+  frame.style.width = (columns or COLUMNS) * 40
+  local grid = frame.add({ type = "table", style = "slot_table", column_count = columns or COLUMNS })
   -- fuel station ("Request fuel"): only items with a fuel value can be chosen
   local fuel_only = cfg.mode == "fuel"
   for slot = 1, Requests.slot_count do

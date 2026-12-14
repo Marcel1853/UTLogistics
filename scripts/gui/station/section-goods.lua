@@ -9,15 +9,16 @@ local Goods = {}
 local COLUMNS = 10
 
 --- Only for stations that can offer or request (station, cleanup with "offer contents
---- again"), otherwise nil.
-function Goods.build(parent, station)
+--- again"), otherwise nil. `columns` = slots per row (default 10).
+function Goods.build(parent, station, columns)
+  columns = columns or COLUMNS
   local roles = station.config.roles
   if station.config.mode ~= "station" and not roles.provider then return nil end
   local refs = {}
   parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.goods" } })
-  refs.grid = Widgets.slot_grid(parent, COLUMNS)
+  refs.grid = Widgets.slot_grid(parent, columns)
   refs.transit_label = parent.add({ type = "label", style = "utl_header_label" })
-  refs.transit = Widgets.slot_grid(parent, COLUMNS)
+  refs.transit = Widgets.slot_grid(parent, columns)
   return refs
 end
 

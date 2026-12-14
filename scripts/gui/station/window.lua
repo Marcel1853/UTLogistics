@@ -110,11 +110,13 @@ function Window.open(player, station, standalone)
     tabs.add_tab(tab, pages[i])
   end
 
+  local slots, width = nil, nil
+  if stop_layout then slots, width = Layout.stop_slots(player) end
   local main, left, left2, trains
   if stop_layout then
     main = Main.build(stop_layout.left, station, true, StopSection)
-    left, left2 = Layout.columns(pages[1], single)
-    trains = Trains.build(tabs, function(parent) return Layout.stop_page(parent, player) end, Layout.WIDTH)
+    left, left2 = Layout.columns(pages[1], single, width)
+    trains = Trains.build(tabs, function(parent) return Layout.stop_page(parent, player) end, width)
   else
     left, left2 = Layout.columns(pages[1], single)
     main = Main.build(left, station, not single)
@@ -124,11 +126,11 @@ function Window.open(player, station, standalone)
   tabs.selected_tab_index = math.min(keep_tab or 1, #tabs.tabs)
   -- storage: minimum/maximum per item instead of request slots
   local requests = nil
-  if not StorageSection.build(left, station) then requests = RequestsSection.build(left, station) end
-  local goods = Goods.build(left2, station)
+  if not StorageSection.build(left, station) then requests = RequestsSection.build(left, station, slots) end
+  local goods = Goods.build(left2, station, slots)
 
-  Options.build(Layout.box(pages[3], single and Layout.WIDTH or Layout.WIDE), station)
-  local values, right = Layout.columns(pages[2], single)
+  Options.build(Layout.box(pages[3], width or (single and Layout.WIDTH or Layout.WIDE)), station)
+  local values, right = Layout.columns(pages[2], single, width)
   Values.build(values, right, station)
   CleanupSection.build(right, station)
   -- sections of add-ons (register_gui_section): hand over an empty flow, the add-on builds in it

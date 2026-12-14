@@ -9,6 +9,8 @@ local Layout = {}
 -- widths to match the content (inner border of the box 2 × 12 px):
 Layout.WIDTH = 10 * 40 + 24 -- one column: 10 slots
 Layout.GAP = 12
+local SLOTS, SLOTS_NARROW = 14, 10 -- tabs of the train stop: item slots per row
+local WIDE_SCREEN = 1400 -- from this screen width on the wide tabs fit next to the connection window
 Layout.WIDE = 2 * Layout.WIDTH + Layout.GAP
 
 local MIN_HEIGHT = 720 -- as high as the circuit connection: the window keeps its size when that is switched on or off
@@ -36,10 +38,10 @@ function Layout.box(parent, width)
   return flow
 end
 
---- Columns of a tab: one (the same one twice) or two side by side.
-function Layout.columns(page, single)
+--- Columns of a tab: one (the same one twice, `width`) or two side by side.
+function Layout.columns(page, single, width)
   if single then
-    local only = Layout.box(page, Layout.WIDTH)
+    local only = Layout.box(page, width or Layout.WIDTH)
     return only, only
   end
   local flow = page.add({ type = "flow", direction = "horizontal" })
@@ -54,9 +56,19 @@ local function content_height(player)
   return math.max(300, screen_height(player) - 80)
 end
 
---- Page for a tab of the train stop window: the same, without the row of tabs.
+--- Page for a tab of the train stop window: takes the height that is there and scrolls. It never makes the window
+--- higher, no matter how many trains or values it holds, so the window keeps its size from tab to tab.
 function Layout.stop_page(parent, player)
-  return Layout.page(parent, player, content_height(player) - 60)
+  local page = Layout.page(parent, player, content_height(player) - 60)
+  page.style.natural_height = 200
+  page.style.vertically_stretchable = true
+  return page
+end
+
+--- Item slots per row in the tabs of the train stop window and the width that goes with them.
+function Layout.stop_slots(player)
+  local slots = player.display_resolution.width / player.display_scale >= WIDE_SCREEN and SLOTS or SLOTS_NARROW
+  return slots, slots * 40 + 24
 end
 
 --- Which connection window the player has open: { circuit, logistic }. Both share the same place, so at most one is on.

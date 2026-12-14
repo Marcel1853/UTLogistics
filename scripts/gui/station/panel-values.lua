@@ -65,6 +65,7 @@ function Values.build(left, right, station)
       flow.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.section-" .. group.name } })
       local frame = flow.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
       frame.style.padding = 6
+      frame.style.horizontally_stretchable = true
       local grid = frame.add({ type = "table", column_count = 4 })
       grid.style.cell_padding = 2
       grid.style.column_alignments[1] = "center"

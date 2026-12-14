@@ -39,8 +39,12 @@ function Main.build(parent, station, with_preview, stop_section)
     local frame = parent.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame" })
     local preview = frame.add({ type = "entity-preview" })
     preview.style.horizontally_stretchable = true
-    preview.style.minimal_height = 128
-    preview.style.vertically_stretchable = true -- takes the height that is left over
+    if stop_section then
+      preview.style.height = 152 -- as in Factorio's train stop window
+    else
+      preview.style.minimal_height = 128
+      preview.style.vertically_stretchable = true -- takes the height that is left over
+    end
     preview.entity = station.entity
   end
 

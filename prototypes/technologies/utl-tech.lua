@@ -1,30 +1,30 @@
 local C = require("prototypes.constants")
 
+local RED, GREEN = "automation-science-pack", "logistic-science-pack"
+local BLUE, PURPLE = "chemical-science-pack", "production-science-pack"
+local YELLOW = "utility-science-pack"
+
 -- Start of UTL in two steps: first the station combinator (turns a normal train stop into a UTL station), then the UTL
--- train stop, whose recipe needs the combinator. Together they cost as much as the single technology before 0.1.0.
-local function start(name, icon, recipe, prerequisites)
+-- train stop, whose recipe needs the combinator. The combinator is the cheap way in; the train stop costs more and
+-- needs chemical science.
+local function start(name, icon, recipe, prerequisites, count, packs)
+  local ingredients = {}
+  for _, pack in ipairs(packs) do ingredients[#ingredients + 1] = { pack, 1 } end
   return {
     type = "technology",
     name = name,
     icons = { { icon = icon, icon_size = 256, tint = C.tint } },
     effects = { { type = "unlock-recipe", recipe = recipe } },
     prerequisites = prerequisites,
-    unit = {
-      count = 75,
-      ingredients = {
-        { "automation-science-pack", 1 },
-        { "logistic-science-pack", 1 },
-      },
-      time = 30,
-    },
+    unit = { count = count, ingredients = ingredients, time = 30 },
   }
 end
 
 data:extend({
   start("utl-station-combinator", "__base__/graphics/technology/circuit-network.png", C.station_combinator,
-    { "automated-rail-transportation", "circuit-network" }),
+    { "automated-rail-transportation", "circuit-network" }, 75, { RED, GREEN }),
   start("utl-train-logistics", "__base__/graphics/technology/automated-rail-transportation.png", C.train_stop,
-    { "utl-station-combinator" }),
+    { "utl-station-combinator", "chemical-science-pack" }, 150, { RED, GREEN, BLUE }),
 })
 
 -- Further technologies: loading control (wagon filters + job output) and extra networks in three
@@ -47,9 +47,6 @@ local function upgrade(name, icon, prerequisites, count, packs, effect)
   }
 end
 
-local RED, GREEN = "automation-science-pack", "logistic-science-pack"
-local BLUE, PURPLE = "chemical-science-pack", "production-science-pack"
-local YELLOW = "utility-science-pack"
 local RAIL_ICON = "__base__/graphics/technology/automated-rail-transportation.png"
 local CIRCUIT_ICON = "__base__/graphics/technology/circuit-network.png"
 

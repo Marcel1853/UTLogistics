@@ -3,13 +3,21 @@
 local Trains = {}
 
 local S = defines.train_state
-local COLUMNS = 2
-local SCROLLBAR, CARD_PADDING = 12, 16
+local CARD_WIDTH = 150 -- at least; as many columns as fit (three, on a small screen two)
+local BORDERS, CARD_BORDER = 20, 24 -- frame and scrollbar of the list, frame of a card
 local MAX_CARDS = 30 -- every small map costs drawing time
 
 local function locomotive_of(train)
   local movers = train.locomotives
   return movers.front_movers[1] or movers.back_movers[1] or train.front_stock
+end
+
+--- Name of the next stop. UTL puts a waypoint on the rail in front of many stops; it has no name, so the one after it counts.
+local function next_stop(schedule)
+  for i = schedule.current, #schedule.records do
+    if schedule.records[i].station then return schedule.records[i].station end
+  end
+  return "–"
 end
 
 local function state_of(train)
@@ -20,9 +28,8 @@ local function state_of(train)
     return { "gui-train-state.manually-driving" }
   end
   local schedule = train.schedule
-  local record = schedule and schedule.records[schedule.current]
-  if not record then return { "gui-train-state.no-schedule" } end
-  local name = record.station or "–"
+  if not (schedule and schedule.records[schedule.current]) then return { "gui-train-state.no-schedule" } end
+  local name = next_stop(schedule)
   if state == S.no_path then return { "gui-train-state.no-path-to", name } end
   if state == S.destination_full then return { "gui-train-state.destination-full", name } end
   if state == S.wait_station then return { "gui-train-state.waiting-at", train.station and train.station.backer_name or name } end
@@ -49,7 +56,9 @@ function Trains.build(tabs, page_of, width)
   frame.style.width = width
   frame.style.vertically_stretchable = true
   tabs.add_tab(tab, frame)
-  return { index = #tabs.tabs, tab = tab, page = page_of(frame), labels = {}, card = math.floor((width - SCROLLBAR) / COLUMNS) - CARD_PADDING }
+  local columns = math.max(1, math.floor((width - BORDERS) / (CARD_WIDTH + CARD_BORDER)))
+  return { index = #tabs.tabs, tab = tab, page = page_of(frame), labels = {}, columns = columns,
+    card = math.floor((width - BORDERS) / columns) - CARD_BORDER }
 end
 
 local function build_cards(refs, trains)
@@ -64,7 +73,7 @@ local function build_cards(refs, trains)
       caption = { "", "[img=utility/warning_white] ", { "gui-train-stop.no-trains-with-this-stop" } } })
     return
   end
-  local grid = refs.page.add({ type = "table", column_count = COLUMNS })
+  local grid = refs.page.add({ type = "table", column_count = refs.columns })
   grid.style.horizontal_spacing = 0
   grid.style.vertical_spacing = 0
   for i = 1, math.min(#trains, MAX_CARDS) do

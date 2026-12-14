@@ -53,7 +53,8 @@ styles.utl_reset_button = {
 styles.utl_entry_label = {
   type = "label_style",
   parent = "caption_label",
-  width = 190,
+  minimal_width = 190,
+  horizontally_stretchable = "on",
   single_line = true,
 }
 

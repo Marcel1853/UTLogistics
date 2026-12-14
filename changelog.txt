@@ -18,7 +18,7 @@ Date: 2026-12-13
     - New scenario "UTL wire colours": shows which wire colours at the train stop count as stock. Try the settings with a click.
   Changes:
     - The UTL train stop now has its own window instead of a panel next to Factorio's window. It is laid out like the original: name, colour, train limit, priority, trains on the way, circuit and logistic connection with the wire colours R and G, and all UTL settings. Nothing is pushed off the screen any more. A button at the top still opens Factorio's window. Other train stops are unchanged.
-    - The UTL station combinator now has its own technology, before "Unified Train Logistics", which unlocks the UTL train stop. Together they cost as much as before. Saves that already have UTL researched get it automatically.
+    - The UTL station combinator now has its own technology, before "Unified Train Logistics", which unlocks the UTL train stop. The combinator costs 75 red and green science packs, the train stop 150 red, green and blue ones. Saves that already have UTL researched get it automatically.
     - Developer documentation is now in the GitHub repository: how UTL works, how to run the tests and how to contribute. Thanks to ttomiczek (#24).
   Bugfixes:
     - Remote interface: "configure_station" now keeps number values within the limits of the station window.
