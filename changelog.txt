@@ -16,6 +16,7 @@ Date: 2026-12-13
     - Manager, tab "Networks": "(paused)" is now at the start of the entry, so it is no longer cut off.
     - Debug log: warns if the wagon filters and locked slots leave too little room for the ordered amount.
     - New scenario "UTL wire colours": shows which wire colours at the train stop count as stock. Try the settings with a click.
+    - Manager, tab "History": keeps the last 500 deliveries instead of 100, in pages of 100. If the filter by good or the search hides entries, the tab now says so and has a button to clear both. Suggested by ttomiczek (#29).
   Changes:
     - The UTL train stop now has its own window instead of a panel next to Factorio's window. It is laid out like the original: name, colour, train limit, priority, trains on the way, circuit and logistic connection with the wire colours R and G, and all UTL settings. Nothing is pushed off the screen any more. A button at the top still opens Factorio's window. Other train stops are unchanged.
     - The UTL station combinator now has its own technology, before "Unified Train Logistics", which unlocks the UTL train stop. The combinator costs 75 red and green science packs, the train stop 150 red, green and blue ones. Saves that already have UTL researched get it automatically.

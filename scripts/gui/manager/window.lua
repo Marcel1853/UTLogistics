@@ -23,7 +23,7 @@ local Manager = {}
 local NAME = "utl_manager"
 local SHORTCUT = "utl-toggle-manager"
 -- Increase on every change of the window layout (old windows are then closed instead of refreshed).
-local GUI_VERSION = 23 -- 23: role filter · 22: "Rights" tab · 21: pause button/title · 20: pause network · 19: network check · 18: click an item, state remembered · 8: "Statistics" tab · 9: pinning, paging · 10: sort columns · 11: small arrow
+local GUI_VERSION = 24 -- 24: history filter · 23: role filter · 22: "Rights" tab · 21: pause button/title · 20: pause network · 19: network check · 18: click an item, state remembered · 8: "Statistics" tab · 9: pinning, paging · 10: sort columns · 11: small arrow
 -- 12: elevator checkbox in the "Networks" tab · 13: tabs of add-ons (register_manager_tab) · 14: item filter
 -- 15: item filter larger and labelled "Filter" · 16: window larger and adjustable
 -- 17: settings and inventory with boxes
@@ -285,6 +285,15 @@ function Manager.toggle_search(manager)
     field.text = ""
     manager.search = ""
   end
+end
+
+--- Clear the item filter and the search (button in the "History" tab).
+function Manager.clear_filter(manager)
+  manager.ware_filter = nil
+  manager.ware_button.elem_value = nil
+  manager.search = ""
+  manager.search_field.text = ""
+  manager.search_field.visible = false
 end
 
 function Manager.set_search(manager, text)

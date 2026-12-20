@@ -61,7 +61,7 @@ function List.build(parent, columns)
   local rows = scroll.add({ type = "flow", direction = "vertical" })
   rows.style.vertical_spacing = 0
   rows.style.padding = 4
-  -- paging (only visible with more than MAX_ROWS rows)
+  -- paging (only visible with more than one page)
   local pager = outer.add({ type = "flow", name = "utl_pager", direction = "horizontal", visible = false })
   pager.style.horizontal_align = "center"
   pager.style.horizontally_stretchable = true
@@ -156,11 +156,11 @@ end
 --- Surplus rows are removed, missing ones appended. `columns` (as in List.build)
 --- enables sorting by a click on the heading. `sig(item)` (optional): signature
 --- of the row content – same signature as last time, then the row stays as it is
---- (performance: only rebuild changed rows).
-function List.sync(rows, items, fill, columns, sig)
+--- (performance: only rebuild changed rows). `per_page` (optional): rows per page instead of MAX_ROWS.
+function List.sync(rows, items, fill, columns, sig, per_page)
   if columns then apply_sort(rows, items, columns) end
   local children = rows.children
-  local per = List.MAX_ROWS
+  local per = per_page or List.MAX_ROWS
   local pages = math.max(1, math.ceil(#items / per))
   local tags = rows.tags or {}
   local page = math.min(math.max(1, tags.page or 1), pages)

@@ -5,6 +5,7 @@
 -- The test does the loading and unloading by script.
 local Rounds = {}
 local Param = require("rounds-param") -- R40 (require is only allowed while loading)
+local HistoryRound = require("rounds-history") -- R61
 local Api = require("rounds-api") -- R41
 local NoRail = require("rounds-norail") -- R42
 local Api2 = require("rounds-api2") -- R43
@@ -223,6 +224,7 @@ function Rounds.build(check)
   r39_train.get_schedule().add_record({ station = "R39-von-Hand", wait_conditions = { { type = "time", ticks = 60 } } })
   LINE = 1
   Param.run(check) -- R40: blueprint parameters (at once, own surface)
+  HistoryRound.run(check) -- R61: history of the deliveries (at once)
   check("R31/R32 strecken gebaut", r31_train ~= nil and r32_train ~= nil)
   return { start = game.tick, train = r31_train, wagon = r31_wagon, train2 = r32_train, wagon2 = r32_wagon,
     train3 = r33_train, wagon3 = r33_wagon, loco3 = r33_train and r33_train.front_stock,

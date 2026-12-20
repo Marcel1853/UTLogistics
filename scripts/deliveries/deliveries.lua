@@ -22,11 +22,10 @@ local Statistics = require("scripts.deliveries.statistics")
 local Home = require("scripts.compat.se-home")
 local Reservations = require("scripts.deliveries.reservations")
 local Trail = require("scripts.deliveries.trail")
+local History = require("scripts.deliveries.history")
 local PublicEvents = require("scripts.api.public-events")
 
 local Deliveries = {}
-
-local HISTORY_SIZE = 100
 
 local add = Reservations.add
 Deliveries.outgoing = Reservations.outgoing
@@ -112,11 +111,10 @@ function Deliveries.create(record, provider, requester, manifest, fuel_stop, via
   return delivery
 end
 
---- Entry in the history (newest first, at most HISTORY_SIZE).
+--- Entry in the history (history.lua).
 local function record_history(delivery, canceled)
-  local history = storage.history
   local front = delivery.train and delivery.train.valid and delivery.train.front_stock
-  table.insert(history, 1, {
+  History.add({
     surface = front and front.surface_index or nil, -- for the planet selection in the manager
     force = front and front.force_index or nil, -- each team only sees its own history
     depot = delivery.depot,
@@ -128,7 +126,6 @@ local function record_history(delivery, canceled)
     train_id = delivery.train_id,
     canceled = canceled,
   })
-  history[HISTORY_SIZE + 1] = nil
 end
 
 local function remove(delivery, canceled)

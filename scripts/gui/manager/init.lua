@@ -184,6 +184,9 @@ Events.on(defines.events.on_gui_click, function(event)
   elseif action == "reset_statistics" then
     Statistics.reset()
     Manager.refresh(event.player_index)
+  elseif action == "clear_filter" then
+    Manager.clear_filter(manager)
+    Manager.refresh(event.player_index)
   elseif action == "clear_history" then
     storage.history = {}
     Manager.refresh(event.player_index)
