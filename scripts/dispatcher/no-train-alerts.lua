@@ -169,7 +169,7 @@ function Warn.below_threshold(request, provider)
   local requester = request.station
   Alerts.raise("no_train", "no_train", requester.stop,
     { "utl-alert.below-threshold", ware_icon(request.key), requester.stop.backer_name, provider.station.stop.backer_name,
-      tostring(math.floor(provider.amount)), tostring(request.minimum) },
+      tostring(math.floor(provider.amount)), tostring(provider.minimum or request.minimum) },
     "below:" .. requester.unit .. ":" .. request.key)
 end
 

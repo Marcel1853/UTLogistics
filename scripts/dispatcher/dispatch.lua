@@ -79,6 +79,7 @@ local function try_request(request)
     if not request.only_active then Why.set(request.station.unit, request.key, "no_provider", request.station.config.network) end
     return false
   end
+  local rest = false -- a small rest was left out because of the minimum load
   local below, unreachable = 0, nil -- Reasons for having no train, for a more precise warning
   local tried = math.min(#providers, Select.PROVIDER_TRIES)
   for i = 1, tried do
@@ -102,7 +103,7 @@ local function try_request(request)
       if ok == nil then return false, true end -- Search budget used up: continue in the next run
       if ok then
         pickup = { station = second.station, manifest = { [request.key] = amount - provider.amount } }
-      elseif provider.amount >= request.minimum then
+      elseif provider.amount >= provider.minimum then
         amount = provider.amount
       else
         record = nil
@@ -113,6 +114,11 @@ local function try_request(request)
       -- Minimum load (map value and the own values of provider and requester): too little → keep waiting
       if not Select.full_enough(record, manifest, provider.station.config, request.station.config, packed) then
         if not request.only_active then Why.set(request.station.unit, request.key, "min_load") end
+        -- only a small rest of an active provider: it must not block the next provider
+        if amount < request.minimum then
+          rest = true
+          goto next_provider
+        end
         return false
       end
       local created = Deliveries.create(record, provider.station, request.station, manifest, fuel_stop, provider.via,
@@ -120,14 +126,15 @@ local function try_request(request)
       if created and not request.only_active then Warn.waiting_since(request.station.unit, request.key, true) end
       return created
     end
+    ::next_provider::
   end
-  if not request.only_active then
+  if not request.only_active and not rest then
     local unit, key, best = request.station.unit, request.key, providers[1]
     if unreachable then
       Why.set(unit, key, "unreachable", unreachable.valid and unreachable.backer_name or "?")
       Warn.unreachable(request, unreachable)        -- suitable trains exist, but no path
     elseif below == tried then
-      Why.set(unit, key, "below", best.station.stop.backer_name, math.floor(best.amount), request.minimum)
+      Why.set(unit, key, "below", best.station.stop.backer_name, math.floor(best.amount), best.minimum)
       Warn.below_threshold(request, best)           -- trains exist, but not enough cargo for a trip
     else
       Why.set(unit, key, "no_fit")
@@ -183,7 +190,7 @@ function Dispatch.chain(train, network, from_stop, depot_name)
         local capacity = Select.capacity_of(record, request.key, p_cfg.locked_slots)
         if capacity > 0 and not provider.via and Select.length_ok(p_cfg, record.length) and Select.length_ok(r_cfg, record.length) then
           local amount = math.min(provider.amount, capacity)
-          if Select.worth(amount, capacity, request) then
+          if Select.worth(amount, capacity, provider.minimum) then
             local distance = dist2(record.position, provider.station.stop.position)
             local candidate = { request = request, provider = provider, amount = amount, distance = distance }
             if not best or better(candidate, best) then best = candidate end

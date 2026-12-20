@@ -14,6 +14,7 @@ local LampRound = require("rounds-lamps") -- R47
 local Job = require("rounds-job") -- R48
 local Load = require("rounds-load") -- R49, R50
 local Stock = require("rounds-stock") -- R52
+local Rest = require("rounds-rest") -- R52
 local Wiring = require("rounds-wiring") -- R57
 local FuelRound = require("rounds-fuel") -- R53
 local PlaceRound = require("rounds-place") -- R55
@@ -234,6 +235,7 @@ function Rounds.build(check)
     r45 = Orphan.build(), -- R45: orphaned delivery (own surface)
     r46 = BusyFit.build(), -- R46: "does not fit" only for a real configuration mistake (own surface)
     r47 = LampRound.build(), -- R47: coloured train stop lamps (own surface)
+    r60 = Rest.build(), -- R60: small rest at an active provider (GitHub #28)
     r52 = Stock.build(), -- R52: never promise more than is in the chest (GitHub #25)
     r57 = Wiring.build(), -- R57: wiring from GitHub #25 (train contents on red, chests on green)
     r58 = Colours.build(), -- R58: wire colours chosen at the train stop (GitHub #25)
@@ -462,6 +464,7 @@ function Rounds.watch(r, check)
   local r47_done = LampRound.watch(r.r47, check)
   local r48_done = Job.watch(r.r48, check)
   local r52_done = Stock.watch(r.r52, check)
+  local r60_done = Rest.watch(r.r60, check, r.r37.done and r.r34.done)
   local r57_done = Wiring.watch(r.r57, check)
   local r58_done = Colours.watch(r.r58, check)
   local r59_done = Rename.watch(r.r59, check)
@@ -473,7 +476,7 @@ function Rounds.watch(r, check)
   end
   local others = r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
     and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
-    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done and r57_done and r58_done and r59_done
+    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done and r57_done and r58_done and r59_done and r60_done
   local r49_done = Load.watch(r.r49, check, others)
   if (others and r49_done) or game.tick - r.start > 60000 then
     r.done = true

@@ -7,6 +7,7 @@
 --- Capped (UPS): at most ACTIVE_SCAN active providers per run, round-robin.
 local Pause = require("scripts.dispatcher.pause")
 local Registry = require("scripts.stations.registry")
+local Reader = require("scripts.stations.reader")
 local Networks = require("scripts.stations.networks")
 local Deliveries = require("scripts.deliveries.deliveries")
 local Fields = require("scripts.stations.fields")
@@ -15,6 +16,7 @@ local Util = require("scripts.lib.util")
 local ActivePush = {}
 
 local ACTIVE_SCAN = 10
+local REST_TICKS = 5 * 3600 -- "fill up" a storage: stock unchanged for this long = a rest, no full load will follow
 ActivePush.TIER_REQUEST, ActivePush.TIER_FILL, ActivePush.TIER_CLEANUP = 0, 1, 2
 
 --- Nearest cleanup station for `key` that can be used from the active provider (same surface,
@@ -40,6 +42,18 @@ local function cleanup_for(provider, key)
     end
   end
   return best
+end
+
+--- Smallest amount a trip from `provider` is worthwhile for. Active provider: its own provide threshold instead of the
+--- request threshold of the requester, otherwise a small rest would stay there forever (GitHub #28). Filling up a storage
+--- is not urgent: full loads as long as the stock still changes, the rest only afterwards.
+function ActivePush.minimum(request, provider)
+  local cfg = provider.config
+  if not Fields.is_active(cfg) then return request.minimum end
+  if request.tier == ActivePush.TIER_FILL and game.tick - (provider.changed or 0) < REST_TICKS then
+    return request.minimum
+  end
+  return math.min(request.minimum, Reader.threshold(cfg.provide_threshold, cfg.provide_stack_threshold, request.key))
 end
 
 --- Append requests "off to the cleanup" for the items of active providers to `list`.

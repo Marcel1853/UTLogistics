@@ -165,6 +165,7 @@ local function find_providers(request)
           via = via, -- via the elevator: { here = elevator stop at the provider, there = at the requester }
           station = provider,
           amount = math.min(available, request.need),
+          minimum = ActivePush.minimum(request, provider), -- active providers: also small rests
           -- Rank: cleanup "reserve"/"empty first"; storage normal, only leftover cargo without limits is reserve
           rank = provider.provide_rank and provider.provide_rank[request.key] or Fields.provider_rank(provider.config),
           storage = provider.config.roles.storage == true,
@@ -186,10 +187,10 @@ local function find_providers(request)
   return found
 end
 
---- Is the trip worthwhile? At least the request threshold or a full train. ("Minimum load per
+--- Is the trip worthwhile? At least `minimum` (request threshold, for active providers less) or a full train. ("Minimum load per
 --- trip" is checked by `Manifest.full_enough` only with the finished manifest – other items count too.)
-local function worth(amount, capacity, request)
-  return amount >= request.minimum or amount == capacity
+local function worth(amount, capacity, minimum)
+  return amount >= minimum or amount == capacity
 end
 Select.worth = worth
 
@@ -276,7 +277,7 @@ local function find_train(request, provider, wanted)
           fits = true
           local amount = wanted < capacity and wanted or capacity
           -- no tiny trips (threshold, full train, minimum load)
-          if worth(amount, capacity, request) then
+          if worth(amount, capacity, provider.minimum) then
             keep_best(best, record, amount, dist2(record.position, position))
           end
         end

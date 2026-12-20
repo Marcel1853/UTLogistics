@@ -63,7 +63,8 @@ local function make(player)
   player.clear_cursor()
   local stack = player.cursor_stack
   if not (stack and stack.set_stack({ name = "blueprint" })) then return end
-  local mapping = stack.create_blueprint({ surface = surface, force = player.force, area = sel.area })
+  local mapping = stack.create_blueprint({ surface = surface, force = player.force, area = sel.area,
+    include_station_names = true })
   Blueprint.tag(stack, mapping, surface)
   local entities = stack.get_blueprint_entities() or {}
   for index, entry in ipairs(entities) do

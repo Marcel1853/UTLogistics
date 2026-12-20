@@ -99,6 +99,7 @@ local function rebuild(station, cfg)
   station.provide, station.provide_count = provide, p_count
   station.request, station.request_count = request, r_count
   station.version = station.version + 1
+  station.changed = game.tick -- how long the stock has been at rest (active-push.lua)
   storage.stations.dirty[station.unit] = true
 end
 

@@ -21,6 +21,8 @@ Date: 2026-12-13
     - The UTL station combinator now has its own technology, before "Unified Train Logistics", which unlocks the UTL train stop. The combinator costs 75 red and green science packs, the train stop 150 red, green and blue ones. Saves that already have UTL researched get it automatically.
     - Developer documentation is now in the GitHub repository: how UTL works, how to run the tests and how to contribute. Thanks to ttomiczek (#24).
   Bugfixes:
+    - Active provider: small rests are now picked up. Its own provide threshold counts instead of the request threshold of the requester; before, a rest below that threshold stayed there and the next provider was used. A rest goes to a storage station once the stock has not changed for 5 minutes. Reported by ttomiczek (#28).
+    - Parameter planner: the blueprint keeps the names of the train stops; before, they got random names. Reported by Taschentischer.
     - Remote interface: "configure_station" now keeps number values within the limits of the station window.
     - A station no longer counts its own signals as stock. If the job output was on the same wire as the chests (or the stop had "Read train contents" on, which Factorio puts on both wires), the provider offered more than it had while a train was loading or leaving, and the next train waited for goods that were never there. A requester asked for too much while unloading. Thanks to ttomiczek (#25).
     - UTL now follows the checkboxes R and G in the circuit window of the train stop (new in Factorio 2.1): a colour the stop does not read no longer counts as stock.
