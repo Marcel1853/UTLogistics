@@ -1,7 +1,7 @@
-# UTL-Haltestelle rendern: Modell aus utl_stop_model.py, Aufbau aus rig.py (Blender 5.x, headless):
-#   blender -b --factory-startup --python tools/grafik/render_stop.py -- <render_ordner> [--samples N] [--nur north] [--durchgang top] [--ohne-render] [--blend DATEI]
-# Schreibt zusätzlich wires_<richtung>.json (Klemmen auf dem Steuerschrank) für die Anschlusspunkte der Signalkabel.
-# Danach: python3 tools/grafik/sprites.py <render_ordner> <ziel_ordner> utl-train-stop
+# Render the UTL train stop: model from utl_stop_model.py, setup from rig.py (Blender 5.x, headless):
+#   blender -b --factory-startup --python tools/grafik/render_stop.py -- <render_folder> [--samples N] [--nur north] [--durchgang top] [--ohne-render] [--blend FILE]
+# Also writes wires_<direction>.json (terminals on the control cabinet) for the connection points of the signal wires.
+# After that: python3 tools/grafik/sprites.py <render_folder> <target_folder> utl-train-stop
 import bpy
 import json
 import math
@@ -22,15 +22,15 @@ passes = (a[a.index("--durchgang") + 1],) if "--durchgang" in a else rig.PASSES
 
 rig.reset()
 rig.lights()
-# Bildausschnitt großzügig: Ausleger gedreht bis ≈ 5,6 Felder hoch im Bild, Schatten bis ≈ 7 Felder nach rechts;
-# sprites.py schneidet zu
+# generous crop: the rotated arm is up to ≈ 5.6 tiles high in the picture, the shadow reaches ≈ 7 tiles to the right;
+# sprites.py crops it
 rig.camera(13, 12, shift=0.8, shift_x=1.5)
 catcher = rig.shadow_catcher()
-# Je Richtung neu bauen, mit eigenem seed: die Kabel liegen dann in jeder Richtung etwas anders. Ausleger in Ost/West
-# verdrehen (wie Vanilla) ginge über ARM_YAW = {"east": 10.0, "west": 10.0} – Marcel wollte ihn gerade (24.10.2026).
+# Rebuild per direction, with a seed of its own: the cables are then a little different in every direction. Turning the
+# arm in east/west (like vanilla) would work via ARM_YAW = {"east": 10.0, "west": 10.0} – it is straight on purpose.
 ARM_YAW = {}
-# Modell so verschieben, dass der Mast mittig im Auswahlrahmen der Haltestelle steht (Marcel, 24.10.2026). Renders
-# von davor bekommen dieselbe Verschiebung über sprites.py --versatz -0.55 -0.5.
+# Move the model so that the mast is in the middle of the selection box of the train stop. Renders
+# from before that get the same offset via sprites.py --versatz -0.55 -0.5.
 OFFSET = (-0.55, -0.5)
 os.makedirs(out, exist_ok=True)
 for d in directions:
@@ -50,5 +50,5 @@ for d in directions:
     print("[STOP]", d, len(meshes), "Teile")
     if "--ohne-render" not in a:
         rig.render(out, root, meshes, catcher, samples=samples, directions=(d,), passes=passes)
-if "--blend" in a:  # Stand der zuletzt gebauten Richtung als Blender-Datei sichern (z. B. für docs)
+if "--blend" in a:  # save the state of the direction built last as a Blender file (e.g. for docs)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a[a.index("--blend") + 1]), compress=True)

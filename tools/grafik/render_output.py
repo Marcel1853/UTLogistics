@@ -1,8 +1,8 @@
-# UTL-Ausgabe rendern: Modell aus utl_output_model.py, Aufbau aus rig.py (Blender 5.x, headless):
-#   blender -b --factory-startup --python tools/grafik/render_output.py -- <render_ordner> station|depot
+# Render the UTL output: model from utl_output_model.py, setup from rig.py (Blender 5.x, headless):
+#   blender -b --factory-startup --python tools/grafik/render_output.py -- <render_folder> station|depot
 #       [--samples N] [--nur north] [--ohne-render]
-# Schreibt zusätzlich wires_<richtung>.json (Klemmenspitzen) – sprites.py macht daraus die Anschlusspunkte.
-# Danach: python3 tools/grafik/sprites.py <render_ordner> <ziel_ordner> utl-station-output
+# Also writes wires_<direction>.json (tips of the terminals) – sprites.py turns them into the connection points.
+# After that: python3 tools/grafik/sprites.py <render_folder> <target_folder> utl-station-output
 import bpy
 import json
 import math
@@ -22,7 +22,7 @@ directions = (a[a.index("--nur") + 1],) if "--nur" in a else rig.DIRECTIONS
 
 rig.reset()
 rig.lights()
-rig.camera(3, 3, shift=0.4)  # 1 Feld groß, Schatten reicht ≈ 1 Feld nach rechts; sprites.py schneidet zu
+rig.camera(3, 3, shift=0.4)  # 1 tile in size, the shadow reaches ≈ 1 tile to the right; sprites.py crops it
 col = utl_output_model.build(kind)
 catcher = rig.shadow_catcher()
 meshes = [o for o in col.objects if o.type == "MESH"]

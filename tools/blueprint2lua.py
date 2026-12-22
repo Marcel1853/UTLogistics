@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Blaupause (Textdatei) in eine Lua-Tabelle für das Szenario umwandeln.
+"""Convert a blueprint (text file) into a Lua table for the scenario.
 
-Aufruf: tools/blueprint2lua.py <blaupause.txt> <ziel.lua>
-(so entstand scenarios/UTL-Beispiele/rundkurs.lua aus docs/blaupausen/rundkurs_scenarios.txt)
-Positionen bleiben so, wie sie in der Blaupause stehen (Blockecke = 0/0).
-Reihenfolge: erst Stützen und Rampen, dann die Hochgleise, danach alles Übrige –
-Hochgleise brauchen ihre Stütze, bevor sie gesetzt werden können.
+Usage: tools/blueprint2lua.py <blueprint.txt> <target.lua>
+(scenarios/UTL-Beispiele/rundkurs.lua was made this way)
+Positions stay as they are in the blueprint (corner of the block = 0/0).
+Order: first supports and ramps, then the elevated rails, everything else after that –
+elevated rails need their support before they can be placed.
 """
 import base64, json, sys, zlib
 
@@ -37,9 +37,9 @@ def main(src, dst):
         layer = 1 if e.get("rail_layer") == "elevated" else 0
         rows.append((ORDER.get(code, 3), code, p["x"], p["y"], e.get("direction", 0), layer))
     rows.sort(key=lambda r: (r[0], r[3], r[2]))
-    out = ['-- %s aus Marcels Blaupause (%s).' % (bp.get("label", "Blaupause"), src),
-           '-- Positionen relativ zur Blockecke; Stützen und Rampen zuerst, dann die Hochgleise.',
-           '-- { Name, x, y, Richtung, 1 = gehört zum Hochgleis }', 'return {']
+    out = ['-- %s from a blueprint (%s).' % (bp.get("label", "Blueprint"), src),
+           '-- Positions relative to the corner of the block; supports and ramps first, then the elevated rails.',
+           '-- { name, x, y, direction, 1 = belongs to the elevated rail }', 'return {']
     line = []
     for _, code, x, y, d, layer in rows:
         line.append('{"%s",%s,%s,%d%s}' % (code, number(x), number(y), d, ",1" if layer else ""))

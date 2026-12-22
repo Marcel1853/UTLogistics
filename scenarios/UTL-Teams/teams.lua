@@ -1,9 +1,9 @@
---- Szenario „UTL-Teams“: vier eigenständige City-Block-Raster (je 2 × 2) auf einer Karte, jedes
---- einem Team. Die Raster berühren sich nicht – zwischen ihnen liegt eine Lücke, kein Gleis führt
---- hinüber. Eines der vier Teams ist das Standard-Team („player“).
---- Alle vier benutzen mit Absicht dieselben Stationsnamen („Depot“, „Anbieter“, „Abnehmer“,
---- „Tankstelle“, „Cleanup“) und denselben Netznamen „Eisen“: UTL muss sie trotzdem auseinander-
---- halten, denn Fahrpläne kennen nur Namen, kein Team.
+--- Scenario "UTL-Teams": four independent city block grids (2 × 2 each) on one map, each
+--- belongs to one team. The grids do not touch – there is a gap between them, no rail leads
+--- across. One of the four teams is the default team ("player").
+--- All four deliberately use the same station names ("Depot", "Anbieter", "Abnehmer",
+--- "Tankstelle", "Cleanup") and the same network name "Eisen": UTL has to keep them apart
+--- anyway, because schedules only know names, not teams.
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
@@ -11,7 +11,7 @@ local Teams = {}
 
 Teams.SURFACE = "utl-teams"
 
-local STEP = 768 -- Abstand der Raster (Raster ist 448 breit, dazwischen 320 Felder Lücke)
+local STEP = 768 -- distance of the grids (a grid is 448 wide, with a gap of 320 tiles in between)
 
 Teams.LIST = {
   { force = "player", label = "Standard", item = "iron-plate", origin = { 0, 0 } },
@@ -20,9 +20,9 @@ Teams.LIST = {
   { force = "gruen", label = "Grün", item = "stone", origin = { STEP, STEP } },
 }
 
-local NETWORK = "Eisen" -- gleicher Netzname bei allen: die Trennung muss über das Team laufen
+local NETWORK = "Eisen" -- same network name for all: the separation must work via the team
 
---- Teams anlegen, alles erforschen, untereinander Frieden.
+--- Create teams, research everything, peace among each other.
 function Teams.create()
   local list = {}
   for _, team in ipairs(Teams.LIST) do
@@ -41,7 +41,7 @@ function Teams.create()
   return list
 end
 
---- Stationen eines Teams – bei allen Teams die gleichen Namen.
+--- Stations of a team – the same names for all teams.
 local function wanted(team)
   local list = {}
   local function add(kind, name, extra)
@@ -59,7 +59,7 @@ local function wanted(team)
   return list
 end
 
---- Plätze des Rasters der Reihe nach belegen (die Liste ist zeilenweise sortiert).
+--- Assign the places of the grid in order (the list is sorted row by row).
 local function assign_for(team)
   return function(places)
     local specs = {}
@@ -92,10 +92,10 @@ local function configure(spec)
   remote.call("utl", "configure_station", unit, { network = NETWORK })
 end
 
--- Rechtsvektor je Fahrtrichtung der Haltestelle (Anzeigefeld zwischen Nebengleis und Hauptgleis)
+-- vector to the right per direction of travel of the train stop (display panel between siding and main track)
 local RIGHT = { [0] = { 1, 0 }, [4] = { 0, 1 }, [8] = { -1, 0 }, [12] = { 0, -1 } }
 
---- Ein Schild am ersten Depot des Teams.
+--- One sign at the first depot of the team.
 local function sign(spec, team)
   local stop = spec.stop
   local r = RIGHT[stop.direction] or RIGHT[0]
@@ -103,7 +103,7 @@ local function sign(spec, team)
     "teams-" .. team.force, { type = "virtual", name = "utl-network" })
 end
 
---- Alle vier Raster bauen. Liefert Oberfläche, Startpunkte je Team und die Kartenbereiche.
+--- Build all four grids. Returns surface, starting points per team and the map areas.
 function Teams.setup()
   Teams.create()
   local result = { starts = {}, areas = {}, stations = 0, trains = 0, rails = 0, failed = 0 }

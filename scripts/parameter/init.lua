@@ -1,11 +1,11 @@
---- Parameter-Planer (Test, Wunsch Marcel 04.10.2026): eigene Blaupause mit Abfrage beim Platzieren.
----   1. Werkzeug „utl-param-planner“ (Shortcut-Leiste) über die Station(en) ziehen.
----   2. Fenster: was soll beim Platzieren abgefragt werden? → Blaupause landet im Cursor. Jede
----      UTL-Station darin trägt zusätzlich den Tag `utl_ask` = Liste der Punkte.
----   3. Beim Platzieren entstehen Geister mit diesem Tag → Abfrage-Fenster. Die Antworten kommen in
----      die Tags der Geister (gebaut wird dann wie gewohnt) bzw. in schon gebaute Stationen.
---- Der Einstellungs-Kombinator bleibt in der Blaupause, aber leer – sonst überschriebe er die
---- Antworten beim Bau mit den alten Werten.
+--- Parameter planner: own blueprint with questions when placing it.
+---   1. Drag the tool "utl-param-planner" (shortcut bar) over the station(s).
+---   2. Window: what should be asked when placing? → the blueprint ends up in the cursor. Every
+---      UTL station in it additionally carries the tag `utl_ask` = list of the points.
+---   3. Placing it creates ghosts with this tag → question window. The answers go into
+---      the tags of the ghosts (they are then built as usual) or into stations that are already built.
+--- The settings combinator stays in the blueprint, but empty – otherwise it would overwrite the
+--- answers with the old values when built.
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
@@ -13,7 +13,7 @@ local Registry = require("scripts.stations.registry")
 local Blueprint = require("scripts.stations.blueprint")
 local Paste = require("scripts.stations.settings-paste")
 local Ask = require("scripts.parameter.fields")
-local Windows = require("scripts.parameter.windows")
+local Windows = require("scripts.gui.parameter.window")
 local util = require("util")
 
 local TOOL = "utl-param-planner"
@@ -32,7 +32,7 @@ local function pending()
   return storage.param_planner
 end
 
--- 1. Bereich gezogen
+-- 1. area dragged
 local function on_selected(event)
   if event.item ~= TOOL then return end
   local player = game.get_player(event.player_index)
@@ -46,13 +46,13 @@ local function on_selected(event)
     return
   end
   pending().select[player.index] = { surface = event.surface.index, area = event.area }
-  player.clear_cursor() -- Planer nach dem Ziehen aus der Hand (Wunsch Marcel)
+  player.clear_cursor() -- take the planner out of the hand after dragging
   Windows.choose(player, count)
 end
 Events.on(defines.events.on_player_selected_area, on_selected)
 Events.on(defines.events.on_player_alt_selected_area, on_selected)
 
--- 2. Blaupause erstellen
+-- 2. create the blueprint
 local function make(player)
   local sel = pending().select[player.index]
   local keys = Windows.chosen(player)
@@ -63,20 +63,21 @@ local function make(player)
   player.clear_cursor()
   local stack = player.cursor_stack
   if not (stack and stack.set_stack({ name = "blueprint" })) then return end
-  local mapping = stack.create_blueprint({ surface = surface, force = player.force, area = sel.area })
+  local mapping = stack.create_blueprint({ surface = surface, force = player.force, area = sel.area,
+    include_station_names = true })
   Blueprint.tag(stack, mapping, surface)
   local entities = stack.get_blueprint_entities() or {}
   for index, entry in ipairs(entities) do
     if entry.name == C.station_settings then
-      entry.control_behavior = nil -- leer: würde sonst die Antworten mit alten Werten überschreiben
+      entry.control_behavior = nil -- empty: it would otherwise overwrite the answers with old values
     elseif station_of(mapping[index]) then
       entry.tags = entry.tags or {}
       entry.tags[ASK_TAG] = keys
     end
   end
   stack.set_blueprint_entities(entities)
-  -- Vanilla-Parameter-Liste entfernen (sie stammt aus dem geleerten Kombinator) – sonst öffnet
-  -- Factorio beim Platzieren zusätzlich sein leeres „Parametrisches Bauen“-Fenster.
+  -- Remove the vanilla parameter list (it comes from the emptied combinator) – otherwise
+  -- Factorio additionally opens its empty "Parametrised building" window when placing.
   local json = helpers.decode_string(stack.export_stack():sub(2))
   local data = json and helpers.json_to_table(json) --[[@as table?]]
   if data and data.blueprint and data.blueprint.parameters then
@@ -84,14 +85,14 @@ local function make(player)
     stack.import_stack("0" .. helpers.encode_string(helpers.table_to_json(data)))
   end
   stack.label = "UTL-Parameter"
-  player.add_to_clipboard(stack) -- wie Kopieren: später mit Strg + V wieder einfügen
+  player.add_to_clipboard(stack) -- like copying: paste it again later with Ctrl + V
   if not (player.cursor_stack and player.cursor_stack.valid_for_read) then player.activate_paste() end
   player.create_local_flying_text({ text = { "utl-param.made", #keys }, create_at_cursor = true })
 end
 
--- Nach dem Platzieren die Blaupause aus der Hand nehmen (Wunsch Marcel: beim Ausfüllen nicht aus
--- Versehen noch einmal platzieren; Strg + V holt sie zurück). Erst im nächsten Herzschlag, damit
--- alle Geister der Blaupause stehen; ohne Auftrag kostet die Aufgabe nur ein next().
+-- Take the blueprint out of the hand after placing (so that it is not placed again by accident while
+-- filling in; Ctrl + V brings it back). Only in the next heartbeat, so that all ghosts of the
+-- blueprint exist; without anything to do the task only costs one next().
 local function clear_hands()
   local list = storage.param_planner and storage.param_planner.clear
   if not (list and next(list)) then return end
@@ -112,7 +113,7 @@ local function clear_later(player)
   p.clear[player.index] = true
 end
 
--- 3. Geister mit Abfrage-Tag platziert
+-- 3. ghosts with a question tag placed
 local ghost_filter = {
   { filter = "ghost_type", type = "train-stop" },
   { filter = "ghost_name", name = C.station_combinator },
@@ -137,10 +138,10 @@ local function on_built(event)
 end
 Events.on(defines.events.on_built_entity, on_built, ghost_filter)
 
--- 4. Antworten übernehmen
+-- 4. take over the answers
 local function apply(player)
   local list = pending().ask[player.index]
-  -- Eingaben aller Reiter: gemerkte (andere Reiter) + die des angezeigten
+  -- inputs of all tabs: remembered ones (other tabs) + those of the visible one
   local answers = {}
   for k, v in pairs(list and list.answers or {}) do answers[k] = v end
   for k, v in pairs(Windows.answers(player)) do answers[k] = v end
@@ -158,7 +159,7 @@ local function apply(player)
       tags[ASK_TAG] = nil
       ghost.tags = tags
     else
-      -- schon gebaut (z. B. Creative Mod): die Station direkt ändern
+      -- already built (e.g. Creative Mod): change the station directly
       local surface = game.get_surface(e.surface)
       local built = surface and surface.find_entities_filtered({ position = e.position, radius = 0.5, name = e.name })[1]
       local station = station_of(built)
@@ -172,9 +173,9 @@ local function apply(player)
   player.create_local_flying_text({ text = { "utl-param.applied", #list.entries }, create_at_cursor = true })
 end
 
---- Abfrage-Fenster mit den bisherigen Eingaben neu aufbauen; `add_key` = dort eine leere Zeile mehr.
---- Leere Zeilen (ohne Ware) bleiben erhalten, damit „+“ mehrfach hintereinander geht.
---- Eingaben aller Reiter: gemerkte (list.answers) + die des gerade angezeigten Reiters.
+--- Rebuild the question window with the inputs so far; `add_key` = one more empty row there.
+--- Empty rows (without an item) are kept so that "+" works several times in a row.
+--- Inputs of all tabs: remembered ones (list.answers) + those of the visible tab.
 local function merged_answers(player, list)
   local answers = {}
   for k, v in pairs(list.answers or {}) do answers[k] = v end
@@ -185,7 +186,7 @@ end
 local function rebuild(player, list, add_key, remove_key, tab)
   tab = tab or Windows.selected_tab(player)
   local answers = merged_answers(player, list)
-  -- „−“: letzte Zeile weg (eine leere zuerst, sonst die letzte belegte)
+  -- "−": remove the last row (an empty one first, otherwise the last used one)
   if remove_key == "request" and answers.request then
     table.remove(answers.request)
   elseif remove_key == "storage_limits" and answers.storage_limits then
@@ -215,7 +216,7 @@ local function rebuild(player, list, add_key, remove_key, tab)
   Windows.ask(player, list.keys, cfg, #list.entries, extra, tab)
 end
 
--- Rolle im Abfrage-Fenster gewechselt: nur die dazu passenden Felder zeigen, Eingaben behalten
+-- role changed in the question window: only show the matching fields, keep the inputs
 Events.on(defines.events.on_gui_selection_state_changed, function(event)
   local element = event.element
   if not (element and element.valid and element.tags and element.tags.utl_param == "role") then return end
@@ -225,7 +226,7 @@ Events.on(defines.events.on_gui_selection_state_changed, function(event)
   rebuild(player, list, nil)
 end)
 
--- Ware in einer Zeile gewählt: Menge vorbelegen
+-- item chosen in a row: preset the amount
 Events.on(defines.events.on_gui_elem_changed, function(event)
   local element = event.element
   if element and element.valid and element.tags and element.tags.utl_param == "ware" then
@@ -233,8 +234,8 @@ Events.on(defines.events.on_gui_elem_changed, function(event)
   end
 end)
 
--- Reiter gewechselt: mit dem neuen Reiter neu aufbauen (nur er hat Inhalt → passende Höhe);
--- die Eingaben des alten Reiters wandern in list.answers
+-- Tab changed: rebuild with the new tab (only that one has content → matching height);
+-- the inputs of the old tab go into list.answers
 Events.on(defines.events.on_gui_selected_tab_changed, function(event)
   local element = event.element
   if not (element and element.valid and element.name == "pages" and element.parent and element.parent.parent
@@ -265,8 +266,8 @@ Events.on(defines.events.on_gui_click, function(event)
   end
 end)
 
--- Für Test-Skripte (Bilder-Strecke tools/paramtest): Reiter des Abfrage-Fensters wechseln – ein
--- Wechsel per Skript löst kein on_gui_selected_tab_changed aus.
+-- For test scripts (picture series tools/paramtest): switch the tab of the question window – a
+-- change by script does not raise on_gui_selected_tab_changed.
 remote.add_interface("utl_param", {
   select_tab = function(player_index, index)
     local player = game.get_player(player_index)

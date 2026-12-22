@@ -1,14 +1,14 @@
---- Anmeldungen anderer Mods (Add-ons): eigene Rollen, Abschnitt im Stationsfenster, Reiter im
---- Manager. Liegt in storage.addons; das Add-on meldet sich in on_init und on_configuration_changed
---- (erneut) an. Fehlt ein Mod später, räumt UTL hier auf.
+--- Registrations of other mods (add-ons): own roles, section in the station window, tab in the
+--- manager. Stored in storage.addons; the add-on registers in on_init and (again) in
+--- on_configuration_changed. If a mod is missing later, UTL cleans up here.
 ---
---- Rückrufe gehen per remote.call an das Add-on und laufen in pcall: Ein Fehler im Add-on wird
---- einmal ins Protokoll geschrieben, UTL macht ohne den Rückruf weiter, statt abzustürzen.
+--- Callbacks go to the add-on via remote.call and run in pcall: an error in the add-on is
+--- written to the log once, UTL continues without the callback instead of crashing.
 local Log = require("scripts.lib.log")
 
 local Addons = {}
 
--- Grundrollen, auf die sich eine Add-on-Rolle stützen darf (nil = eigene Rolle ohne Vermittlung)
+-- base roles an add-on role may build on (nil = role of its own without dispatching)
 Addons.BASES = { provider = true, requester = true, provider_requester = true, depot = true, fuel = true,
   cleanup = true, storage = true }
 
@@ -18,23 +18,23 @@ function Addons.data()
     addons = {}
     storage.addons = addons
   end
-  addons.roles = addons.roles or {}   -- ["mod/name"] = Rolle (siehe register_role)
+  addons.roles = addons.roles or {}   -- ["mod/name"] = role (see register_role)
   addons.sections = addons.sections or {} -- [mod] = { interface, build }
   addons.tabs = addons.tabs or {}     -- [mod] = { interface, build, caption }
-  addons.filters = addons.filters or {} -- [mod] = { interface, build = Filterfunktion }
+  addons.filters = addons.filters or {} -- [mod] = { interface, build = filter function }
   return addons
 end
 
---- Gibt es die Funktion `fn` im Interface `interface`?
+--- Does the function `fn` exist in the interface `interface`?
 function Addons.callable(interface, fn)
   local functions = type(interface) == "string" and remote.interfaces[interface]
   return functions ~= nil and functions ~= false and type(fn) == "string" and functions[fn] == true
 end
 
--- Schon gemeldete Fehler je Mod + Funktion (nur für das Protokoll)
+-- errors already reported per mod + function (only for the log)
 local reported = {}
 
---- Rückruf sicher ausführen. Liefert ok, Ergebnis.
+--- Run a callback safely. Returns ok, result.
 function Addons.call(mod, interface, fn, ...)
   if not Addons.callable(interface, fn) then return false, nil end
   local ok, result = pcall(remote.call, interface, fn, ...)
@@ -42,20 +42,20 @@ function Addons.call(mod, interface, fn, ...)
     local key = mod .. "|" .. fn
     if not reported[key] then
       reported[key] = true
-      Log.info("Add-on „" .. tostring(mod) .. "“: Fehler in " .. interface .. "." .. fn .. " – " .. tostring(result))
+      Log.info('Add-on "' .. tostring(mod) .. '": error in ' .. interface .. "." .. fn .. " – " .. tostring(result))
     end
     return false, nil
   end
   return true, result
 end
 
---- Rolle eines Add-ons (oder nil). `key` = "mod/name".
+--- Role of an add-on (or nil). `key` = "mod/name".
 function Addons.role(key)
   local addons = storage.addons
   return key and addons and addons.roles and addons.roles[key] or nil
 end
 
---- Alle Rollen sortiert (für das Stationsfenster).
+--- All roles sorted (for the station window).
 function Addons.role_list()
   local list = {}
   for key, role in pairs(Addons.data().roles) do list[#list + 1] = { key = key, role = role } end
@@ -63,8 +63,8 @@ function Addons.role_list()
   return list
 end
 
---- Rolle anmelden. `spec` = { mod, name, caption, tooltip, base, own_trains }. Liefert true oder
---- false und einen Grund.
+--- Register a role. `spec` = { mod, name, caption, tooltip, base, own_trains }. Returns true or
+--- false and a reason.
 function Addons.register_role(spec)
   if type(spec) ~= "table" or type(spec.mod) ~= "string" or type(spec.name) ~= "string" then return false, "bad-spec" end
   if not script.active_mods[spec.mod] then return false, "unknown-mod" end
@@ -82,7 +82,7 @@ function Addons.register_role(spec)
   return true
 end
 
---- Eintrag (Abschnitt bzw. Reiter) anmelden: { mod, interface, build, caption }.
+--- Register an entry (section or tab): { mod, interface, build, caption }.
 local function register(kind, spec)
   if type(spec) ~= "table" or type(spec.mod) ~= "string" then return false, "bad-spec" end
   if not script.active_mods[spec.mod] then return false, "unknown-mod" end
@@ -94,13 +94,13 @@ end
 function Addons.register_section(spec) return register("sections", spec) end
 function Addons.register_tab(spec) return register("tabs", spec) end
 
---- Zugfilter: { mod, interface, filter }; intern wie die anderen Einträge unter `build` abgelegt.
+--- Train filter: { mod, interface, filter }; stored internally under `build` like the other entries.
 function Addons.register_filter(spec)
   if type(spec) ~= "table" then return false, "bad-spec" end
   return register("filters", { mod = spec.mod, interface = spec.interface, build = spec.filter })
 end
 
---- Sortierte Liste der Einträge einer Art („sections“ oder „tabs“).
+--- Sorted list of the entries of one kind ("sections" or "tabs").
 function Addons.list(kind)
   local list = {}
   for _, entry in pairs(Addons.data()[kind]) do list[#list + 1] = entry end
@@ -108,7 +108,7 @@ function Addons.list(kind)
   return list
 end
 
---- Alles von Mods entfernen, die nicht mehr aktiv sind. Liefert die Menge der entfernten Rollen.
+--- Remove everything of mods that are no longer active. Returns the set of removed roles.
 function Addons.forget_missing()
   local addons = Addons.data()
   local gone = {}

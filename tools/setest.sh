@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Aufzug-Test: UTL-Lieferung über einen Weltraumaufzug, headless mit einer Nachbildung der
-# Space-Exploration-Schnittstelle (echtes SE baut ohne Spieler keine Aufzüge). Eigener Datenordner.
+# Elevator test: UTL delivery via a space elevator, headless with an imitation of the
+# Space Exploration interface (the real SE builds no elevators without a player). Own data folder.
 set -euo pipefail
 
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"

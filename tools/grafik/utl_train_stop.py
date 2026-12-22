@@ -1,9 +1,9 @@
-# UTL-Haltestelle als 3D-Modell für Factorio-Sprites (Blender 5.x, headless):
-#   blender -b --python tools/grafik/utl_train_stop.py -- [--render AUSGABEORDNER] [--preview]
-# Ohne --render wird nur das Modell gebaut und als .blend gespeichert (kein Rendern).
-# Aufbau wie die Vanilla-Haltestelle (Gittermast, Ausleger, Kasten), UTL-Kennzeichen:
-# blaue Netztafel mit Drei-Punkte-Symbol, orange Warnstreifen, Signallampe.
-# Maße in Factorio-Feldern (1 Feld = 1 Blender-Einheit), Haltestelle 2 × 2 Felder.
+# UTL train stop as a 3D model for Factorio sprites (Blender 5.x, headless):
+#   blender -b --python tools/grafik/utl_train_stop.py -- [--render OUTPUT_FOLDER] [--preview]
+# Without --render the model is only built and saved as .blend (no rendering).
+# Built like the vanilla train stop (lattice mast, arm, box), UTL marks:
+# blue network sign with a three-dot symbol, orange warning stripes, signal lamp.
+# Dimensions in Factorio tiles (1 tile = 1 Blender unit), train stop 2 × 2 tiles.
 import bpy, bmesh, math, sys, os
 from mathutils import Vector
 
@@ -11,7 +11,7 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = args[args.index("--render") + 1] if "--render" in args else None
 PREVIEW = "--preview" in args
 
-# ---------- Szene leeren ----------
+# ---------- Clear the scene ----------
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
@@ -23,13 +23,13 @@ def mat(name, color, metallic=0.8, rough=0.45, noise=0.0, emission=None):
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Roughness"].default_value = rough
     if noise > 0:
-        # Gebrauchsspuren: Rauschen mischt Grundfarbe mit Rost/Schmutz
+        # signs of wear: noise mixes the base colour with rust/dirt
         tex = nt.nodes.new("ShaderNodeTexNoise")
         tex.inputs["Scale"].default_value = 18.0
         tex.inputs["Detail"].default_value = 8.0
         ramp = nt.nodes.new("ShaderNodeValToRGB")
         ramp.color_ramp.elements[0].position = 0.45
-        ramp.color_ramp.elements[0].color = (0.18, 0.09, 0.05, 1)  # Rost
+        ramp.color_ramp.elements[0].color = (0.18, 0.09, 0.05, 1)  # rust
         ramp.color_ramp.elements[1].position = 0.62
         ramp.color_ramp.elements[1].color = (*color, 1)
         mix = nt.nodes.new("ShaderNodeMix")
@@ -83,15 +83,15 @@ def cyl(name, r, h, loc, material, rot=(0, 0, 0)):
     bpy.ops.object.shade_smooth()
     return o
 
-# ---------- Modell (Haltestelle zeigt nach Norden, Gleis links/Westen) ----------
-H = 2.6          # Masthöhe in Feldern
-M = (0.35, 0.35) # Mastmitte (x, y) innerhalb des 2×2-Felds (Mitte = 0,0)
+# ---------- Model (train stop facing north, rail on the left/west) ----------
+H = 2.6          # mast height in tiles
+M = (0.35, 0.35) # centre of the mast (x, y) within the 2×2 tile area (centre = 0,0)
 
-# Betonsockel und Fundamentplatte
+# concrete base and foundation plate
 box("Sockel", (0.9, 0.9, 0.18), (M[0], M[1], 0.09), CONCRETE, bevel=0.04)
 box("Platte", (0.62, 0.62, 0.08), (M[0], M[1], 0.22), DARK, bevel=0.02)
 
-# Gittermast: vier Eckstiele, Querstreben und Diagonalen
+# lattice mast: four corner posts, crossbars and diagonals
 w = 0.16
 corners = [(M[0] - w, M[1] - w), (M[0] + w, M[1] - w), (M[0] + w, M[1] + w), (M[0] - w, M[1] + w)]
 for i, (x, y) in enumerate(corners):
@@ -107,22 +107,22 @@ for k in range(6):
         else:
             beam(f"Diag{k}_{i}", (x1, y1, z0), (x0, y0, z1), 0.02, DARK)
 
-# Orange Warnstreifen am Mastfuß
+# orange warning stripes at the foot of the mast
 for k in range(3):
     box(f"Streifen{k}", (0.40, 0.40, 0.05), (M[0], M[1], 0.32 + k * 0.12), ORANGE if k % 2 == 0 else DARK, bevel=0.01)
 
-# Kopf: Ausleger nach Westen über das Gleis, mit Zugstange
+# head: arm to the west over the rail, with a tie rod
 box("Kopf", (0.46, 0.46, 0.22), (M[0], M[1], H + 0.08), DARK, bevel=0.03)
 box("Ausleger", (1.5, 0.16, 0.12), (M[0] - 0.75, M[1], H + 0.12), STEEL, bevel=0.025)
 beam("Zugstange", (M[0], M[1], H + 0.55), (M[0] - 1.35, M[1], H + 0.18), 0.025, DARK)
 beam("Spitze", (M[0], M[1], H + 0.12), (M[0], M[1], H + 0.6), 0.05, STEEL)
 
-# UTL-Netztafel hängt am Ausleger (beidseitig sichtbar)
+# the UTL network sign hangs on the arm (visible from both sides)
 box("Tafel", (0.06, 0.62, 0.48), (M[0] - 1.05, M[1], H - 0.25), BLUE, bevel=0.02)
 box("Tafelrahmen", (0.07, 0.68, 0.06), (M[0] - 1.05, M[1], H + 0.0), DARK, bevel=0.01)
 for side in (-1, 1):
     beam(f"Aufhängung{side}", (M[0] - 1.05, M[1] + side * 0.25, H + 0.06), (M[0] - 1.05, M[1] + side * 0.25, H - 0.02), 0.02, DARK)
-# Drei-Punkte-Symbol (orange Punkte, weiße Verbindungen) auf beiden Seiten
+# three-dot symbol (orange dots, white connections) on both sides
 pts = [(-0.17, -0.38), (0.0, -0.10), (0.17, -0.38)]
 for sx in (-1, 1):
     x = M[0] - 1.05 + sx * 0.035
@@ -132,7 +132,7 @@ for sx in (-1, 1):
     for i, p in enumerate(P):
         cyl(f"Punkt{sx}{i}", 0.05, 0.03, p, ORANGE, rot=(0, math.pi / 2, 0))
 
-# Tafel zur Kamera drehen (Factorio blickt von Süden): Netzsymbol von vorn sichtbar
+# turn the sign towards the camera (Factorio looks from the south): network symbol visible from the front
 from mathutils import Matrix
 pivot = bpy.data.objects["Tafel"].matrix_world.translation.copy()
 turn = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation(-pivot)
@@ -140,18 +140,18 @@ for o in bpy.data.objects:
     if o.name.startswith(("Tafel", "Aufhängung", "Linie", "Punkt")):
         o.matrix_world = turn @ o.matrix_world
 
-# Signallampe an der Mastspitze und Kasten unten (wie Vanilla)
+# signal lamp at the tip of the mast and box at the bottom (like vanilla)
 cyl("Lampengehäuse", 0.09, 0.12, (M[0] + 0.0, M[1] - 0.24, H + 0.35), DARK, rot=(math.pi / 2, 0, 0))
 cyl("Lampe", 0.065, 0.03, (M[0] + 0.0, M[1] - 0.31, H + 0.35), LAMP, rot=(math.pi / 2, 0, 0))
 box("Schaltkasten", (0.32, 0.22, 0.36), (M[0] + 0.32, M[1] - 0.42, 0.42), DARK, bevel=0.03)
 box("Kastentür", (0.26, 0.02, 0.28), (M[0] + 0.32, M[1] - 0.535, 0.42), BLUE, bevel=0.008)
 
-# ---------- Licht und Kamera wie Factorio ----------
+# ---------- Light and camera like Factorio ----------
 sun = bpy.data.lights.new("Sonne", "SUN")
 sun.energy = 4.0
 sun.angle = math.radians(3)
 so = bpy.data.objects.new("Sonne", sun)
-so.rotation_euler = (math.radians(45), 0, math.radians(-135))  # Licht von oben links (Nordwest)
+so.rotation_euler = (math.radians(45), 0, math.radians(-135))  # light from the top left (north-west)
 scene.collection.objects.link(so)
 world = bpy.data.worlds.new("Welt")
 world.use_nodes = True
@@ -161,20 +161,20 @@ scene.world = world
 
 cam = bpy.data.cameras.new("Kamera")
 cam.type = "ORTHO"
-cam.ortho_scale = 5.0  # 5 Felder breit sichtbar
+cam.ortho_scale = 5.0  # 5 tiles visible in width
 co = bpy.data.objects.new("Kamera", cam)
-co.rotation_euler = (math.radians(45), 0, 0)  # Factorio: 45° von Süden auf die Welt
+co.rotation_euler = (math.radians(45), 0, 0)  # Factorio: 45° from the south onto the world
 co.location = (0, -12, 12 + 1.3)
 scene.collection.objects.link(co)
 scene.camera = co
 
-# Boden nur für den Schatten-Pass (in der Gebäude-Ausgabe unsichtbar)
+# ground only for the shadow pass (invisible in the building output)
 bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
 ground = bpy.context.object
 ground.name = "Boden"
 ground.is_shadow_catcher = True
 
-# ---------- Rendern (nur mit --render) ----------
+# ---------- Rendering (only with --render) ----------
 r = scene.render
 try:
     r.engine = "CYCLES"
@@ -193,7 +193,7 @@ print("[GRAFIK] Modell gebaut:", len(bpy.data.objects), "Objekte ->", path)
 
 if OUT:
     os.makedirs(OUT, exist_ok=True)
-    # vier Richtungen: Modell um die Mitte drehen (Nord, Ost, Süd, West)
+    # four directions: rotate the model around the centre (north, east, south, west)
     parts = [o for o in bpy.data.objects if o.type == "MESH" and o.name != "Boden"]
     pivot = bpy.data.objects.new("Drehpunkt", None)
     scene.collection.objects.link(pivot)

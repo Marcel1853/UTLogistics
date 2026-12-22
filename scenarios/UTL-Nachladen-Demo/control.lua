@@ -1,13 +1,13 @@
---- Szenario „UTL-Nachladen“: zeigt, was das Nachladen bringt. Eine Runde läuft so:
----   1. Abnehmer braucht 1000 Eisen
----   2. der Zug fährt mit Ladeliste 1000 los
----   3. unterwegs steigt der Bedarf auf 3000
----   4./5. mit Nachladen: dieselbe Fahrt bringt 3000 – ohne: 1000, der Rest braucht eine 2. Fahrt
----   6. Pause, nächste Runde
---- Die Runden wechseln sich ab (mit/ohne), per Knopf auch „immer an“ oder „immer aus“.
---- Am Abnehmer stehen echte Kisten: UTL rechnet den Bedarf selbst als Anforderung − Bestand, der
---- Rest nach einer zu kleinen Fahrt ergibt sich also von allein. 20 s nach der Runde leert eine
---- Schaltung die Kisten (siehe world.lua), danach beginnt die nächste Runde.
+--- Scenario "UTL-Nachladen": shows what topping up is good for. One round works like this:
+---   1. the requester needs 1000 iron
+---   2. the train leaves with a manifest of 1000
+---   3. on the way the demand rises to 3000
+---   4./5. with topping up: the same trip brings 3000 – without: 1000, the rest needs a 2nd trip
+---   6. pause, next round
+--- The rounds alternate (with/without), a button also sets "always on" or "always off".
+--- There are real chests at the requester: UTL calculates the demand itself as request − stock, so the
+--- rest after a trip that was too small comes about by itself. 20 s after the round a
+--- circuit empties the chests (see world.lua), then the next round starts.
 local World = require("__UTLogistics__/scenarios/UTL-Nachladen-Demo/world")
 local Panel = require("__UTLogistics__/scenarios/UTL-Nachladen-Demo/panel")
 local Sandbox = require("__UTLogistics__/scripts/lib/sandbox")
@@ -16,14 +16,14 @@ local KEY = World.KEY
 local FIRST, GROWN = 1000, 3000
 local NEXT_MODE = { alternate = "on", on = "off", off = "alternate" }
 
-local ROUND_LIMIT = 5 * 3600 -- Sicherheitsnetz: eine Runde endet spätestens nach 5 Minuten
+local ROUND_LIMIT = 5 * 3600 -- safety net: a round ends after 5 minutes at the latest
 
 local function set_request(amount)
   remote.call("utl", "set_request", storage.demo.requester_unit, 1,
     amount and { type = "item", name = "iron-plate" } or nil, amount)
 end
 
---- Bedarf, wie UTL ihn sieht (Anforderung − Bestand).
+--- Demand as UTL sees it (request − stock).
 local function need()
   local info = remote.call("utl", "get_station", storage.demo.requester_unit) --[[@as table?]]
   return info and info.request and info.request[KEY] or 0
@@ -49,7 +49,7 @@ local function setup()
   end
 end
 
---- Neue Runde: Modus festlegen und Bedarf setzen.
+--- New round: determine the mode and set the demand.
 local function start_round()
   local demo = storage.demo
   demo.round = demo.round + 1
@@ -57,13 +57,13 @@ local function start_round()
   remote.call("utl", "set_map_config", "utl-top-up", demo.round_on)
   demo.id, demo.first, demo.topped, demo.rest = nil, nil, nil, nil
   demo.round_until = game.tick + ROUND_LIMIT
-  World.set_round(demo.round_switch, true) -- Kisten bleiben voll, solange die Runde läuft
+  World.set_round(demo.round_switch, true) -- the chests stay full while the round is running
   set_request(FIRST)
   demo.step = 1
   demo.phase = "wait-train"
 end
 
---- Fahrt zählen, sobald sie beim Abnehmer ankommt (jede Lieferung nur einmal).
+--- Count a trip as soon as it arrives at the requester (every delivery only once).
 local function count_trip(delivery)
   local demo = storage.demo
   if demo.counted[delivery.id] then return end
@@ -72,7 +72,7 @@ local function count_trip(delivery)
   if demo.round_on then st.on_trips = st.on_trips + 1 else st.off_trips = st.off_trips + 1 end
 end
 
--- Ablauf, einmal pro Sekunde
+-- sequence, once per second
 local function tick()
   local demo = storage.demo
   if not demo then return end
@@ -89,7 +89,7 @@ local function tick()
     demo.id, demo.first = mine.id, mine.manifest[KEY] or 0
     demo.step = 2
     demo.phase = "raise"
-    demo.wait_until = game.tick + 180 -- Schritt 2 kurz stehen lassen
+    demo.wait_until = game.tick + 180 -- leave step 2 up for a moment
   elseif demo.phase == "raise" and (game.tick >= demo.wait_until or (mine and mine.state == "loading")) then
     set_request(GROWN)
     demo.step = 3
@@ -102,14 +102,14 @@ local function tick()
       demo.topped, demo.step, demo.phase = false, 4, "to-unload"
     end
   elseif demo.phase == "to-unload" and mine and mine.id == demo.id and mine.state == "unloading" then
-    -- ohne Nachladen bleibt ein Rest; den bestellt UTL aus dem Kisteninhalt von selbst neu
+    -- without topping up something is left over; UTL orders it again by itself from the chest contents
     if not demo.topped then demo.rest = GROWN - demo.first end
     demo.step = 5
     demo.phase = "rest"
   elseif demo.phase == "rest" or (demo.phase ~= "pause" and game.tick >= (demo.round_until or math.huge)) then
     if (not mine and stock >= GROWN) or game.tick >= (demo.round_until or math.huge) then
       set_request(nil)
-      World.set_round(demo.round_switch, false) -- ab jetzt zählt die Schaltung bis zum Leeren
+      World.set_round(demo.round_switch, false) -- from now on the circuit counts until emptying
       local st = demo.stats
       if demo.round_on then st.on_rounds = st.on_rounds + 1 else st.off_rounds = st.off_rounds + 1 end
       demo.step = 6
@@ -118,7 +118,7 @@ local function tick()
     end
   end
 
-  -- schwebende Texte
+  -- floating texts
   if mine and mine.manifest[KEY] then
     demo.cargo = mine.manifest[KEY]
     local extra = demo.first and demo.cargo > demo.first and mine.id == demo.id and (demo.cargo - demo.first) or nil
@@ -140,7 +140,7 @@ local function tick()
   Panel.refresh_all()
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function() script.on_nth_tick(1, setup) end)
 script.on_load(function()

@@ -1,6 +1,6 @@
---- Szenario „UTL-Schiffe“ (nur mit Cargo Ships): Marcels Rundkurs als Wasserweg mit UTL-Häfen und
---- zwei Frachtschiffen, daneben eine kleine Zugstrecke im selben UTL-Netz. Gebaut wird im ersten
---- Takt – Szenario-Scripte laufen vor den Mods, deren Speicher wird beim Start der Mod geleert.
+--- Scenario "UTL-Schiffe" (only with Cargo Ships): the circular track as a waterway with UTL ports and
+--- two cargo ships, next to it a small rail line in the same UTL network. It is built in the first
+--- tick – scenario scripts run before the mods, whose storage is cleared when the mod starts.
 local World = require("__utl-testtools__/scenarios/UTL-Schiffe/world")
 local Harbor = require("__utl-testtools__/scenarios/UTL-Schiffe/harbor")
 local Rail = require("__utl-testtools__/scenarios/UTL-Schiffe/rail")
@@ -20,7 +20,7 @@ local function place(player)
   player.print({ "utl-schiffe.welcome" })
 end
 
--- Schilder: vor dem Hafen, auf der Landseite
+-- signs: in front of the port, on the land side
 local SIGNS = {
   ["11/41"] = "ship-depot", ["65/3"] = "ship-provider", ["115/3"] = "ship-requester",
   ["69/19"] = "ship-fuel", ["83/99"] = "cleanup",
@@ -38,7 +38,7 @@ local function setup()
   surface.request_to_generate_chunks({ 74, 60 }, 6)
   surface.force_generate_chunk_requests()
   local force = game.forces["player"]
-  force.research_all_technologies() -- Übungsnetz: alles erforscht
+  force.research_all_technologies() -- practice network: everything researched
   local world = World.build(surface, force)
   local depots = Harbor.setup(world.ports, surface, force)
   storage.ships = {}

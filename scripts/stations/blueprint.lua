@@ -1,7 +1,7 @@
---- Einstellungen in Blaupausen (auch Strg + C / Strg + V): Beim Erstellen einer Blaupause
---- bekommen UTL-Haltestellen und -Combinators ihre Einstellungen als Tag „utl“ mit; beim
---- Bauen aus der Blaupause (Spieler, Roboter, Script) werden sie wieder angewendet.
---- Vorbild: LTN Combinator Modernized (Tags an den Blaupausen-Entities).
+--- Settings in blueprints (also Ctrl + C / Ctrl + V): when a blueprint is created, UTL train stops
+--- and combinators get their settings as the tag "utl"; when they are built from the
+--- blueprint (player, robots, script) the settings are applied again.
+--- They are stored as tags on the blueprint entities.
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Registry = require("scripts.stations.registry")
@@ -12,13 +12,13 @@ local Blueprint = {}
 local TAG = "utl"
 local NAMES = { [C.train_stop] = true, [C.utl_port] = true, [C.station_combinator] = true }
 
--- Weitere UTL-Bauteile mit eigenem Tag (Netz-Kombinator): [Name] = { tag, fn(entity) → Wert }
+-- Further UTL parts with their own tag (network combinator): [name] = { tag, fn(entity) → value }
 local extra = {}
 function Blueprint.register(name, tag, fn)
   extra[name] = { tag = tag, fn = fn }
 end
 
---- Blaupause des Events: Item im Cursor/Bibliothek-Eintrag (2.x: stack oder record).
+--- Blueprint of the event: item in the cursor/library record (2.x: stack or record).
 local function blueprint_of(event, player)
   local bp = event.stack or event.record
   if bp and (bp.object_name == "LuaRecord" or bp.valid_for_read) then return bp end
@@ -29,17 +29,17 @@ local function blueprint_of(event, player)
   return nil
 end
 
---- Echte Entity zu einem Blaupausen-Eintrag – nur über die Zuordnung. (Eine Suche über
---- `entry.position` ginge fehl: das sind Koordinaten relativ zur Blaupausen-Mitte, keine
---- Weltkoordinaten.)
+--- Real entity for a blueprint entry – only via the mapping. (A search by
+--- `entry.position` would fail: those are coordinates relative to the centre of the blueprint, not
+--- world coordinates.)
 local function real_entity(_, mapping, index)
   local entity = mapping and mapping[index]
   if entity and entity.valid then return entity end
   return nil
 end
 
---- Einstellungen aller UTL-Stationen als Tag in die Blaupause schreiben.
---- `mapping` = [Blaupausen-Index] = echte Entity (vom Event oder von create_blueprint).
+--- Write the settings of all UTL stations into the blueprint as tags.
+--- `mapping` = [blueprint index] = real entity (from the event or from create_blueprint).
 function Blueprint.tag(bp, mapping, surface)
   local entities = bp.get_blueprint_entities()
   if not entities then return 0 end
@@ -74,7 +74,7 @@ Events.on(defines.events.on_player_setup_blueprint, function(event)
   Blueprint.tag(bp, mapping, event.surface)
 end)
 
---- Nach dem Bauen: Einstellungen aus den Tags übernehmen (falls vorhanden).
+--- After building: take over the settings from the tags (if there are any).
 function Blueprint.apply_tags(station, tags)
   local config = tags and tags[TAG]
   if station and type(config) == "table" and config.mode then Paste.apply(station, config) end

@@ -1,5 +1,5 @@
---- Remote-Schnittstelle „utl“ für andere Mods, Tests und die Konsole.
---- Beispiel: /c game.print(serpent.line(remote.call("utl", "get_station", 123)))
+--- Remote interface "utl" for other mods, tests and the console.
+--- Example: /c game.print(serpent.line(remote.call("utl", "get_station", 123)))
 local Registry = require("scripts.stations.registry")
 local Why = require("scripts.dispatcher.why")
 local Report = require("scripts.gui.report.window")
@@ -16,6 +16,7 @@ local Requests = require("scripts.stations.requests")
 local Paste = require("scripts.stations.settings-paste")
 local Blueprint = require("scripts.stations.blueprint")
 local Perf = require("scripts.core.perf")
+local RenameStop = require("scripts.trains.rename-stop")
 local Window = require("scripts.gui.station.window")
 local Pipette = require("scripts.gui.common.pipette")
 local Manager = require("scripts.gui.manager.window")
@@ -39,19 +40,19 @@ local interface = {
     return storage.stations.count
   end,
 
-  --- Netz-Kombinator: Einstellungen und zuletzt ausgegebene Signale, nil wenn unbekannt.
+  --- Network combinator: settings and the signals output last, nil if unknown.
   --- mode: "stock", "storage", "demand", "shortage", "trains".
-  --- { config = { network, mode, star, transit }, values = { [key] = Menge } }
+  --- { config = { network, mode, star, transit }, values = { [key] = amount } }
   get_readout = function(unit)
     local entry = Readouts.get(unit)
     if not entry then return nil end
     return { config = copy(entry.config), values = copy(ReadoutOutput.compute(entry)) }
   end,
 
-  --- Statistik (Manager-Reiter „Statistik“): { since, deliveries, goods = { [key] = { ten, hour } },
-  --- trains = { [zug] = { deliveries, utilization (nil bis zur ersten fertigen Lieferung) } },
+  --- Statistics (manager tab "Statistics"): { since, deliveries, goods = { [key] = { ten, hour } },
+  --- trains = { [train] = { deliveries, utilization (nil until the first finished delivery) } },
   --- stations = { [station] = { sent_ten, sent_hour,
-  --- received_ten, received_hour } } } über alle Oberflächen und Teams.
+  --- received_ten, received_hour } } } over all surfaces and teams.
   get_statistics = function()
     local stats = Statistics.data()
     local goods, deliveries = {}, 0
@@ -73,7 +74,7 @@ local interface = {
     return { since = stats.since, deliveries = deliveries, goods = goods, trains = trains, stations = stations }
   end,
 
-  --- Fenster eines Netz-Kombinators öffnen (ohne Reichweite, z. B. für Tipps-Szenen).
+  --- Open the window of a network combinator (without reach, e.g. for tips scenes).
   open_readout = function(player_index, unit)
     local player = game.get_player(player_index)
     local entry = Readouts.get(unit)
@@ -82,8 +83,8 @@ local interface = {
     return true
   end,
 
-  --- Netz-Kombinator einstellen, z. B. { network = "Eisen", mode = "shortage", star = true }.
-  --- Liefert false, wenn es den Kombinator nicht gibt.
+  --- Configure a network combinator, e.g. { network = "Iron", mode = "shortage", star = true }.
+  --- Returns false if the combinator does not exist.
   configure_readout = function(unit, changes)
     local entry = Readouts.get(unit)
     if not entry then return false end
@@ -92,22 +93,22 @@ local interface = {
     return true
   end,
 
-  --- Cargo Ships: in einer Blaupause (LuaItemStack/LuaRecord) Gleise ↔ Wasserwege, Signale ↔ Bojen,
-  --- Haltestellen ↔ Häfen tauschen (wie der Knopf). Liefert die Zahl getauschter Bauteile oder nil.
+  --- Cargo Ships: swap rails ↔ waterways, signals ↔ buoys, train stops ↔ ports in a blueprint
+  --- (LuaItemStack/LuaRecord) (like the button). Returns the number of swapped parts or nil.
   convert_blueprint_water = function(blueprint)
     return Water.convert(blueprint)
   end,
 
-  --- Hinweis-Fenster „Rezepte geändert“ (erscheint sonst nur einmal nach dem Update auf 0.0.9) zeigen.
-  --- Konsole: /c remote.call("utl", "show_recipe_notice", game.player.index)
+  --- Show the notice window "Recipes changed" (otherwise it only appears once after the update to 0.0.9).
+  --- Console: /c remote.call("utl", "show_recipe_notice", game.player.index)
   show_recipe_notice = function(player_index)
     RecipeNotice.show(game.get_player(player_index))
   end,
 
-  --- Für Mods, die Züge versetzen und dabei neu bauen (wie der SE-Weltraumaufzug, den UTL selbst
-  --- erkennt): vorher `train_transfer_started(alte_id)`, danach `train_transfer_finished(alte_id, zug)`.
-  --- Dazwischen bricht UTL die Lieferung nicht als „Zug umgebaut“ ab; am Ende ziehen alle Einträge
-  --- auf die neue ID um.
+  --- For mods that move trains and rebuild them in the process (like the SE space elevator, which UTL
+  --- detects itself): before `train_transfer_started(old_id)`, afterwards `train_transfer_finished(old_id, train)`.
+  --- In between UTL does not abort the delivery as "train rebuilt"; at the end all entries
+  --- move to the new ID.
   train_transfer_started = function(old_id)
     Rekey.start(old_id)
   end,
@@ -115,14 +116,14 @@ local interface = {
     Rekey.move(old_id, train)
   end,
 
-  --- Schalter „über den Weltraumaufzug liefern“ für ein Netz eines Teams (nur mit SE wirksam).
+  --- Switch "deliver via the space elevator" for a network of a team (only has an effect with SE).
   set_elevator_network = function(force_name, network, on)
     local force = game.forces[force_name or "player"]
     if not (force and network) then return false end
     Elevators.set_enabled(force.index, network, on ~= false)
     return true
   end,
-  --- Bekannte Aufzug-Seiten: Liste { unit, stop, opposite, surface, ok }.
+  --- Known elevator sides: list { unit, stop, opposite, surface, ok }.
   get_elevators = function()
     local list = {}
     for unit, entry in pairs(storage.elevators and storage.elevators.by_unit or {}) do
@@ -134,24 +135,24 @@ local interface = {
     return list
   end,
 
-  --- Anzahl freier Züge im Depot und laufender Lieferungen.
+  --- Number of free trains in the depot and of running deliveries.
   idle_train_count = function()
     return storage.trains.count
   end,
   delivery_count = function()
     return storage.deliveries.count
   end,
-  --- Wie viele Lieferungen direkt im Anschluss (ohne Depot) vergeben wurden.
+  --- How many deliveries were given out directly as a follow-up (without the depot).
   chained_count = function()
     return storage.deliveries.chained or 0
   end,
 
-  --- Zeitmessung für die nächsten `heartbeats` Heartbeats (Ergebnis in factorio-current.log).
+  --- Time measurement for the next `heartbeats` heartbeats (result in factorio-current.log).
   perf = function(heartbeats)
     Perf.start(tonumber(heartbeats) or 60)
   end,
 
-  --- Letzte Warnungen (neueste zuerst): { key, group, icon, count, tick }.
+  --- Latest warnings (newest first): { key, group, icon, count, tick }.
   get_alerts = function()
     local list = {}
     for i, entry in ipairs(storage.alert_log) do
@@ -160,11 +161,11 @@ local interface = {
     return list
   end,
 
-  --- Laufende Lieferungen als Liste (ohne Entity-Referenzen).
+  --- Running deliveries as a list (without entity references).
   get_deliveries = function()
     local list = {}
     for _, d in pairs(storage.deliveries.active) do
-      local info = PublicEvents.info(d) -- gleiche Sicht wie die Ereignisse, ohne Entity-Referenz
+      local info = PublicEvents.info(d) -- same view as the events, without an entity reference
       info.train = nil
       list[#list + 1] = info
     end
@@ -172,8 +173,8 @@ local interface = {
     return list
   end,
 
-  --- Kopie der Stationsdaten (ohne Entity-Referenzen), nil wenn unbekannt.
-  --- Gründe, warum Bedarfe dieses Abnehmers gerade warten (wie im Stationsfenster): { { key, reason, ... } }
+  --- Copy of the station data (without entity references), nil if unknown.
+  --- Reasons why requests of this requester are waiting right now (as in the station window): { { key, reason, ... } }
   get_waiting_reasons = function(unit)
     local station = Registry.get(unit)
     return station and Why.list(station) or {}
@@ -190,16 +191,16 @@ local interface = {
       config = copy(station.config),
       provide = copy(station.provide),
       request = copy(station.request),
-      provide_rank = copy(station.provide_rank or {}), -- Lager: [key] = 0 Reserve / 1 normal
+      provide_rank = copy(station.provide_rank or {}), -- storage: [key] = 0 reserve / 1 normal
       version = station.version,
     }
   end,
 
-  --- Einstellungen übernehmen, z. B. { mode = "station", provide = true, request = false, priority = 5 }.
+  --- Apply settings, e.g. { mode = "station", provide = true, request = false, priority = 5 }.
   configure_station = function(unit, changes)
     local station = Registry.get(unit)
     if not station or type(changes) ~= "table" then return false end
-    -- unbekannter Modus nähme der Station still alle Rollen
+    -- an unknown mode would silently take all roles away from the station
     local mode = changes.mode
     if mode ~= nil and mode ~= "storage" then
       local ok = false
@@ -210,11 +211,12 @@ local interface = {
     for key, value in pairs(changes) do
       if key ~= "roles" and cfg[key] ~= nil and type(cfg[key]) == type(value) then
         if type(value) == "table" and key ~= "requests" and key ~= "request_map" then
-          -- verschachtelte Einstellungen (cleanup, storage) zusammenführen statt ersetzen –
-          -- sonst verlöre { cleanup = { offer = … } } die Warenliste
+          -- merge nested settings (cleanup, storage) instead of replacing them –
+          -- otherwise { cleanup = { offer = … } } would lose the item list
           for sub, v in pairs(value) do cfg[key][sub] = v end
         else
-          cfg[key] = value
+          local field = Fields.by_key[key]
+          cfg[key] = field and Fields.clamp(field, value) or value
         end
       end
     end
@@ -225,21 +227,21 @@ local interface = {
     return true
   end,
 
-  --- Netze zu einem Stern verbinden: `partner` hilft `center` und umgekehrt (je Oberfläche und
-  --- Team; `force` = Name, Standard „player“). Grenze wie im Spiel aus der Forschung der Force.
-  --- Liefert true oder den Grund als Text.
+  --- Link networks to a star: `partner` helps `center` and vice versa (per surface and
+  --- team; `force` = name, default "player"). Limit as in the game from the research of the force.
+  --- Returns true or the reason as text.
   link_networks = function(surface_index, center, partner, force)
     local f = game.forces[force or "player"]
     if not f then return "link-limit" end
     return Networks.link(Networks.place(surface_index, f.index), center, partner, Unlocks.networks_limit(f))
   end,
 
-  --- Team-Wert setzen (z. B. "load_timeout", "unload_timeout" in Sekunden); nil = Kartenwert.
+  --- Set a team value (e.g. "load_timeout", "unload_timeout" in seconds); nil = map value.
   set_team_config = function(force_name, key, value)
     local force = game.forces[force_name]
     if not force then return false end
-    -- nur bekannte Team-Werte, Typ wie der zugehörige Kartenwert (sonst stürzte später der
-    -- Zeitlimit-Code über einen Text statt einer Zahl); nil = wieder der Kartenwert
+    -- only known team values, type as the matching map value (otherwise the time limit code would
+    -- later crash on a text instead of a number); nil = back to the map value
     local setting = nil
     for _, entry in ipairs(TeamConfig.KEYS) do
       if entry.key == key then setting = entry.setting end
@@ -259,14 +261,14 @@ local interface = {
     return true
   end,
 
-  --- Wie viele Züge sind per Wegpunkt zu dieser Haltestelle unterwegs (Depot, Tanken, Cleanup)?
-  --- Zusammen mit `stop.trains_count` ergibt das die Belegung gegen das Zuglimit.
+  --- How many trains are on their way to this train stop via a waypoint (depot, refuelling, cleanup)?
+  --- Together with `stop.trains_count` that gives the occupancy against the train limit.
   pending_trains = function(stop_unit)
     return Pending.counts()[stop_unit] or 0
   end,
 
-  --- Kartenwert setzen wie im UTL-Manager (Einstellungsname, z. B. "utl-load-timeout";
-  --- nil = wieder der Wert aus den Mod-Einstellungen). Prüft Typ und Grenzen.
+  --- Set a map value as in the UTL Manager (setting name, e.g. "utl-load-timeout";
+  --- nil = back to the value from the mod settings). Checks type and limits.
   set_map_config = function(name, value)
     local proto = prototypes.mod_setting[name]
     if not (proto and settings.global[name] and string.sub(name, 1, 4) == "utl-") then return false end
@@ -288,69 +290,71 @@ local interface = {
     return true
   end,
 
-  --- Gültiger Team-Wert (eigener Wert oder Kartenwert).
+  --- Effective team value (own value or map value).
   get_team_config = function(force_name, key)
     return TeamConfig.get(game.forces[force_name], key)
   end,
 
-  --- Verbindung zweier Netze lösen (`force` wie bei link_networks).
+  --- Remove the link between two networks (`force` as in link_networks).
   unlink_networks = function(surface_index, a, b, force)
     local f = game.forces[force or "player"]
     return f ~= nil and Networks.unlink(Networks.place(surface_index, f.index), a, b)
   end,
 
-  --- Stern eines Netzes: { role, center, partners } (`force` wie bei link_networks).
+  --- Star of a network: { role, center, partners } (`force` as in link_networks).
   get_network_star = function(surface_index, name, force)
     local f = game.forces[force or "player"]
     if not f then return nil end
     return Networks.star(Networks.place(surface_index, f.index), name)
   end,
 
-  --- Alle Einstellungen einer Station auf eine andere kopieren (wie Shift-Klick).
+  --- Copy all settings of a station to another one (like Shift click).
   copy_settings = function(from_unit, to_unit)
     local source, destination = Registry.get(from_unit), Registry.get(to_unit)
     if not (source and destination) then return false end
     return Paste.copy(source, destination)
   end,
 
-  --- UTL-Einstellungen in eine per Script erstellte Blaupause schreiben.
-  --- Beispiel: local map = stack.create_blueprint{...}; remote.call("utl", "tag_blueprint", stack, map)
+  --- Write UTL settings into a blueprint created by script.
+  --- Example: local map = stack.create_blueprint{...}; remote.call("utl", "tag_blueprint", stack, map)
   tag_blueprint = function(blueprint, mapping, surface)
     return Blueprint.tag(blueprint, mapping, surface)
   end,
 
-  --- Anforderungs-Slot setzen, z. B. set_request(unit, 1, { type = "item", name = "iron-plate" }, 400).
-  --- signal = nil leert den Slot.
+  --- Set a request slot, e.g. set_request(unit, 1, { type = "item", name = "iron-plate" }, 400).
+  --- signal = nil clears the slot.
   set_request = function(unit, slot, signal, count)
     local station = Registry.get(unit)
     if not station or type(slot) ~= "number" or slot < 1 or slot > Requests.slot_count then return false end
     Requests.set(station.config, slot, signal, count or 0)
     Reader.read(station)
-    Registry.config_changed(station) -- u. a. Einstellungs-Kombinator nachziehen
+    Registry.config_changed(station) -- among other things update the settings combinator
     return true
   end,
 
-  --- Stationsfenster für einen Spieler öffnen (Tipps-Szenen, Tests). `tab` 2 = Reiter „Werte“
-  --- (nur UTL-Haltestelle). Bei der Haltestelle öffnet sich das Vanilla-Fenster mit UTL-Panel,
-  --- mit `standalone` nur das UTL-Panel als eigenes Fenster.
+  --- Rename the train stop of a station. If it was the last one with the old name, the schedules of the trains get the
+  --- new name as well (writing `backer_name` does not do that). Returns true on a change.
+  rename_station = function(unit, name)
+    local station = Registry.get(unit)
+    if not (station and station.stop and station.stop.valid and type(name) == "string") then return false end
+    return RenameStop.rename(station.stop, name)
+  end,
+
+  --- Open the station window for a player (tips scenes, tests). `tab` 2 = tab "Values"
+  --- With `standalone` a train stop opens in one narrow column, without the circuit connection.
   open_station = function(player_index, unit, tab, standalone)
     local player = game.get_player(player_index)
     local station = Registry.get(unit)
     if not (player and station and station.entity.valid) then return false end
-    if standalone then
-      Window.open(player, station, true)
-    else
-      -- dieselbe Haltestelle nicht erneut öffnen (schlösse das Fenster), nur den Reiter wechseln
-      if station.kind == "stop" and player.opened ~= station.entity then player.opened = station.entity end
-      if not Window.get(player_index) then Window.open(player, station) end
-    end
+    local gui = Window.get(player_index)
+    if not (gui and gui.unit == unit and gui.standalone == standalone) then Window.open(player, station, standalone) end
     if tab then Window.select_tab(player_index, tab) end
     return true
   end,
 
-  --- UTL-Manager öffnen, optional mit Reiter: depots, stations, networks, inventory, history,
-  --- alerts. `select` wählt wie ein Klick etwas aus (Tipps-Szenen): { network = "<oberfläche>|<name>" }
-  --- im Reiter „Netzwerke“, { ware = "item|iron-plate|normal" } im Reiter „Inventar“.
+  --- Open the UTL Manager, optionally with a tab: depots, stations, networks, inventory, history,
+  --- alerts. `select` selects something like a click (tips scenes): { network = "<surface>|<name>" }
+  --- in the "Networks" tab, { ware = "item|iron-plate|normal" } in the "Inventory" tab.
   open_manager = function(player_index, tab, select)
     local player = game.get_player(player_index)
     if not player then return false end
@@ -364,7 +368,7 @@ local interface = {
     return true
   end,
 
-  --- Fenster „Fehler melden“ öffnen (Tipps-Szenen, Tests); `confirmed` = Häkchen „geprüft“ gleich setzen.
+  --- Open the "Report a bug" window (tips scenes, tests); `confirmed` = set the checkbox "checked" right away.
   open_report = function(player_index, confirmed)
     local player = game.get_player(player_index)
     if not player then return false end
@@ -377,8 +381,8 @@ local interface = {
     return true
   end,
 
-  --- Test: Pipette (Q) über einem Anforderungs-Slot des offenen Stationsfensters, wie der Tastendruck
-  --- (derselbe Handler). Liefert true, wenn etwas in die Hand kam.
+  --- Test: pipette (Q) over a request slot of the open station window, like the key press
+  --- (the same handler). Returns true if something was put into the hand.
   pipette_request_slot = function(player_index, slot)
     local gui = Window.get(player_index)
     local button = gui and gui.requests and gui.requests.slots[slot]
@@ -386,7 +390,7 @@ local interface = {
     return Pipette.on_key({ player_index = player_index, element = button })
   end,
 
-  --- UTL-Fenster eines Spielers schließen.
+  --- Close the UTL windows of a player.
   close_windows = function(player_index)
     local player = game.get_player(player_index)
     if player then player.opened = nil end
@@ -397,13 +401,13 @@ local interface = {
   end,
 }
 
--- Weitere Funktionen (0.0.10): Ereignisse, einzelne Lieferung/Zug, Listen, Abbrechen
+-- further functions (0.0.10): events, single delivery/train, lists, aborting
 for name, fn in pairs(require("scripts.api.remote-more")) do interface[name] = fn end
--- Für Add-ons (API-Beta): Umbau, Festhalten, zusätzliche Halte, Züge an einer Station
+-- for add-ons (API beta): rebuilding, holding, additional stops, trains at a station
 for name, fn in pairs(require("scripts.api.remote-addons")) do interface[name] = fn end
 
--- Jede Funktion kann vor UTLs on_init aufgerufen werden (Szenario-Script startet zuerst):
--- dann erst Speicher anlegen und schon gebaute Haltestellen erfassen.
+-- Every function can be called before UTL's on_init (the scenario script starts first):
+-- then create the storage first and pick up train stops that are already built.
 for name, fn in pairs(interface) do
   interface[name] = function(...)
     if not Registry.started then Registry.scan() end

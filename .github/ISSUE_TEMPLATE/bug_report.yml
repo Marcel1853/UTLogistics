@@ -36,6 +36,7 @@ body:
     attributes:
       value: |
         **Please attach** (drag the files into the field above):
+        - the train log: type `/utl-log` in the game (UTL 0.1.0 or newer), the file `utl-log-….txt` is then in the folder `script-output`. Works even if nothing is stuck right now
         - `factorio-current.log` – or `factorio-previous.log` if the game crashed and you restarted it
         - your save (the .zip from the `saves` folder) – without it the problem often can't be reproduced
 

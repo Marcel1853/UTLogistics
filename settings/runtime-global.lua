@@ -1,4 +1,4 @@
--- Map-Einstellungen (runtime-global), im Spiel von Admins änderbar.
+-- Map settings (runtime-global), can be changed in game by admins.
 data:extend({
   {
     type = "int-setting",
@@ -65,7 +65,7 @@ data:extend({
     order = "c-a",
   },
   {
-    -- Tanken bis (%): an der UTL-Tankstelle weiterfahren, sobald die leerste Lok das erreicht (100 = voll)
+    -- Refuel until (%): leave the UTL fuel station as soon as the emptiest locomotive reaches this (100 = full)
     type = "int-setting",
     name = "utl-fuel-target",
     setting_type = "runtime-global",
@@ -75,7 +75,7 @@ data:extend({
     order = "c-aa",
   },
   {
-    -- Mindest-Treibstoff: darunter bleibt ein Zug im Depot (Warnung), sofern er nicht tanken kann
+    -- Minimum fuel: below this a train stays in the depot (warning) unless it can refuel
     type = "int-setting",
     name = "utl-fuel-minimum",
     setting_type = "runtime-global",
@@ -93,7 +93,7 @@ data:extend({
     maximum_value = 120,
     order = "d-a",
   },
-  -- Hänger-Erkennung: Lieferzug so viele Minuten ohne Fortschritt → Warnung (0 = aus)
+  -- Stuck detection: delivery train without progress for this many minutes → warning (0 = off)
   {
     type = "int-setting",
     name = "utl-stuck-minutes",
@@ -102,6 +102,14 @@ data:extend({
     minimum_value = 0,
     maximum_value = 120,
     order = "d-aa",
+  },
+  -- Warn when a provider loads the wagons of a train unevenly (off by default; only for checking stations)
+  {
+    type = "bool-setting",
+    name = "utl-uneven-alert",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "d-ab",
   },
   {
     type = "int-setting",
@@ -121,7 +129,7 @@ data:extend({
     maximum_value = 1000000000,
     order = "b-b",
   },
-  -- Zeitlimits: Standard für alle Teams; jedes Team kann im UTL-Manager eigene Werte setzen.
+  -- Time limits: default for all teams; each team can set its own values in the UTL Manager.
   {
     type = "int-setting",
     name = "utl-load-timeout",
@@ -140,8 +148,8 @@ data:extend({
     maximum_value = 3600,
     order = "e-b",
   },
-  -- Verknüpfung von Fracht und Zeit: „und“ = mindestens so lange warten und bis voll/leer,
-  -- „oder“ = höchstens so lange warten.
+  -- How cargo and time are combined: "and" = wait at least this long and until full/empty,
+  -- "or" = wait at most this long.
   {
     type = "string-setting",
     name = "utl-timeout-mode",
@@ -150,8 +158,8 @@ data:extend({
     allowed_values = { "and", "or" },
     order = "e-c",
   },
-  -- Nachladen: wächst der Bedarf, während der Zug noch lädt oder zum Anbieter fährt, kommt die
-  -- Menge auf die laufende Ladeliste statt in eine zweite Fahrt (Standard aus)
+  -- Top up: if the demand grows while the train is still loading or on its way to the provider, the
+  -- amount is added to the running manifest instead of a second trip (off by default)
   {
     type = "bool-setting",
     name = "utl-top-up",
@@ -159,7 +167,15 @@ data:extend({
     default_value = false,
     order = "e-d",
   },
-  -- Mindestladung je Fahrt in Prozent des Laderaums (0 = aus): keine Fahrten für kleine Restmengen
+  -- On arrival at the provider, lower the manifest to the stock that is really there (off by default)
+  {
+    type = "bool-setting",
+    name = "utl-trim-load",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "e-da",
+  },
+  -- Minimum load per trip in percent of the cargo space (0 = off): no trips for small remainders
   {
     type = "int-setting",
     name = "utl-min-load-percent",
@@ -169,8 +185,8 @@ data:extend({
     maximum_value = 100,
     order = "e-cz",
   },
-  -- Zweiter Anbieter: reicht einer nicht für die Zugladung, holt der Zug den Rest bei einem zweiten
-  -- Anbieter im selben Netz (Standard aus)
+  -- Second provider: if one is not enough for a train load, the train picks up the rest at a second
+  -- provider in the same network (off by default)
   {
     type = "bool-setting",
     name = "utl-multi-pickup",
@@ -178,8 +194,8 @@ data:extend({
     default_value = false,
     order = "e-da",
   },
-  -- Zweiter Anbieter nur, wenn der Umweg (Luftlinie) höchstens so viel Prozent der direkten
-  -- Strecke Anbieter → Abnehmer ausmacht (0 = jeder Umweg erlaubt)
+  -- Second provider only if the detour (straight line) is at most this many percent of the direct
+  -- distance provider → requester (0 = any detour allowed)
   {
     type = "int-setting",
     name = "utl-multi-pickup-detour",
@@ -189,8 +205,8 @@ data:extend({
     maximum_value = 1000,
     order = "e-db",
   },
-  -- Cleanup darf seinen Inhalt wieder anbieten (je Station zusätzlich ein Häkchen, Standard aus).
-  -- Hier für die ganze Karte abschaltbar.
+  -- Cleanup stations may offer their contents again (plus a checkbox per station, off by default).
+  -- Can be switched off here for the whole map.
   {
     type = "bool-setting",
     name = "utl-cleanup-offer",
@@ -198,7 +214,7 @@ data:extend({
     default_value = true,
     order = "e-e",
   },
-  -- Lager-Stationen (Mindest-/Höchstbestand) für die ganze Karte abschaltbar
+  -- Storage stations (minimum/maximum stock) can be switched off for the whole map
   {
     type = "bool-setting",
     name = "utl-storage",
@@ -206,7 +222,7 @@ data:extend({
     default_value = true,
     order = "e-f",
   },
-  -- Team-Leiter, die so viele Tage (Spielzeit) nicht online waren, verlieren die Rechte (0 = nie)
+  -- Team leaders who have not been online for this many days (game time) lose their rights (0 = never)
   {
     type = "int-setting",
     name = "utl-leader-inactive-days",
@@ -223,7 +239,7 @@ data:extend({
     default_value = false,
     order = "z-a",
   },
-  -- Farben der Zustandsanzeige (Anzeigefeld am Kabel, Lampen): je Zustand ein Farbsignal des Spiels
+  -- Colours of the status display (display panel on the wire, lamps): one colour signal of the game per state
   {
     type = "string-setting",
     name = "utl-status-color-incoming",

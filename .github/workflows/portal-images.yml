@@ -1,8 +1,8 @@
-# Bilder der Mod-Seite erneuern (nur von Hand starten).
-# Lädt Bilder aus dem GitHub-Wiki dieses Repositorys, lädt sie auf das Mod-Portal hoch und setzt
-# die Reihenfolge: zuerst die Bilder aus „keep“ (vorhandene Bild-IDs), dann die neuen.
-# Nicht genannte Bilder verschwinden von der Mod-Seite.
-# Braucht das Secret FACTORIO_MOD_PORTAL_TOKEN mit dem Recht „ModPortal: Edit Mods“.
+# Renew the pictures of the mod page (only started by hand).
+# Downloads pictures from the GitHub wiki of this repository, uploads them to the mod portal and sets
+# the order: first the pictures from "keep" (existing picture IDs), then the new ones.
+# Pictures that are not named disappear from the mod page.
+# Needs the secret FACTORIO_MOD_PORTAL_TOKEN with the permission "ModPortal: Edit Mods".
 name: Portal-Bilder
 
 on:

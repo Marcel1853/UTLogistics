@@ -1,8 +1,8 @@
---- Die beiden kleinen Fenster des Parameter-Planers:
----   * Auswahl („Was soll beim Platzieren abgefragt werden?“) nach dem Ziehen,
----   * Abfrage (Werte eingeben) beim Platzieren der Blaupause – zeigt nur, was zur gewählten Rolle
----     gehört; wechselt die Rolle, wird das Fenster mit den bisherigen Eingaben neu aufgebaut.
---- Tags: { utl_param = Aktion, … }.
+--- The two small windows of the parameter planner:
+---   * selection ("What should be asked when placing?") after dragging,
+---   * questions (enter values) when placing the blueprint – only shows what belongs to the chosen
+---     role; if the role changes, the window is rebuilt with the inputs so far.
+--- Tags: { utl_param = action, … }.
 local Builder = require("scripts.gui.common.builder")
 local Ask = require("scripts.parameter.fields")
 local Settings = require("scripts.stations.settings-combinator")
@@ -30,27 +30,42 @@ local function label_of(key)
   return LABELS[key] or { "utl-gui.value-" .. key }
 end
 
---- Lager: je Zeile Ware | Mindest | Höchst.
+--- Number field of the question window. Not `numeric`, so that "16k" works; the preset value is in
+--- the tags and stays valid if the input is invalid.
+local function number_field(parent, name, value, width)
+  local field = parent.add({ type = "textfield", name = name, text = tostring(value), tags = { value = value },
+    style = "utl_entry_text" })
+  if width then field.style.width = width end
+end
+
+--- `ware` = choose button of the same row: then "2*s" (stack size) works too, as in the station window.
+local function number_of(element, negative, ware)
+  local v = ware and ware.elem_value --[[@as table?]]
+  local key = v and v.name and Util.signal_key({ type = v.type or "item", name = v.name, quality = v.quality })
+  return Util.parse_integer(element.text, element.tags.value or 0, negative, Util.variables(key or nil))
+end
+
+--- Storage: per row item | minimum | maximum.
 local function add_limits(grid, key, limits, player, empty)
   local StorageSlots = Unlocks.storage_slots(player.force)
   local t = grid.add({ type = "table", name = key, column_count = 3 })
   t.add({ type = "label", caption = { "utl-gui.storage-good" } })
   t.add({ type = "label", caption = { "utl-gui.storage-min" } })
   t.add({ type = "label", caption = { "utl-gui.storage-max" } })
-  -- belegte Zeilen der Reihe nach (auch Text-Schlüssel „3“ aus JSON), dazu zwei leere – nicht immer
-  -- alle 8, sonst wird der Reiter (und damit das ganze Fenster) unnötig lang
+  -- used rows in order (also text keys "3" from JSON), plus two empty ones – not always
+  -- all 8, otherwise the tab (and with it the whole window) becomes unnecessarily long
   local filled = {}
   for slot = 1, StorageSlots do
     local limit = limits[slot] or limits[tostring(slot)]
     if limit and limit.signal then filled[#filled + 1] = limit end
   end
-  -- belegte Zeilen + `empty` leere (mindestens eine Zeile); weitere über den Knopf „+“
+  -- used rows + `empty` empty ones (at least one row); more via the button "+"
   for slot = 1, math.min(StorageSlots, math.max(1, #filled + empty)) do
     local limit = filled[slot] or {}
     t.add({ type = "choose-elem-button", name = "s" .. slot, style = "slot_button", elem_type = "signal",
       signal = limit.signal, elem_filters = { { filter = "type", type = "item" }, { filter = "type", type = "fluid" } } })
-    t.add({ type = "textfield", name = "min" .. slot, text = tostring(limit.min or 0), numeric = true, style = "utl_entry_text" }).style.width = 70
-    t.add({ type = "textfield", name = "max" .. slot, text = tostring(limit.max or 0), numeric = true, style = "utl_entry_text" }).style.width = 70
+    number_field(t, "min" .. slot, limit.min or 0, 70)
+    number_field(t, "max" .. slot, limit.max or 0, 70)
   end
 end
 
@@ -62,7 +77,7 @@ local function frame(player, name, caption, deep)
   local bar = Builder.titlebar(f, caption, "")
   bar.children[3].tags = { utl_param = "close", window = name }
   if location then f.location = location else f.auto_center = true end
-  -- `deep`: Reiter brauchen den dunklen Vanilla-Rahmen (sonst doppelte Ränder)
+  -- `deep`: tabs need the dark vanilla frame (otherwise double borders)
   local inner = f.add({ type = "frame", name = "inner", direction = "vertical",
     style = deep and "inside_deep_frame" or "inside_shallow_frame_with_padding" })
   return f, inner
@@ -75,7 +90,7 @@ local function footer(f, caption, action, note)
   bar.add({ type = "button", style = "confirm_button", caption = caption, tags = { utl_param = action } })
 end
 
---- Auswahl-Fenster nach dem Ziehen. `count` = UTL-Stationen im Bereich.
+--- Selection window after dragging. `count` = UTL stations in the area.
 function Windows.choose(player, count)
   local f, inner = frame(player, Windows.CHOOSE, { "utl-param.choose-title" })
   inner.add({ type = "label", caption = { "utl-param.choose-intro", count } }).style.single_line = false
@@ -88,7 +103,7 @@ function Windows.choose(player, count)
   player.opened = f
 end
 
---- Gewählte Punkte aus dem Auswahl-Fenster.
+--- Chosen points from the selection window.
 function Windows.chosen(player)
   local f = player.gui.screen[Windows.CHOOSE]
   local keys = {}
@@ -105,7 +120,7 @@ local function role_items()
   return items
 end
 
---- Cleanup: einzelne Waren, die angenommen werden – je eine Reihe Items und Flüssigkeiten.
+--- Cleanup: single items that are accepted – one row each for items and fluids.
 local function add_wares(parent, key, wares)
   local t = parent.add({ type = "table", name = key, column_count = 1 })
   for _, kind in ipairs({ "item", "fluid" }) do
@@ -119,8 +134,8 @@ local function add_wares(parent, key, wares)
   end
 end
 
---- Knöpfe „+“ / „−“ unter einer mehrzeiligen Eingabe: Zeile dazu bzw. letzte weg. Klein (halbe
---- Slot-Breite) und mittig zwischen den Spalten Ware und Menge (Wunsch Marcel).
+--- Buttons "+" / "−" below an input with several rows: add a row or remove the last one. Small (half a
+--- slot wide) and centred between the columns item and amount.
 local function row_buttons(parent, key)
   local flow = parent.add({ type = "flow", direction = "horizontal" })
   flow.style.left_margin = 20
@@ -157,7 +172,7 @@ local function add_input(grid, player, key, cfg, extra)
     new.style.width = 90
     flow.style.vertical_align = "center"
   elseif key == "request" then
-    -- je Ware eine Zeile (Ware | Menge), dazu zwei leere für weitere Waren
+    -- one row per item (item | amount), plus two empty ones for further items
     local t = grid.add({ type = "table", name = key, column_count = 2 })
     t.style.vertical_spacing = 4
     t.add({ type = "label", caption = { "utl-gui.storage-good" } })
@@ -176,7 +191,7 @@ local function add_input(grid, player, key, cfg, extra)
       elseif signal then
         pick.elem_value = { type = signal.type or "item", name = signal.name, quality = signal.quality }
       end
-      t.add({ type = "textfield", name = "c" .. i, text = tostring(row.count or 0), numeric = true, style = "utl_entry_text" }).style.width = 80
+      number_field(t, "c" .. i, row.count or 0, 80)
     end
   elseif entry.kind == "toggle" then
     grid.add({ type = "checkbox", name = key, state = current })
@@ -192,22 +207,21 @@ local function add_input(grid, player, key, cfg, extra)
   elseif entry.kind == "limits" then
     add_limits(grid, key, current --[[@as table]], player, extra.storage_limits or 0)
   else
-    grid.add({ type = "textfield", name = key, text = tostring(current), numeric = true, style = "utl_entry_text",
-      allow_negative = key:find("priority") ~= nil })
+    number_field(grid, key, current)
   end
 end
 
---- Abfrage-Fenster: nur Punkte aus `keys`, die zur Rolle passen; vorbelegt aus `cfg`.
---- `extra` = { [key] = Anzahl zusätzlicher leerer Zeilen } (Knopf „+“).
+--- Question window: only points from `keys` that match the role; preset from `cfg`.
+--- `extra` = { [key] = number of additional empty rows } (button "+").
 function Windows.ask(player, keys, cfg, count, extra, tab)
   local f, inner = frame(player, Windows.ASK, { "utl-param.ask-title" }, true)
-  -- drei Reiter, damit das Fenster klein bleibt (Wunsch Marcel); leere Reiter fallen weg
+  -- three tabs so that the window stays small; empty tabs are left out
   local tabs = inner.add({ type = "tabbed-pane", name = "pages", style = "tabbed_pane_with_no_side_padding" })
   inner.style.horizontally_stretchable = true
   inner.style.minimal_width = 360
   tabs.style.horizontally_stretchable = true
   local role = Settings.role_code(cfg)
-  -- Reiter mit Inhalt (leere fallen weg)
+  -- tabs with content (empty ones are left out)
   local present = {}
   for _, t in ipairs(Ask.TABS) do
     for _, key in ipairs(keys) do
@@ -215,9 +229,9 @@ function Windows.ask(player, keys, cfg, count, extra, tab)
     end
   end
   local selected = (tab and tab <= #present) and tab or 1
-  -- Nur der gewählte Reiter bekommt Inhalt, die anderen einen leeren Platzhalter: Factorio macht ein
-  -- tabbed-pane so hoch wie seinen längsten Inhalt. Wechsel baut neu auf, die Eingaben der anderen
-  -- Reiter merkt sich init.lua (list.answers).
+  -- Only the selected tab gets content, the others an empty placeholder: Factorio makes a
+  -- tabbed-pane as high as its longest content. Switching rebuilds it, init.lua remembers the inputs of
+  -- the other tabs (list.answers).
   local grids = {}
   for i, t in ipairs(present) do
     local head = tabs.add({ type = "tab", caption = { "utl-param.tab-" .. t } })
@@ -240,13 +254,13 @@ function Windows.ask(player, keys, cfg, count, extra, tab)
     local grid = Ask.relevant(key, role) and grids[entry.tab]
     if grid then
       if entry.kind == "request" or entry.kind == "limits" or entry.kind == "wares" then
-        -- mehrzeilig: Überschrift über voller Breite, darunter die Tabelle (nicht neben dem Text)
+        -- several rows: heading across the full width, the table below it (not next to the text)
         local scroll = grid.parent
         scroll.add({ type = "label", style = "utl_header_label", caption = label_of(key) }).style.top_margin = 6
         add_input(scroll, player, key, cfg, extra)
         if entry.kind ~= "wares" then row_buttons(scroll, key) end
       else
-        -- Werte-Reiter: Überschrift „Anbieter“ / „Abnehmer“ vor der ersten Zeile der Gruppe
+        -- values tab: heading "Provider" / "Requester" before the first row of the group
         local group = entry.group
         if group and not headed[group] then
           headed[group] = true
@@ -259,30 +273,31 @@ function Windows.ask(player, keys, cfg, count, extra, tab)
       end
     end
   end
-  -- Hinweis „gilt für n Stationen“ unten neben dem Knopf (statt eigener Zeile über den Reitern)
+  -- hint "applies to n stations" at the bottom next to the button (instead of a row of its own above the tabs)
   footer(f, { "utl-param.apply" }, "apply", { "utl-param.ask-intro", count })
-  -- kein player.opened: die Blaupause soll in der Hand bleiben (weiter platzieren)
+  -- no player.opened: the blueprint should stay in the hand (keep placing)
 end
 
---- Ware in einer Anforderungs-Zeile gewählt: steht die Menge noch auf 0, einen Stapel eintragen
---- (Flüssigkeit 1000) – wie im Stationsfenster.
+--- Item chosen in a request row: if the amount is still 0, enter one stack
+--- (fluid 1000) – as in the station window.
 function Windows.ware_chosen(element)
   local row = element.tags.row
   local count = row and element.parent["c" .. row]
-  if not (count and (tonumber(count.text) or 0) == 0) then return end
   local v = element.elem_value --[[@as table?]]
-  if not (v and v.name) then return end
+  if not (count and v and v.name) then return end
   local key = Util.signal_key({ type = v.type or "item", name = v.name, quality = v.quality })
-  count.text = tostring(key and Util.stack_size(key) or 1000)
+  if Util.parse_integer(count.text, 0, false, Util.variables(key)) ~= 0 then return end
+  local amount = key and Util.stack_size(key) or 1000
+  count.text, count.tags = tostring(amount), { value = amount }
 end
 
---- Gewählter Reiter des Abfrage-Fensters (oder nil).
+--- Selected tab of the question window (or nil).
 function Windows.selected_tab(player)
   local f = player.gui.screen[Windows.ASK]
   return f and f.inner.pages.selected_tab_index or nil
 end
 
---- Eingaben des Abfrage-Fensters → { [key] = Wert } (nur sichtbare Punkte).
+--- Inputs of the question window → { [key] = value } (only visible points).
 function Windows.answers(player)
   local f = player.gui.screen[Windows.ASK]
   local answers = {}
@@ -294,7 +309,7 @@ function Windows.answers(player)
         if el.name == "grid" then
           for _, cell in pairs(el.children) do elements[#elements + 1] = cell end
         elseif el.name ~= "" then
-          elements[#elements + 1] = el -- mehrzeilige Eingaben (Anforderungen, Lager) unter dem Raster
+          elements[#elements + 1] = el -- inputs with several rows (requests, storage) below the grid
         end
       end
     end
@@ -317,7 +332,7 @@ function Windows.answers(player)
           signal = { type = v.type or "item", name = v.name, quality = v.quality }
           if not Util.signal_key(signal) then signal = nil end
         end
-        rows[#rows + 1] = { signal = signal, count = Util.clamp_signal(tonumber(el["c" .. i].text) or 0) }
+        rows[#rows + 1] = { signal = signal, count = number_of(el["c" .. i], false, el["w" .. i]) }
         i = i + 1
       end
       answers.request = rows
@@ -343,14 +358,15 @@ function Windows.answers(player)
         local v = el["s" .. slot].elem_value --[[@as SignalID?]]
         if v and v.name and (v.type == "item" or v.type == "fluid" or v.type == nil) then
           limits[#limits + 1] = { signal = { type = v.type or "item", name = v.name, quality = v.quality },
-            min = Util.clamp_signal(math.max(0, tonumber(el["min" .. slot].text) or 0)),
-            max = Util.clamp_signal(math.max(0, tonumber(el["max" .. slot].text) or 0)) }
+            min = number_of(el["min" .. slot], false, el["s" .. slot]),
+            max = number_of(el["max" .. slot], false, el["s" .. slot]) }
         end
       end
       answers[el.name] = limits
-      answers.storage_rows = shown -- für „+“: wie viele Zeilen gerade stehen
+      answers.storage_rows = shown -- for "+": how many rows there are right now
     elseif entry and el.type == "textfield" then
-      answers[el.name] = Util.clamp_signal(tonumber(el.text) or 0) -- landet als Signal im Kombinator
+      -- ends up as a signal in the combinator (parse_integer limits it to the signal range)
+      answers[el.name] = number_of(el, el.name:find("priority") ~= nil)
     end
   end
   return answers

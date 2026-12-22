@@ -1,11 +1,11 @@
---- Warum wartet ein Bedarf? Der Dispatcher merkt sich je Abnehmer und Ware den letzten Grund, aus dem keine
---- Lieferung entstand; das Stationsfenster zeigt ihn („Warum kommt kein Zug?“).
+--- Why is a request waiting? For every requester and item the dispatcher remembers the last reason why no
+--- delivery was created; the station window shows it ("Why is no train coming?").
 --- storage.dispatch.why[unit][key] = { reason = "...", tick = n, a = ..., b = ..., c = ... }
---- Gründe: no_train, no_provider, below, unreachable, min_load, no_fit, requester_full.
---- Kostet je Versuch nur eine Zuweisung in eine vorhandene Tabelle (Regel 5).
+--- Reasons: no_train, no_provider, below, unreachable, min_load, no_fit, requester_full.
+--- Costs only one assignment into an existing table per attempt.
 local Why = {}
 
-local FRESH = 7200 -- so lange gilt ein Grund als aktuell (2 Minuten)
+local FRESH = 7200 -- this long a reason counts as current (2 minutes)
 
 local function map()
   local dispatch = storage.dispatch
@@ -13,7 +13,7 @@ local function map()
   return dispatch.why
 end
 
---- Grund merken. `a`, `b`, `c` = Zusatzangaben für den Text (Name, Menge, Schwelle …).
+--- Remember a reason. `a`, `b`, `c` = additional details for the text (name, amount, threshold …).
 function Why.set(unit, key, reason, a, b, c)
   local all = map()
   local by_key = all[unit]
@@ -29,7 +29,7 @@ function Why.set(unit, key, reason, a, b, c)
   entry.reason, entry.tick, entry.a, entry.b, entry.c = reason, game.tick, a, b, c
 end
 
---- Grund löschen (Anfrage bedient).
+--- Delete a reason (request served).
 function Why.clear(unit, key)
   local by_key = map()[unit]
   if not by_key then return end
@@ -37,7 +37,7 @@ function Why.clear(unit, key)
   if next(by_key) == nil then map()[unit] = nil end
 end
 
---- Aktuelle Gründe eines Abnehmers: Liste { key, reason, a, b, c }, nur Waren, die er noch anfordert.
+--- Current reasons of a requester: list { key, reason, a, b, c }, only items it still requests.
 function Why.list(station)
   local by_key = map()[station.unit]
   local list = {}
@@ -52,7 +52,7 @@ function Why.list(station)
   return list
 end
 
---- Aufräumen (selten, Heartbeat): alte Einträge und Einträge abgerissener Stationen.
+--- Clean up (rare, heartbeat): old entries and entries of removed stations.
 function Why.sweep()
   local now = game.tick
   local by_unit = storage.stations.by_unit

@@ -1,8 +1,8 @@
--- Selbsttest R48 (11.12.2026, GitHub #14 und #16): zwei Züge zum selben Anbieter, zwei Waren, gesperrte Slots.
---   #14: Die Auftrags-Ausgabe zeigt nur den Auftrag des Zugs, der gerade lädt, nicht die Summe beider Züge.
---   #16: Gesperrte Slots gelten je Ware: 40 Slots, 2 gesperrt, 2 Waren → höchstens 36 Slots bestellt, und
---        mit der bestellten Menge im Wagen ist für jede Ware noch Platz.
--- Aufbau: gerade Strecke mit Signal vor dem Anbieter; der zweite Zug wartet dort, der erste lädt.
+-- Self-test R48 (GitHub #14 and #16): two trains to the same provider, two items, locked slots.
+--   #14: The job output only shows the job of the train that is loading right now, not the sum of both trains.
+--   #16: Locked slots apply per item: 40 slots, 2 locked, 2 items → at most 36 slots ordered, and
+--        with the ordered amount in the wagon there is still room for every item.
+-- Layout: straight line with a signal in front of the provider; the second train waits there, the first one loads.
 local Job = {}
 
 local W = defines.wire_connector_id
@@ -30,7 +30,7 @@ local function train(s, force, x, depot)
   return { train = front.train, wagon = wagon }
 end
 
---- Waren an der Auftrags-Ausgabe einer Haltestelle: { [Name] = Wert } (ohne UTL-Signale).
+--- Items on the job output of a train stop: { [name] = value } (without UTL signals).
 local function goods_at(e)
   local found = e.surface.find_entities_filtered({ name = "utl-station-output", position = e.position, radius = 4 })[1]
   if not found then return {} end
@@ -75,10 +75,10 @@ local function finish(r)
   for _, t in ipairs(r.trains) do if t.train.valid then t.train.manual_mode = true end end
 end
 
---- Liefert true, wenn R48 fertig ist.
+--- Returns true when R48 is finished.
 function Job.watch(r, check)
   if not r or r.done then return true end
-  -- Bedarf erst, wenn beide Züge im Depot stehen
+  -- demand only when both trains are in the depot
   if not r.requested and game.tick - r.start > 900 then
     r.requested = true
     remote.call("utl", "set_request", r.req.unit_number, 1, { type = "item", name = "iron-plate" }, 2400)

@@ -1,6 +1,6 @@
---- Test-Add-on „Statistik“: steuert keine Züge, beobachtet nur. Zählt alle UTL-Ereignisse, merkt sich je
---- Station die Ankünfte (Daten je Station) und zeigt alles in einem eigenen Reiter im UTL-Manager und in
---- einem Abschnitt im Stationsfenster. Jede Minute eine Zeile „[ADDON-STATS]“ im Log.
+--- Test add-on "Statistics": controls no trains, only watches. Counts all UTL events, remembers the
+--- arrivals per station (data per station) and shows everything in a tab of its own in the UTL Manager and in
+--- a section in the station window. Every minute one line "[ADDON-STATS]" in the log.
 local MOD = "utl-addon-stats"
 
 local function counts()
@@ -14,7 +14,7 @@ local function bump(name, by)
 end
 
 remote.add_interface(MOD, {
-  --- Reiter im Manager: alle Zähler, die zehn Stationen mit den meisten Ankünften
+  --- Tab in the manager: all counters, the ten stations with the most arrivals
   tab = function(flow)
     flow.add({ type = "label", style = "caption_label", caption = { "utl-addon-stats.events" } })
     local names = {}
@@ -36,7 +36,7 @@ remote.add_interface(MOD, {
     end
   end,
 
-  --- Abschnitt im Stationsfenster: Ankünfte dieser Station
+  --- Section in the station window: arrivals of this station
   section = function(flow, unit)
     local data = remote.call("utl", "get_station_data", unit, MOD) --[[@as table?]]
     if not data then return end
@@ -61,7 +61,7 @@ local function listen()
         storage.arrivals = storage.arrivals or {}
         local n = (storage.arrivals[event.station] or 0) + 1
         storage.arrivals[event.station] = n
-        -- Daten je Station nur alle 10 Ankünfte schreiben (wenig Aufwand je Ereignis)
+        -- only write the data per station every 10 arrivals (little effort per event)
         if n % 10 == 0 then remote.call("utl", "set_station_data", event.station, MOD, "arrivals", n) end
       end
     end)

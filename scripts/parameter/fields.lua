@@ -1,15 +1,15 @@
---- Was der Parameter-Planer abfragen kann, für welche Rolle es gilt und wie eine Antwort in die
---- Stationseinstellungen kommt.
+--- What the parameter planner can ask for, for which role it applies and how an answer gets into the
+--- station settings.
 local Fields = require("scripts.stations.fields")
 local Requests = require("scripts.stations.requests")
 local Settings = require("scripts.stations.settings-combinator")
 
 local Ask = {}
 
--- Rollen-Nummern (settings-combinator.lua): 1 Anbieter, 2 aktiver Anbieter, 3 Abnehmer,
--- 4 Anbieter + Abnehmer, 5 Depot, 6 Tankstelle, 7 Cleanup, 8 Lager, 9 aktiver Anbieter + Abnehmer
-local PROVIDER = { [1] = true, [2] = true, [4] = true, [9] = true }
-local REQUEST_SLOT = { [3] = true, [4] = true, [6] = true, [9] = true } -- Tankstelle: Treibstoff anfordern
+-- Role numbers (settings-combinator.lua): 1 provider, 2 active provider, 3 requester,
+-- 4 provider + requester, 5 depot, 6 fuel station, 7 cleanup, 8 storage, 9 active provider + requester
+local PROVIDER = { [1] = true, [2] = true, [4] = true, [6] = true, [9] = true } -- fuel station: provide fuel
+local REQUEST_SLOT = { [3] = true, [4] = true, [6] = true, [9] = true } -- fuel station: request fuel
 local DEPOT = { [5] = true }
 local FUEL = { [6] = true }
 local CLEANUP = { [7] = true }
@@ -17,12 +17,13 @@ local STORAGE = { [8] = true }
 
 Ask.CLEANUP_OFFER = { "off", "reserve", "normal", "first" }
 
---- Abfragbare Punkte in Anzeige-Reihenfolge. kind: role | network | request | number | toggle.
---- `roles` = nur für diese Rollen sichtbar (nil = immer).
+--- Points that can be asked for, in display order. kind: role | network | request | number | toggle.
+--- `roles` = only visible for these roles (nil = always).
 Ask.list = {
   { key = "role", kind = "role", tab = "general" },
   { key = "network", kind = "network", tab = "general" },
   { key = "fuel_request", kind = "toggle", roles = FUEL, tab = "goods" },
+  { key = "fuel_provide", kind = "toggle", roles = FUEL, tab = "goods" },
   { key = "request", kind = "request", roles = REQUEST_SLOT, tab = "goods" },
   { key = "min_train_length", kind = "number", tab = "general" },
   { key = "max_train_length", kind = "number", tab = "general" },
@@ -51,24 +52,24 @@ Ask.TABS = { "general", "goods", "values" }
 Ask.by_key = {}
 for _, entry in ipairs(Ask.list) do Ask.by_key[entry.key] = entry end
 
---- Gehört der Punkt zur Rolle `code`?
+--- Does the point belong to the role `code`?
 function Ask.relevant(key, code)
   local entry = Ask.by_key[key]
   return entry ~= nil and (entry.roles == nil or entry.roles[code] == true)
 end
 
---- Aktueller Wert aus einer Einstellung (Vorbelegung im Abfrage-Fenster).
+--- Current value from a setting (preset in the question window).
 function Ask.current(cfg, key)
   local entry = Ask.by_key[key]
   if key == "role" then return Settings.role_code(cfg) end
   if key == "network" then return cfg.network or "default" end
   if key == "request" then
-    -- alle belegten Anforderungs-Slots der Reihe nach; Platzhalter (parameter-0 …) zählen als leer
+    -- all used request slots in order; placeholders (parameter-0 …) count as empty
     local rows = {}
     local by_slot = {}
     for key, r in pairs(cfg.requests or {}) do
       local n = tonumber(key)
-      if n then by_slot[n] = r end -- auch Text-Schlüssel („3“) aus dem Blaupausen-Textformat
+      if n then by_slot[n] = r end -- also text keys ("3") from the blueprint string format
     end
     for slot = 1, Requests.slot_count do
       local r = by_slot[slot]
@@ -90,7 +91,7 @@ function Ask.current(cfg, key)
   return cfg[key] or 0
 end
 
---- Antworten { [key] = Wert } auf eine Einstellung (Tabelle, wird verändert) anwenden.
+--- Apply answers { [key] = value } to a setting (table, is modified).
 function Ask.apply(cfg, answers)
   cfg.requests = cfg.requests or {}
   for key, value in pairs(answers) do
@@ -100,7 +101,7 @@ function Ask.apply(cfg, answers)
     elseif key == "network" then
       if type(value) == "string" and value ~= "" then cfg.network = value end
     elseif key == "request" then
-      -- Zeilen mit Ware der Reihe nach in die Slots, der Rest wird geleert
+      -- rows with an item go into the slots in order, the rest is cleared
       cfg.requests = {}
       local slot = 0
       for _, row in ipairs(value) do

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Alle Headless-Prüfungen auf einmal: Lint (scripts, prototypes, tools), Selbsttest, Schiffstest,
-# Aufzug-Test – die drei Spieltests laufen parallel (je eigener Datenordner). Gezählt wird direkt aus
-# der Ausgabe dieses Laufs (keine alten Dateien). Am Ende eine Zeile je Prüfung, Exit 1 bei Fehlern.
-# Aufruf: tools/test-all.sh [--tips]   --tips: zusätzlich die Tipps-&-Tricks-Szenen (dauert länger)
+# All headless checks at once: lint (scripts, prototypes, tools), self-test, ship test,
+# elevator test – the three game tests run in parallel (each with its own data folder). What counts is
+# the output of this run itself (no old files). At the end one line per check, exit 1 on errors.
+# Usage: tools/test-all.sh [--tips]   --tips: the Tips & tricks scenes as well (takes longer)
 set -uo pipefail
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-LINT="$MOD_DIR/docs/factorio-modding-skill/scripts/lint.sh"
+LINT="$MOD_DIR/dev/skills/factorio-modding-skill/scripts/lint.sh"
 failed=0
 
 lint_line() {
   local dir="$1" log="$OUT/lint-$1.txt"
-  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (docs/factorio-modding-skill fehlt)"; return; fi
+  if [ ! -x "$LINT" ]; then echo "Lint $dir: übersprungen (dev/skills/factorio-modding-skill fehlt: git submodule update --init)"; return; fi
   (cd "$MOD_DIR" && "$LINT" . "$dir") 2>&1 | tr '\r' '\n' > "$log"
   if grep -q "no problems found" "$log"; then
     echo "Lint $dir: sauber"
@@ -23,13 +23,13 @@ lint_line() {
   fi
 }
 
-# Spieltests im Hintergrund starten
+# start the game tests in the background
 "$MOD_DIR/tools/selftest.sh" > "$OUT/selftest.txt" 2>&1 & p1=$!
 "$MOD_DIR/tools/shiptest.sh" > "$OUT/shiptest.txt" 2>&1 & p2=$!
 "$MOD_DIR/tools/setest.sh" > "$OUT/setest.txt" 2>&1 & p3=$!
 if [ "${1:-}" = "--tips" ]; then "$MOD_DIR/tools/tipstest.sh" > "$OUT/tipstest.txt" 2>&1 & p4=$!; fi
 
-# währenddessen Lint
+# lint in the meantime
 for dir in scripts prototypes tools; do lint_line "$dir"; done
 
 game_line() {

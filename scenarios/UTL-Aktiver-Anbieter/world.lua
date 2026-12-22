@@ -1,6 +1,6 @@
---- Szenario „UTL-Aktiver-Anbieter“: Aufbau. Ein City Block mit Depot (2 Züge mit je 4 Wagen), aktivem Anbieter,
---- Abnehmer, Lager, Cleanup und Tankstelle. Anbieter, Abnehmer und Lager haben **echte Kisten**
---- (man sieht, wie der Anbieter leer wird und wohin die Ware geht); nur das Cleanup vernichtet.
+--- Scenario "UTL-Aktiver-Anbieter": layout. One city block with a depot (2 trains with 4 wagons each), active
+--- provider, requester, storage, cleanup and fuel station. Provider, requester and storage have **real chests**
+--- (you can see the provider getting empty and where the cargo goes); only the cleanup destroys items.
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 
@@ -8,10 +8,10 @@ local World = {}
 
 World.SURFACE = "utl-aktiver-anbieter"
 World.ITEM = "iron-plate"
-World.SUPPLY = 6000      -- so viel Eisen liegt zu Beginn jeder Runde beim aktiven Anbieter
-World.REQUEST = 1000     -- so viel braucht der Abnehmer
+World.SUPPLY = 6000      -- this much iron is at the active provider at the start of every round
+World.REQUEST = 1000     -- this much the requester needs
 World.STORAGE_MIN, World.STORAGE_MAX = 500, 2000
-World.STORAGE_START = 1000 -- Lager liegt über dem Mindest: normale Anbieter füllen es nicht auf
+World.STORAGE_START = 1000 -- the storage is above the minimum: normal providers do not fill it up
 
 local NET = "Aktiv"
 local STATIONS = {
@@ -32,7 +32,7 @@ local function assign(places)
   return specs
 end
 
--- Rechtsvektor je Fahrtrichtung der Haltestelle (Anzeigefeld zwischen Nebengleis und Hauptgleis)
+-- vector to the right per direction of travel of the train stop (display panel between siding and main track)
 local RIGHT = { [0] = { 1, 0 }, [4] = { 0, 1 }, [8] = { -1, 0 }, [12] = { 0, -1 } }
 
 local function sign(stop, key)
@@ -41,7 +41,7 @@ local function sign(stop, key)
     { type = "item", name = World.ITEM })
 end
 
---- Schwebender Text über einer Haltestelle.
+--- Floating text above a train stop.
 local function label(surface, stop)
   return rendering.draw_text({
     text = "", surface = surface, target = { entity = stop, offset = { 0, -3 } }, color = { 1, 1, 1 },
@@ -50,7 +50,7 @@ local function label(surface, stop)
   })
 end
 
---- Kisten an einer Haltestelle: alle Kisten im Umkreis, die per grünem Draht an ihr hängen.
+--- Chests at a train stop: all chests nearby that are connected to it by green wire.
 local function chests_of(surface, stop)
   local net = stop.get_circuit_network(defines.wire_connector_id.circuit_green)
   local id = net and net.network_id
@@ -64,7 +64,7 @@ local function chests_of(surface, stop)
   return list
 end
 
---- Unendlich-Kisten des Baukastens zu gewöhnlichen Kisten machen (kein Nachschub, nichts verschwindet).
+--- Turn the infinity chests of the builder into ordinary chests (no supply, nothing disappears).
 local function plain(chests)
   for _, chest in ipairs(chests) do
     if chest.type == "infinity-container" then
@@ -79,7 +79,7 @@ local function cfg(unit, changes)
   remote.call("utl", "configure_station", unit, changes)
 end
 
---- Alles bauen und einstellen. Liefert die Teile, die der Ablauf braucht.
+--- Build and configure everything. Returns the parts the sequence needs.
 function World.build()
   local built = Builder.build({ surface = World.SURFACE, grid = 1, depots = {}, assign = assign })
   local s = built.surface
@@ -124,8 +124,8 @@ function World.build()
   return w
 end
 
---- Lade-/Entlade-Greifarme des Lagers an seine Auftrags-Ausgabe (die entsteht erst nach dem Bau).
---- Liefert die Einträge, die noch warten.
+--- Connect the loading/unloading inserters of the storage to its job output (which is only created after building).
+--- Returns the entries that are still waiting.
 function World.wire_outputs(list)
   local pending = {}
   for _, entry in ipairs(list or {}) do
@@ -145,7 +145,7 @@ function World.wire_outputs(list)
   return pending
 end
 
---- Eisen in einer Kistenliste.
+--- Iron in a list of chests.
 function World.count(chests)
   local n = 0
   for _, chest in pairs(chests or {}) do
@@ -154,7 +154,7 @@ function World.count(chests)
   return n
 end
 
---- Kisten auf genau `amount` Eisen bringen (gleichmäßig verteilt).
+--- Bring chests to exactly `amount` iron (spread evenly).
 function World.set(chests, amount)
   local list = {}
   for _, chest in pairs(chests or {}) do

@@ -1,9 +1,9 @@
---- Kurze Hilfen im Stationsfenster, unter der Zustandszeile (Plan 2026-12-06):
----   * „Nächster Schritt“ – höchstens eine Zeile, solange etwas Grundlegendes fehlt (kein Kabel, keine Anforderung,
----     keine Rolle, kein Depot im Netz, Depot ohne Zug). Abschaltbar je Spieler: „UTL: Hilfen anzeigen“.
----   * „Warum kommt kein Zug?“ – höchstens drei Zeilen mit dem letzten Grund des Dispatchers je wartender Ware
----     (scripts/dispatcher/why.lua). Immer an: erklärt den Zustand, wie die Alarme.
---- Alles verschwindet, sobald es passt.
+--- Short hints in the station window, below the status line:
+---   * "Next step" – at most one line, as long as something basic is missing (no wire, no request,
+---     no role, no depot in the network, depot without a train). Can be switched off per player: "UTL: show hints".
+---   * "Why is no train coming?" – at most three lines with the dispatcher's last reason per waiting item
+---     (scripts/dispatcher/why.lua). Always on: explains the state, like the alerts.
+--- Everything disappears as soon as it is fine.
 local Util = require("scripts.lib.util")
 local Why = require("scripts.dispatcher.why")
 local Networks = require("scripts.stations.networks")
@@ -34,7 +34,7 @@ function Hints.build(parent)
   return refs
 end
 
---- Symbol einer Ware als Rich-Text.
+--- Icon of an item as rich text.
 local function icon(key)
   local kind, name, quality = Util.split_key(key)
   if kind == "fluid" then return "[fluid=" .. name .. "]" end
@@ -42,7 +42,7 @@ local function icon(key)
   return "[item=" .. name .. "]"
 end
 
---- Gibt es auf diesem Ort ein Depot in einem Netz, das dieser Station hilft?
+--- Is there a depot at this place in a network that helps this station?
 local function depot_in_network(station, stop)
   local place = Networks.place_of(stop)
   local network = station.config.network
@@ -56,7 +56,7 @@ local function depot_in_network(station, stop)
   return false
 end
 
---- Gehört überhaupt ein Zug zu diesem Depot (auch wenn er gerade unterwegs ist)?
+--- Does any train belong to this depot at all (even if it is on the road right now)?
 local function has_home_train(stop)
   for _, home in pairs(storage.trains.home) do
     if home.stop == stop and home.train and home.train.valid then return true end
@@ -64,14 +64,15 @@ local function has_home_train(stop)
   return false
 end
 
---- Erster passender „nächster Schritt“ oder nil.
+--- First matching "next step" or nil.
 local function next_step(station)
   local stop, cfg = station.stop, station.config
-  if not (stop and stop.valid) then return nil end -- sagt schon die Zustandszeile
+  if not (stop and stop.valid) then return nil end -- the status line already says so
   local roles = cfg.roles
+  if station.output_blocked then return { "utl-gui.output-blocked" } end
   if cfg.mode == "station" and not (cfg.provide or cfg.request) then return { "utl-gui.hint-role" } end
-  -- Anbieter, Abnehmer und Lager lesen die Kiste über das Kabel: ohne Kabel hält UTL einen Abnehmer für leer und
-  -- schickt immer wieder Züge (Marcel, 06.12.: Hinweis fehlte bei einem Abnehmer)
+  -- Provider, requester and storage read the chest through the wire: without a wire UTL thinks a requester is empty and
+  -- keeps sending trains
   if (roles.provider or roles.requester or roles.storage) and not Input.wired(station) then
     return { "utl-gui.hint-wire" }
   end
@@ -93,7 +94,7 @@ local function reason_text(entry)
   return { "utl-gui.why-" .. r }
 end
 
--- auch für das Fenster „Fehler melden“ (scripts/gui/report/checks.lua)
+-- also for the window "Report a bug" (scripts/gui/report/checks.lua)
 Hints.icon = icon
 Hints.reason_text = reason_text
 Hints.next_step = next_step
@@ -107,7 +108,7 @@ function Hints.refresh(refs, station, player)
   local shown = 0
   if station.config.roles.requester then
     for _, entry in ipairs(Why.list(station)) do
-      -- schon ein Zug mit dieser Ware unterwegs: dann wartet sie nicht mehr
+      -- a train with this item is already on its way: then it is no longer waiting
       if shown < MAX_WHY and Deliveries.incoming(station.unit, entry.key) <= 0 then
         shown = shown + 1
         refs.why[shown].caption = { "utl-gui.why", icon(entry.key), reason_text(entry) }

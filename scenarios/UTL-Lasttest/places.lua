@@ -1,21 +1,21 @@
---- Bahnhofsplätze des Lasttest-Gitters und welche Station auf welchen Platz kommt (von builder.lua
---- gerufen). Reine Rechnung, baut nichts – so kennen Gleis- und Stationsbau dieselben Plätze.
+--- Station places of the load test grid and which station goes to which place (called by
+--- builder.lua). Pure calculation, builds nothing – so track and station building know the same places.
 local Places = {}
 
-local BLOCK = 224 -- Rastermaß der City Blocks (wie builder.lua)
+local BLOCK = 224 -- grid size of the city blocks (as in builder.lua)
 
---- Anbieter und Abnehmer (Tankstellen, Cleanup und Lager verteilt assign() eigens über die Karte).
+--- Providers and requesters (assign() spreads fuel stations, cleanup and storage over the map separately).
 local function layout(cfg)
   local stations = {}
   for _, item in ipairs(cfg.items) do
     for k = 1, cfg.providers_per_item do stations[#stations + 1] = { kind = "provider", item = item, name = "Anbieter " .. item .. " " .. k } end
     for k = 1, cfg.requesters_per_item do
       local spec = { kind = "requester", item = item, name = "Abnehmer " .. item .. " " .. k }
-      -- jeder dritte mit Stahlkisten und Abfluss über ein SR-Latch (bleibt eine Weile voll)
+      -- every third one with steel chests and an outflow via an SR latch (stays full for a while)
       spec.latch = k % 3 == 0
-      -- einzelne nur für Züge einer Länge (Teile = Lok + Wagen); welche, hängt vom Netz des
-      -- Platzes ab (siehe exact_length)
-      spec.exact = ({ [2] = 1, [4] = 2, [5] = 3, [7] = 4 })[k] -- 1.–4. Länge der erlaubten
+      -- some only for trains of one length (parts = locomotive + wagons); which one depends on the network of the
+      -- place (see exact_length)
+      spec.exact = ({ [2] = 1, [4] = 2, [5] = 3, [7] = 4 })[k] -- 1st–4th length of the allowed ones
       stations[#stations + 1] = spec
     end
   end
@@ -26,8 +26,8 @@ local function layout(cfg)
   return stations
 end
 
---- `count` Plätze gleichmäßig über die Karte: ein Raster aus Zielpunkten, je Punkt der nächste
---- freie Platz (`used` merkt belegte Plätze).
+--- `count` places spread evenly over the map: a grid of target points, per point the nearest
+--- free place (`used` remembers occupied places).
 local function spread(places, count, used, span, columns)
   local picked = {}
   if count <= 0 then return picked end
@@ -52,8 +52,8 @@ local function spread(places, count, used, span, columns)
   return picked
 end
 
---- Feste Zuglänge (min = max) für einen Abnehmer: nur Längen, deren Züge sein Netz erreichen
---- (`cfg.lengths[Netz]`, das Netz folgt aus der Spalte des Platzes wie in lasttest.lua).
+--- Fixed train length (min = max) for a requester: only lengths whose trains reach its network
+--- (`cfg.lengths[network]`, the network follows from the column of the place as in lasttest.lua).
 local function exact_length(cfg, spec, place)
   local column = math.floor(place.pa[1] / BLOCK)
   local net = cfg.networks[#cfg.networks].name
@@ -67,18 +67,18 @@ local function exact_length(cfg, spec, place)
   spec.name = spec.name .. (" (nur %d Teile)"):format(length)
 end
 
---- Jedem Platz eine Station zuordnen: Tankstellen und Cleanup im Raster verteilt, Anbieter und
---- Abnehmer mit festem Sprung über die restlichen Plätze gestreut (nicht zeilenweise, sonst
---- lägen alle Anbieter im Norden); übrige Plätze werden Abnehmer (Wunsch Marcel).
+--- Assign a station to every place: fuel stations and cleanup spread in a grid, providers and
+--- requesters scattered over the remaining places with a fixed step (not row by row, otherwise
+--- all providers would be in the north); the remaining places become requesters.
 function Places.assign(cfg, places, span)
   local specs, used = {}, {}
   for _, j in ipairs(spread(places, cfg.fuel, used, span)) do specs[j] = { kind = "fuel", name = "Tankstelle" } end
-  -- Cleanup: die ersten je Flüssigkeit eins mit Pumpen (nur diese Flüssigkeit), die übrigen für alle Items
+  -- cleanup: the first ones, one per fluid, with pumps (only this fluid), the others for all items
   for n, j in ipairs(spread(places, cfg.cleanup, used, span)) do
     local fluid = (cfg.fluids or {})[n]
     specs[j] = fluid and { kind = "cleanup", item = fluid, name = "Cleanup " .. fluid } or { kind = "cleanup", name = "Cleanup", offer = cfg.cleanup_offer }
   end
-  -- Lager: je Ware eins, 4 × 2 über die Karte (zwischen den Reihen der Tankstellen)
+  -- storage: one per item, 4 × 2 over the map (between the rows of the fuel stations)
   for n, j in ipairs(spread(places, cfg.storage or 0, used, span, 4)) do
     local item = cfg.items[(n - 1) % #cfg.items + 1]
     specs[j] = { kind = "storage", item = item, name = "Lager " .. item }
@@ -105,13 +105,13 @@ function Places.assign(cfg, places, span)
   return specs
 end
 
---- Abstellbahnhof im Inneren des Blocks mit Ecke (X, Y): Einfahrt vom Nord-Außengleis des
---- West-Korridors (Rechtskurve nach Osten), schräge Weichenstraße auf YARD_TRACKS parallele
---- Depotgleise, schräge Sammelstraße, Ausfahrt ins Süd-Außengleis des Ost-Korridors.
+--- Yard inside the block with its corner at (X, Y): entrance from the northern outer track of the
+--- west corridor (right curve to the east), diagonal ladder of switches to YARD_TRACKS parallel
+--- depot tracks, diagonal collecting track, exit into the southern outer track of the east corridor.
 
---- Alle Bahnhofsplätze des Gitters (n × n Blöcke): je Korridorstück zwei (eine je Außenseite).
---- Senkrecht: Gleis x+35 nach Süden (Bahnhof westlich), x+61 nach Norden (östlich).
---- Waagerecht: Gleis y+35 nach Westen (nördlich), y+61 nach Osten (südlich).
+--- All station places of the grid (n × n blocks): two per corridor section (one per outer side).
+--- Vertical: rail x+35 to the south (station to the west), x+61 to the north (to the east).
+--- Horizontal: rail y+35 to the west (to the north), y+61 to the east (to the south).
 function Places.slots(n, skip, ox, oy)
   local list = {}
   ox, oy = ox or 0, oy or 0
@@ -129,7 +129,7 @@ function Places.slots(n, skip, ox, oy)
       add_slot("E", { x0 + 81, y + 61 })
     end
   end
-  -- zeilenweise sortieren: aufeinanderfolgende Stationen liegen beieinander
+  -- sort row by row: consecutive stations are close to each other
   table.sort(list, function(a, b)
     local ra, rb = math.floor(a.pa[2] / BLOCK), math.floor(b.pa[2] / BLOCK)
     if ra ~= rb then return ra < rb end

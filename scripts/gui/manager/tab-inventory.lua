@@ -1,10 +1,11 @@
---- Reiter „Inventar“ (wie LTN Manager): links alle angebotenen, angeforderten und unterwegs
---- befindlichen Waren im Netz; Klick auf eine Ware zeigt rechts, wo sie liegt und wohin sie fährt.
+--- "Inventory" tab: on the left all items in the network that are offered, requested and on the
+--- way; a click on an item shows on the right where it is and where it is going.
 local Widgets = require("scripts.gui.common.widgets")
 local List = require("scripts.gui.common.list")
 local Section = require("scripts.gui.common.section")
 local flib_format = require("__flib__.format")
 local Filter = require("scripts.gui.manager.surface-filter")
+local Pause = require("scripts.dispatcher.pause")
 
 local Tab = {}
 
@@ -15,12 +16,12 @@ function Tab.build(parent)
   flow.style.horizontal_spacing = 8
   flow.style.vertically_stretchable = true
 
-  -- links je ein Kasten für Angeboten, Angefordert und Unterwegs; Spaltenzahl wächst mit dem Fenster
+  -- on the left one box each for offered, requested and on the way; the number of columns grows with the window
   local columns = math.max(8, math.floor(List.w(440) / 40))
   local left = flow.add({ type = "flow", direction = "vertical" })
   left.style.vertical_spacing = 8
-  -- feste Breite (Raster + Innenabstand + Rahmen): sonst verschiebt ein langer Stationsname rechts
-  -- je nach gewählter Ware die Trennlinie zwischen links und rechts
+  -- fixed width (grid + padding + frame): otherwise a long station name on the right moves the
+  -- dividing line between left and right depending on the selected item
   local left_width = columns * 40 + 24
   left.style.width = left_width
   left.style.vertically_stretchable = true
@@ -32,9 +33,9 @@ function Tab.build(parent)
     if part == "incoming" then frame.style.vertically_stretchable = true end
   end
 
-  -- rechts ein Kasten mit der gewählten Ware in der Kopfleiste
+  -- on the right a box with the selected item in the header
   local right = flow.add({ type = "frame", style = "inside_shallow_frame", direction = "vertical" })
-  -- ebenfalls feste Breite: der Rest des Inhalts (Fensterbreite − Innenabstand 2 × 8 − links − Abstand 8)
+  -- also a fixed width: the rest of the content (window width − padding 2 × 8 − left − spacing 8)
   right.style.width = List.w(1040) - 16 - left_width - 8
   right.style.vertically_stretchable = true
   local head = right.add({ type = "frame", style = "subheader_frame" })
@@ -47,7 +48,7 @@ function Tab.build(parent)
   scroll.style.vertically_stretchable = true
   scroll.style.horizontally_stretchable = true
   refs.detail = scroll.add({ type = "flow", direction = "vertical" })
-  -- rechts mehr Abstand, damit die Zahlen nicht am Scrollbalken kleben
+  -- more space on the right so that the numbers do not stick to the scroll bar
   refs.detail.style.padding = { 8, 16, 12, 12 }
   refs.detail.style.vertical_spacing = 6
   refs.detail.style.horizontally_stretchable = true
@@ -58,7 +59,7 @@ local function add(map, key, amount)
   map[key] = (map[key] or 0) + amount
 end
 
---- Liste in einem dunklen Rahmen, jede Zeile als helle Box (wie die Tabellen der anderen Reiter).
+--- List in a dark frame, every row as a light box (like the tables of the other tabs).
 local function box_list(parent, caption)
   parent.add({ type = "label", style = "utl_header_label", caption = caption })
   local frame = parent.add({ type = "frame", style = "inside_deep_frame", direction = "vertical" })
@@ -81,7 +82,7 @@ local function pusher(row)
   row.add({ type = "empty-widget", style = "flib_horizontal_pusher" })
 end
 
---- Rechte Seite: Summen, Stationen mit dieser Ware und Züge unterwegs.
+--- Right side: totals, stations with this item and trains on the way.
 local function detail(refs, key, totals, manager)
   local parent, title = refs.detail, refs.title
   parent.clear()
@@ -96,7 +97,7 @@ local function detail(refs, key, totals, manager)
   icon.style.stretch_image_to_widget_size = true
   title.add({ type = "label", style = "subheader_caption_label", caption = Widgets.ware_name(key) })
 
-  -- Summen: Name links, Zahl rechtsbündig, feine Linien dazwischen
+  -- totals: name on the left, number right-aligned, fine lines in between
   local sums = parent.add({ type = "table", column_count = 2 })
   sums.draw_horizontal_lines = true
   sums.style.horizontally_stretchable = true
@@ -115,8 +116,9 @@ local function detail(refs, key, totals, manager)
       and Filter.station(manager, station) then
       stations = stations or box_list(parent, { "utl-manager.col-station" })
       local row = box_row(stations)
-      -- zu lange Namen werden gekürzt statt die rechte Seite zu verbreitern
+      -- names that are too long are shortened instead of making the right side wider
       List.station_label(row, nil, station.stop.backer_name, station.stop).style.horizontally_squashable = true
+      if Pause.station(station) then row.add({ type = "label", caption = List.PAUSED }) end
       pusher(row)
       local grid = Widgets.slot_grid(row, 1)
       if provide then Widgets.add_slot(grid, key, provide, "provide") end
@@ -154,7 +156,7 @@ function Tab.refresh(refs, manager)
       for key, amount in pairs(by_key) do add(totals.incoming, key, amount) end
     end
   end
-  -- Waren-Filter: nur diese Ware zeigen und ihr Detail gleich öffnen (erste passende Qualität)
+  -- item filter: only show this item and open its details right away (first matching quality)
   if manager.ware_filter and not (manager.ware and Filter.ware_key(manager, manager.ware)) then
     manager.ware = nil
     for _, part in ipairs({ "provide", "request", "incoming" }) do

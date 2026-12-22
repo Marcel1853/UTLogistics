@@ -1,26 +1,26 @@
---- Zustandsanzeige an UTL-Haltestellen (Wunsch Marcel, 0.0.19): farbige Lampen (Start-Einstellung
---- „utl-station-lamps“) und Anzeigefelder am Kabel der Station (status-panel.lua, immer aktiv).
+--- State display at UTL train stops: coloured lamps (startup setting
+--- "utl-station-lamps") and display panels on the wire of the station (status-panel.lua, always active).
 ---
---- Über die zwei Lampen oben an der Haltestelle zeichnet UTL eingefärbte Lampen (Sprites aus
+--- UTL draws coloured lamps over the two lamps on top of the train stop (sprites from
 --- prototypes/sprites/stop-lamps.lua):
----   rot   = Haltestelle per Schaltung ausgeschaltet (alle Farben einstellbar, Karten-Einstellungen),
----   grün  = ein Zug steht da,
----   türkis = ein Zug wartet frei im Depot,
----   blau  = ein Zug ist hierher unterwegs (Fahrziel des Spiels oder UTL-Lieferung),
----   gelb  = nichts los.
+---   red    = train stop switched off by circuit (all colours can be changed, map settings),
+---   green  = a train is there,
+---   turquoise = a train is waiting free in the depot,
+---   blue   = a train is on its way here (destination according to the game or UTL delivery),
+---   yellow = idle.
 ---
---- Regel 5: umgefärbt wird bei Ereignissen – Zugzustand (Halt, an dem er steht, und sein Ziel, vorher
---- und nachher) und Lieferung gebucht/fertig (Reservations.count_train). Dazu eine langsame Runde mit
---- festem Budget für das, was kein Ereignis hat (Schaltung an/aus, neue Stationen). Ein Wechsel setzt
---- nur die Farbe der zwei vorhandenen Objekte; neu gezeichnet wird nur bei neuer Haltestelle/Richtung.
+--- Performance: colours change on events – train state (stop it is standing at and its destination, before
+--- and after) and delivery booked/finished (Reservations.count_train). Plus a slow round with a fixed
+--- budget for what has no event (circuit on/off, new stations). A change only sets the colour of the
+--- two existing objects; they are only drawn again for a new train stop/direction.
 local Panel = require("scripts.stations.status-panel")
 
 local Lamps = {}
 
 local ENABLED = settings.startup["utl-station-lamps"].value
 
--- Farbsignale des Spiels und ihr Farbton für die Lampen; welcher Zustand welche Farbe hat, steht in den
--- Karten-Einstellungen („utl-status-color-…“)
+-- Colour signals of the game and their tint for the lamps; which state has which colour is in the
+-- map settings ("utl-status-color-…")
 local TINTS = {
   red = { r = 1, g = 0.12, b = 0.08 },
   green = { r = 0.15, g = 1, b = 0.25 },
@@ -31,7 +31,7 @@ local TINTS = {
   white = { r = 1, g = 1, b = 1 },
 }
 
---- Farbname eines Zustands (incoming, stopped, depot, idle, off) laut Karten-Einstellung.
+--- Colour name of a state (incoming, stopped, depot, idle, off) according to the map setting.
 function Lamps.color_name(state)
   return storage.cfg["status_color_" .. state] or "yellow"
 end
@@ -41,19 +41,19 @@ local function tint(state) return TINTS[Lamps.color_name(state)] or TINTS.yellow
 local D = defines.direction
 local DIRECTIONS = { [D.north] = "north", [D.east] = "east", [D.south] = "south", [D.west] = "west" }
 
--- Haltestellen mit den Lampen der Vanilla-Haltestelle (UTL-Haltestelle ist eine Kopie davon)
+-- Train stops with the lamps of the vanilla train stop (the UTL train stop is a copy of it)
 local SHAPES = { ["train-stop"] = true, ["utl-train-stop"] = true }
 
-local BUDGET = 20 -- Stationen je Runde
+local BUDGET = 20 -- stations per round
 
 local function state_of(station, stop)
   local behavior = stop.get_control_behavior() --[[@as LuaTrainStopControlBehavior?]]
   if behavior and behavior.disabled then return "off" end
   if stop.get_stopped_train() then return station.config.roles.depot and "depot" or "stopped" end
-  -- UTL-Lieferung hierher (zählt auch während der Fahrt zum Schienen-Wegpunkt davor)
+  -- UTL delivery to here (also counts while the train is going to the rail waypoint in front of it)
   if (storage.deliveries.trains_at[station.unit] or 0) > 0 then return "incoming" end
-  -- sonst nur ein Zug, dessen aktuelles Fahrziel diese Haltestelle ist (trains_count zählt jeden Zug,
-  -- der sie irgendwo im Fahrplan hat – ein Pendelzug wäre nach der Abfahrt weiter „kommt“)
+  -- otherwise only a train whose current destination is this stop (trains_count counts every train that
+  -- has it anywhere in its schedule – a shuttle train would still be "coming" after it has left)
   for _, train in pairs(stop.get_train_stop_trains()) do
     if train.path_end_stop == stop then return "incoming" end
   end
@@ -75,8 +75,8 @@ local function draw(stop, direction, color)
       target = stop,
       surface = stop.surface,
       tint = color,
-      -- über den Lampen des Spiels: die leuchten gelb, sobald ein Zug kommt oder steht, und lägen in
-      -- „higher-object-above“ über unserer Farbe (im grafischen Test gesehen, 11.10.2026)
+      -- above the lamps of the game: they glow yellow as soon as a train is coming or standing there, and in
+      -- "higher-object-above" they would be above our colour (seen in a graphical test)
       render_layer = "wires-above",
     })
     ids[n] = object.id
@@ -84,7 +84,7 @@ local function draw(stop, direction, color)
   return ids
 end
 
---- Lampen einer Station anlegen, umfärben oder entfernen (kein Halt / andere Haltestellen-Art).
+--- Create, recolour or remove the lamps of a station (no stop / other kind of train stop).
 local function refresh_lamps(station, state)
   local by_station = storage.lamps.by_station
   local entry = by_station[station.unit]
@@ -112,9 +112,9 @@ local function refresh_lamps(station, state)
   end
 end
 
---- Anzeige einer Station auffrischen: Lampen (wenn eingeschaltet) und Anzeigefelder daneben.
+--- Refresh the display of a station: lamps (if switched on) and display panels next to it.
 function Lamps.refresh(station)
-  -- Regel 5: ohne Lampen und ohne Anzeigefeld an dieser Station gibt es nichts zu zeigen
+  -- without lamps and without a display panel at this station there is nothing to show
   if not ENABLED and not storage.lamps.panels[station.unit] then return end
   local stop = station.stop
   local state = stop and stop.valid and state_of(station, stop) or nil
@@ -122,7 +122,7 @@ function Lamps.refresh(station)
   Panel.refresh(station, stop, state)
 end
 
---- Station per unit_number (z. B. aus den Reservierungen).
+--- Station by unit_number (e.g. from the reservations).
 function Lamps.refresh_unit(unit)
   local station = storage.stations.by_unit[unit]
   if station then Lamps.refresh(station) end
@@ -134,10 +134,10 @@ local function refresh_stop(stop)
   if unit then Lamps.refresh_unit(unit) end
 end
 
---- Zugzustand gewechselt: Halt, an dem er steht, und sein Ziel – vorher und jetzt.
+--- Train state changed: stop it is standing at and its destination – before and now.
 function Lamps.on_train(train)
   if not train.valid then return end
-  if not ENABLED and next(storage.lamps.panels) == nil then return end -- nichts anzuzeigen
+  if not ENABLED and next(storage.lamps.panels) == nil then return end -- nothing to show
   local trains = storage.lamps.trains
   local id = train.id
   local before = trains[id]
@@ -150,7 +150,7 @@ function Lamps.on_train(train)
   for _, stop in ipairs(now) do refresh_stop(stop) end
 end
 
---- Station weg: Lampen entfernen (an einer abgerissenen Haltestelle verschwinden sie von selbst).
+--- Station gone: remove the lamps (at a removed train stop they disappear by themselves).
 function Lamps.destroy(station)
   Panel.forget(station)
   local entry = storage.lamps.by_station[station.unit]
@@ -159,8 +159,8 @@ function Lamps.destroy(station)
   storage.lamps.by_station[station.unit] = nil
 end
 
---- Heartbeat-Aufgabe: einige Stationen reihum prüfen (Schaltung an/aus, neue Stationen) und
---- Einträge abgerissener Züge vergessen.
+--- Heartbeat task: check some stations round-robin (circuit on/off, new stations) and
+--- forget entries of removed trains.
 function Lamps.step()
   local lamps = storage.lamps
   local by_unit = storage.stations.by_unit
@@ -184,14 +184,14 @@ function Lamps.step()
   lamps.train_cursor = train_id
 end
 
---- Farb-Einstellung geändert: alles beim nächsten Auffrischen neu einfärben (Lampen-Runde).
+--- Colour setting changed: recolour everything on the next refresh (lamp round).
 function Lamps.colors_changed()
   for _, entry in pairs(storage.lamps.by_station) do entry.state = nil end
   for _, entry in pairs(storage.lamps.panels) do entry.state = nil end
 end
 
---- Nach Mod-Updates / geänderter Start-Einstellung: ausgeschaltet → alle Lampen entfernen. Lampen
---- ohne Station (Station in der Zwischenzeit weg) ebenfalls.
+--- After mod updates / changed startup setting: switched off → remove all lamps. Lamps
+--- without a station (station gone in the meantime) as well.
 function Lamps.on_configuration_changed()
   local lamps = storage.lamps
   for unit, entry in pairs(lamps.by_station) do

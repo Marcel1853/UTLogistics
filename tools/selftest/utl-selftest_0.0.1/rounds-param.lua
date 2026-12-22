@@ -1,7 +1,7 @@
--- Selbsttest R40 (05.10.2026): Blaupausen-Parameter über den Einstellungs-Kombinator.
--- Vorlage: Abnehmer mit Anforderung parameter-1 = 500. In der Blaupause wird – wie es Factorio nach
--- dem Parameter-Dialog tut – parameter-1 durch Eisen 4000 und die Rolle 3 durch 5 (Depot) ersetzt.
--- Gebaut wird zweimal: Haltestelle zuerst und Einstellungs-Kombinator zuerst.
+-- Self-test R40: blueprint parameters via the settings combinator.
+-- Template: requester with request parameter-1 = 500. In the blueprint – as Factorio does after
+-- the parameter dialog – parameter-1 is replaced by iron 4000 and the role 3 by 5 (depot).
+-- It is built twice: train stop first and settings combinator first.
 local Param = {}
 
 local function is_settings(e) return (e.ghost_name or e.name) == "utl-station-settings" and 1 or 0 end
@@ -39,6 +39,7 @@ function Param.run(check)
   for x = -19, 19, 2 do s.create_entity({ name = "straight-rail", position = { x, 1 }, direction = 4, force = force }) end
   local stop = s.create_entity({ name = "utl-train-stop", position = { 0, 3 }, direction = 4, force = force, raise_built = true })
   if not stop then return check("R40 vorlage gebaut", false) end
+  stop.backer_name = "R40-Name"
   remote.call("utl", "configure_station", stop.unit_number, { mode = "station", provide = false, request = true, network = "R40" })
   remote.call("utl", "set_request", stop.unit_number, 1, { type = "item", name = "parameter-1" }, 500)
   local info = remote.call("utl", "get_station", stop.unit_number) --[[@as table]]
@@ -47,7 +48,8 @@ function Param.run(check)
   local inv = game.create_inventory(2)
   inv.insert({ name = "blueprint", count = 2 })
   for i = 1, 2 do
-    local mapping = inv[i].create_blueprint({ surface = s, force = force, area = { { -20, -2 }, { 20, 8 } } })
+    local mapping = inv[i].create_blueprint({ surface = s, force = force, area = { { -20, -2 }, { 20, 8 } },
+      include_station_names = true })
     remote.call("utl", "tag_blueprint", inv[i], mapping, s)
   end
   for i, settings_first in ipairs({ false, true }) do
@@ -57,6 +59,7 @@ function Param.run(check)
     check("R40 parameter aus der blaupause (" .. (settings_first and "kombinator zuerst" or "haltestelle zuerst") .. ")",
       st ~= nil and st.config.mode == "depot" and r ~= nil and r.signal.name == "iron-plate" and r.count == 4000,
       serpent.line(st and { st.config.mode, st.config.requests }))
+    check("R40 name der haltestelle bleibt", built ~= nil and built.backer_name == "R40-Name", built and built.backer_name)
   end
   inv.destroy()
 end

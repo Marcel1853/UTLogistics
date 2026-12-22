@@ -1,12 +1,12 @@
---- Zugwahl mit Add-ons (register_train_filter): Ist an einer Fahrt eine Station mit Add-on-Rolle
---- beteiligt, darf jedes angemeldete Add-on die Kandidaten einmal je Vermittlung sehen und eine
---- Liste erlaubter Zug-IDs in Wunschreihenfolge zurückgeben. Ohne Add-on-Rolle oder ohne Filter
---- kostet das nichts (kein remote.call).
+--- Choosing trains with add-ons (register_train_filter): if a station with an add-on role is involved
+--- in a trip, every registered add-on may see the candidates once per dispatch and return a
+--- list of allowed train IDs in the preferred order. Without an add-on role or without a filter
+--- this costs nothing (no remote.call).
 local Addons = require("scripts.api.addons")
 
 local TrainFilter = {}
 
---- `best` = Liste { record, amount, distance } (beste zuerst). Liefert die gefilterte Liste.
+--- `best` = list { record, amount, distance } (best first). Returns the filtered list.
 function TrainFilter.apply(best, provider, requester, key)
   if not (provider.config.addon_role or requester.config.addon_role) then return best end
   local filters = Addons.list("filters")
@@ -27,7 +27,7 @@ function TrainFilter.apply(best, provider, requester, key)
         local candidate = by_id[id]
         if candidate then
           kept[#kept + 1] = candidate
-          by_id[id] = nil -- jede ID nur einmal
+          by_id[id] = nil -- each ID only once
         end
       end
       best = kept

@@ -1,23 +1,23 @@
---- UTL-Lasttest (Szenario und headless-Lasttest nutzen denselben Code):
---- City-Block-Gitter 12 × 12, 5 Depots × 72 Züge in reinen Depot-Blöcken, ein Depot mit 24
---- Flüssigkeitszügen, 64 Anbieter + 6 für Flüssigkeiten, übrige Plätze Abnehmer, 16 Tankstellen und
---- 6 Cleanup gleichmäßig verteilt, je Ware ein Lager. Be-/Entladen und Tanken mit echten
---- Greifarmen an Unendlich-Kisten (Anbieter: Nachschub, Abnehmer: Kisten vernichten alles); Lager
---- und Item-Cleanups nehmen an und geben ab (Stahlkisten, Greifarme an der Auftrags-Ausgabe).
---- Drei Netze in Spalten (West, Mitte, Ost), Mitte als Zentrum mit West und Ost verbunden;
---- Nachladen an.
+--- UTL load test (the scenario and the headless load test use the same code):
+--- city block grid 12 × 12, 5 depots × 72 trains in blocks with only depots, one depot with 24
+--- fluid trains, 64 providers + 6 for fluids, the other places are requesters, 16 fuel stations and
+--- 6 cleanups spread evenly, one storage per item. Loading/unloading and refuelling with real
+--- inserters at infinity chests (provider: supply, requester: chests destroy everything); storages
+--- and item cleanups accept and give away (steel chests, inserters on the job output).
+--- Three networks in columns (west, middle, east), the middle as the centre linked with west and east;
+--- top up on.
 ---
---- Das Gleisnetz liegt im Szenario schon in der Karte (blueprint.zip, gebaut mit
---- tools/lasttest-map.sh); ohne Karte (headless-Lasttest) baut setup() alles selbst.
+--- In the scenario the rail network is already in the map (blueprint.zip, built with
+--- tools/lasttest-map.sh); without a map (headless load test) setup() builds everything itself.
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 
 local Lasttest = {}
 
 Lasttest.CFG = {
-  grid = 12, -- 12 × 12 City Blocks
-  -- Depots gebündelt in reinen Depot-Blöcken ohne Bahnhöfe (Abstellbahnhof mit 12 Gleisen je Block):
-  -- oben links, oben rechts, unten links, unten rechts, Mitte; dazu ein Depot für Flüssigkeitszüge.
-  -- Block = { Spalte, Zeile } ab 0.
+  grid = 12, -- 12 × 12 city blocks
+  -- Depots grouped in blocks with only depots and no stations (yard with 12 tracks per block):
+  -- top left, top right, bottom left, bottom right, middle; plus one depot for fluid trains.
+  -- Block = { column, row } from 0.
   depots = {
     { name = "Depot 1", cars = 1, blocks = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { 0, 2 }, { 1, 2 } } },
     { name = "Depot 2", cars = 2, blocks = { { 10, 0 }, { 11, 0 }, { 10, 1 }, { 11, 1 }, { 10, 2 }, { 11, 2 } } },
@@ -28,29 +28,29 @@ Lasttest.CFG = {
   },
   items = { "iron-plate", "copper-plate", "steel-plate", "plastic-bar", "electronic-circuit", "coal", "stone",
     "iron-gear-wheel" },
-  -- Flüssigkeiten: Pumpen und Tanks an den Wagen, fahren nur mit den Zügen aus „Depot Flüssig“
+  -- fluids: pumps and tanks at the wagons, only use the trains from "Depot Flüssig"
   fluids = { "crude-oil", "petroleum-gas" },
   providers_per_fluid = 3,
   requesters_per_fluid = 6,
   fluid_request_amount = 50000,
   providers_per_item = 8,
   requesters_per_item = 8,
-  fuel = 16, -- gleichmäßig über die Karte verteilt
-  cleanup = 9, -- 3 × 3 verteilt; davon je Flüssigkeit eins mit Pumpen, die übrigen für alle Items
-  request_amount = 8000, -- Zielbestand beim Abnehmer (Kiste bleibt leer → ständiger Bedarf)
-  vanilla_limits = false, -- kein Zuglimit an den Haltestellen: alles über UTLs „max. Züge“
-  storage = 8, -- Lager, 4 × 2 verteilt, reihum je Ware (Mindest/Höchst unten)
+  fuel = 16, -- spread evenly over the map
+  cleanup = 9, -- spread 3 × 3; one of them per fluid with pumps, the others for all items
+  request_amount = 8000, -- target stock at the requester (the chest stays empty → constant demand)
+  vanilla_limits = false, -- no train limit at the train stops: everything via UTL's "max. trains"
+  storage = 8, -- storages, spread 4 × 2, one item after the other (minimum/maximum below)
   storage_min = 1000,
   storage_max = 4000,
-  cleanup_offer = "normal", -- Item-Cleanups bieten ihren Inhalt wieder an
-  -- Netze nach Spalte der Haltestelle (Blöcke ab 0); `center` verbindet sich mit allen anderen
+  cleanup_offer = "normal", -- item cleanups offer their contents again
+  -- networks by the column of the train stop (blocks from 0); `center` is linked with all others
   networks = { { name = "West", to = 3 }, { name = "Mitte", to = 7, center = true }, { name = "Ost", to = 11 } },
-  -- Abnehmer mit fester Zuglänge (Teile): nur Längen, deren Züge das Netz erreichen. Depot 1 = 2,
-  -- Depot 2/3 = 3, Depot 4 = 4, Depot 5 = 5 Teile; West und Ost helfen sich nicht, Mitte beiden.
+  -- Requesters with a fixed train length (parts): only lengths whose trains reach the network. Depot 1 = 2,
+  -- depot 2/3 = 3, depot 4 = 4, depot 5 = 5 parts; west and east do not help each other, the middle helps both.
   lengths = { West = { 2, 3, 5 }, Mitte = { 2, 3, 4, 5 }, Ost = { 3, 4, 5 } },
 }
 
---- Netz einer Haltestelle nach ihrer Spalte.
+--- Network of a train stop by its column.
 local function network_of(stop)
   local column = math.floor(stop.position.x / 224)
   for _, net in ipairs(Lasttest.CFG.networks) do
@@ -61,9 +61,9 @@ end
 
 local function L(message) log("[LOAD] " .. message) end
 
---- UTL-Einstellungen je Station (Haltestellen, Kisten und Greifarme baut builder.lua).
+--- UTL settings per station (builder.lua builds train stops, chests and inserters).
 local function configure(spec)
-  -- UTL-Station: bei der Combinator-Bauart ist der Combinator die Station, sonst die Haltestelle
+  -- UTL station: with the combinator variant the combinator is the station, otherwise the train stop
   local station_entity = spec.combinator_entity or spec.stop
   local unit = station_entity.unit_number
   remote.call("utl", "configure_station", unit, { network = network_of(spec.stop) })
@@ -72,7 +72,7 @@ local function configure(spec)
   elseif spec.kind == "fuel" then
     remote.call("utl", "configure_station", unit, { mode = "fuel", max_trains = 3 })
   elseif spec.kind == "cleanup" then
-    -- Filter: Flüssigkeits-Cleanups nehmen nur ihre Flüssigkeit, die übrigen alle Items
+    -- filters: fluid cleanups only accept their fluid, the others all items
     local fluid = spec.item and prototypes.fluid[spec.item] and spec.item
     remote.call("utl", "configure_station", unit, { mode = "cleanup", output = spec.offer and true or nil, max_trains = 3,
       cleanup = { all_items = not fluid, all_fluids = false, items = {}, fluids = { fluid or nil }, offer = spec.offer or false } })
@@ -84,7 +84,7 @@ local function configure(spec)
   elseif spec.kind == "provider" then
     remote.call("utl", "configure_station", unit, { mode = "station", provide = true, request = false, max_trains = 3 })
   elseif spec.kind == "requester" then
-    -- mit SR-Latch: erst anfordern, wenn höchstens 1000 da sind (bleibt sonst eine Weile voll)
+    -- with an SR latch: only request when at most 1000 are there (otherwise stays full for a while)
     local threshold = spec.latch and Lasttest.CFG.request_amount - 1000 or 500
     remote.call("utl", "configure_station", unit, { mode = "station", provide = false, request = true,
       request_threshold = threshold, max_trains = 3,
@@ -97,8 +97,8 @@ local function configure(spec)
   end
 end
 
---- Netz-Kombinatoren beim Start: je Netz einer pro Modus (misst ihre Last mit). Reihe je Netz,
---- nahe am Startpunkt; die Werte stehen in ihrem Fenster (und per Kabel für eigene Versuche).
+--- Network combinators at the start: one per mode and network (measures their load as well). One row per
+--- network, close to the starting point; the values are in their window (and on the wire for own experiments).
 local function place_readouts(built)
   local surface, start = built.surface, built.start
   if not start then return end
@@ -119,7 +119,7 @@ local function place_readouts(built)
   L(("%d Netz-Kombinatoren gesetzt"):format(#storage.readouts_placed))
 end
 
---- Karten-Markierung für besondere Bahnhöfe, damit man sie auf der Karte (M) findet.
+--- Map marker for special stations so that they can be found on the map (M).
 local function tag_of(spec)
   if spec.min_length then
     return { text = ("nur %d Teile"):format(spec.min_length), icon = { type = "item", name = "locomotive" } }
@@ -132,7 +132,7 @@ local function tag_of(spec)
   end
 end
 
---- Markierungen setzen, soweit die Karte dort schon aufgedeckt ist.
+--- Set markers as far as the map is already charted there.
 local function place_tags()
   local surface = game.surfaces["utl-lasttest"]
   local force = game.forces["player"]
@@ -144,15 +144,15 @@ local function place_tags()
   if #pending == 0 then L("Karten-Markierungen gesetzt") end
 end
 
---- Netz bauen und in UTL einrichten (on_init). Liefert das Bau-Ergebnis.
+--- Build the network and configure it in UTL (on_init). Returns the build result.
 function Lasttest.setup()
   local force = game.forces["player"]
-  force.research_all_technologies() -- Auftrags-Ausgabe, Lager, drei Netze im Stern
+  force.research_all_technologies() -- job output, storage, three networks in a star
   for name, value in pairs({ ["utl-storage"] = true, ["utl-cleanup-offer"] = true, ["utl-top-up"] = true,
     ["utl-station-output"] = true }) do
     remote.call("utl", "set_map_config", name, value)
   end
-  -- Gleisnetz aus der Karte des Szenarios? Dann nur noch Stationen und Züge setzen.
+  -- Rail network from the map of the scenario? Then only place stations and trains.
   local cfg = {}
   for k, v in pairs(Lasttest.CFG) do cfg[k] = v end
   local surface = game.surfaces["utl-lasttest"]
@@ -164,8 +164,8 @@ function Lasttest.setup()
   storage.count = { provider = 0, requester = 0, fuel = 0, cleanup = 0, fluid = 0, storage = 0, latch = 0, length = 0 }
   storage.areas = built.areas
   storage.start = built.start
-  storage.wire = {} -- Bahnhöfe, deren Greifarme noch an die Auftrags-Ausgabe müssen
-  storage.tags = {} -- Karten-Markierungen, die noch gesetzt werden müssen (Karte erst aufdecken)
+  storage.wire = {} -- stations whose inserters still have to be connected to the job output
+  storage.tags = {} -- map markers that still have to be set (chart the map first)
   for _, spec in ipairs(built.stations) do
     configure(spec)
     storage.kinds[spec.stop.unit_number] = { kind = spec.kind, item = spec.item, latch = spec.latch,
@@ -192,7 +192,7 @@ function Lasttest.setup()
   L(("gebaut: %d City Blocks (%d × %d), %d Stationen, %d Züge, Nebengleis-Stücke %d (%d fehlgeschlagen), Signale %d (%d fehlgeschlagen), %d Geräte, %d Drähte fehlgeschlagen, %d Großmasten, %d Radare, %d Combinator-Stationen, %d Abstellbahnhöfe, %d × %d Felder")
     :format(s.blocks, built.blocks, built.blocks, #built.stations, #built.trains, s.rails, s.failed, s.signals,
       s.signals_failed, s.equipment, s.wires_failed, s.poles or 0, s.radars or 0, s.combinators or 0, s.yards or 0, built.size, built.size))
-  -- Lage der Tankstellen und Cleanups als Block (Spalte, Zeile) – zeigt die Verteilung
+  -- position of the fuel stations and cleanups as a block (column, row) – shows the distribution
   local where = { fuel = {}, cleanup = {}, storage = {} }
   for _, spec in ipairs(built.stations) do
     local list = where[spec.kind]
@@ -211,7 +211,7 @@ function Lasttest.setup()
   return built
 end
 
---- Ankunft an einer Station zählen (Be-/Entladen machen die Greifarme).
+--- Count the arrival at a station (the inserters do the loading/unloading).
 function Lasttest.on_train_changed_state(event)
   local train = event.train
   if train.state ~= defines.train_state.wait_station or not train.station then return end
@@ -224,8 +224,8 @@ function Lasttest.on_train_changed_state(event)
   if info.kind == "requester" and prototypes.fluid[info.item] then count.fluid = (count.fluid or 0) + 1 end
 end
 
---- Rotes Kabel von der Auftrags-Ausgabe an den ersten Mast (die Ausgabe legt UTL beim Einstellen
---- oder im nächsten Heartbeat an). Liefert true, wenn alles verdrahtet ist.
+--- Red wire from the job output to the first pole (UTL creates the output when configuring
+--- or in the next heartbeat). Returns true when everything is wired.
 local function wire_outputs()
   local pending, failed = {}, 0
   for _, entry in ipairs(storage.wire) do
@@ -248,7 +248,7 @@ local function wire_outputs()
   return #pending == 0
 end
 
---- Jede Minute Zwischenstand ins Log.
+--- Intermediate state into the log every minute.
 function Lasttest.on_nth_tick_60(event)
   if storage.wire and #storage.wire > 0 then wire_outputs() end
   if storage.tags and #storage.tags > 0 then place_tags() end
@@ -271,7 +271,7 @@ function Lasttest.on_nth_tick_60(event)
     L(("min %d: frei %d, Lieferungen %d, Ankünfte Anbieter %d, Abnehmer %d (davon Flüssigkeit %d), Tankstelle %d, Cleanup %d, Lager %d, mit Latch %d, mit Zuglänge %d, Warnungen %d, ohne Treibstoff %d, an Depots wartend %d, Zustände %s")
       :format(event.tick / 3600, remote.call("utl", "idle_train_count"), remote.call("utl", "delivery_count"),
         c.provider, c.requester, c.fluid or 0, c.fuel, c.cleanup, c.storage or 0, c.latch or 0, c.length or 0, #remote.call("utl", "get_alerts"), empty, at_depot, serpent.line(states)))
-    -- Netz-Kombinatoren: wie viele Signale geben sie aus (je Netz: Bestand/Lager/Fehlmenge/Züge)?
+    -- network combinators: how many signals do they output (per network: stock/storage/shortage/trains)?
     local parts = {}
     for _, entity in ipairs(storage.readouts_placed or {}) do
       local r = entity.valid and remote.call("utl", "get_readout", entity.unit_number) --[[@as table?]]

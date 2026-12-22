@@ -1,8 +1,8 @@
--- Schiffstest (tools/shiptest.sh): UTL mit Cargo Ships. Wasserstreifen mit geradem Wasserweg, drei
--- UTL-Häfen in Fahrtrichtung Ost (Depot, Anbieter, Abnehmer), ein Frachtschiff; daneben ein Zugnetz im selben UTL-Netz
--- (Depot, Abnehmer, Zug). Laden und Entladen übernimmt der Test per Script.
--- Prüft: Häfen werden Stationen, das Schiff liefert (alle vier Zustände), Wagenfilter am
--- Frachtschiff, Auftrags-/Depot-Ausgabe am Hafen, Züge bekommen keine Hafen-Aufträge.
+-- Ship test (tools/shiptest.sh): UTL with Cargo Ships. Strip of water with a straight waterway, three
+-- UTL ports facing east (depot, provider, requester), one cargo ship; next to it a rail network in the same UTL network
+-- (depot, requester, train). The test does the loading and unloading by script.
+-- Checks: ports become stations, the ship delivers (all four states), wagon filters on the
+-- cargo ship, job/depot output at the port, trains get no port jobs.
 local results = {}
 local function check(name, ok, info)
   results[#results + 1] = (ok and "PASS " or "FAIL ") .. name .. (info and (" -- " .. tostring(info)) or "")
@@ -22,14 +22,14 @@ end
 local function build()
   local s = game.surfaces[1]
   local force = game.forces["player"]
-  force.research_all_technologies() -- Ladesteuerung: Auftrags-/Depot-Ausgabe
+  force.research_all_technologies() -- loading control: job/depot output
   s.request_to_generate_chunks({ 0, 0 }, 4)
   s.force_generate_chunk_requests()
   local area = { { -72, -12 }, { 72, 32 } }
   for _, e in pairs(s.find_entities_filtered({ area = area })) do
     if e.type ~= "character" then e.destroy() end
   end
-  -- Land überall, Wasser in einem Streifen um y = 1
+  -- land everywhere, water in a strip around y = 1
   local tiles = {}
   for x = -72, 71 do
     for y = -12, 31 do
@@ -38,7 +38,7 @@ local function build()
   end
   s.set_tiles(tiles)
   local ww = 0
-  -- Schiffe haben nur hinten einen Motor und können nicht wenden: alles in Fahrtrichtung Ost
+  -- ships only have an engine at the back and cannot turn around: everything facing east
   for x = -65, 65, 2 do
     if s.create_entity({ name = "straight-waterway", position = { x, 1 }, direction = 4, force = force }) then ww = ww + 1 end
   end
@@ -49,7 +49,7 @@ local function build()
   check("utl-häfen gebaut", st.depot and st.provider and st.requester,
     tostring(st.depot) .. " " .. tostring(st.provider) .. " " .. tostring(st.requester))
   if not (st.depot and st.provider and st.requester) then return end
-  -- Anbieter: Konstant-Kombinator mit 2000 Eisen am Hafen (grün)
+  -- provider: constant combinator with 2000 iron at the port (green)
   local supply = s.create_entity({ name = "constant-combinator", position = { 9.5, 6.5 }, force = force })
   local section = supply.get_or_create_control_behavior().get_section(1)
   section.set_slot(1, { value = { type = "item", name = "iron-plate", quality = "normal", comparator = "=" }, min = 2000 })
@@ -58,18 +58,18 @@ local function build()
   remote.call("utl", "configure_station", st.provider.unit_number, { mode = "station", provide = true, request = false })
   remote.call("utl", "configure_station", st.requester.unit_number, { mode = "station", provide = false, request = true,
     request_threshold = 100 })
-  -- Normaler Hafen mit UTL-Stations-Kombinator (Ausgang per Kabel an den Hafen)
+  -- normal port with a UTL station combinator (output by wire to the port)
   local vport = s.create_entity({ name = "port", position = { 55, 3 }, direction = 4, force = force })
   vport.backer_name = "Hafen-Vanilla"
   local comb = s.create_entity({ name = "utl-station-combinator", position = { 58.5, 6 }, direction = 4, force = force })
   comb.get_wire_connector(W.combinator_output_green, true).connect_to(vport.get_wire_connector(W.circuit_green, true))
   script.raise_script_built({ entity = comb })
   st.vport, st.comb = vport, comb
-  -- Frachtschiff: Cargo Ships setzt den Motor beim Bau selbst dazu
+  -- cargo ship: Cargo Ships adds the engine itself when building
   st.ship_body = s.create_entity({ name = "cargo_ship", position = { -40, 1 }, direction = 4, force = force, raise_built = true })
   check("frachtschiff gebaut", st.ship_body ~= nil)
 
-  -- Zugnetz daneben (y = 21), gleiches UTL-Netz „default“: Depot und ein Abnehmer, der auch Eisen will
+  -- rail network next to it (y = 21), same UTL network "default": depot and a requester that wants iron too
   for x = -41, 41, 2 do s.create_entity({ name = "straight-rail", position = { x, 21 }, direction = 4, force = force }) end
   local tdepot = s.create_entity({ name = "utl-train-stop", position = { -3, 23 }, direction = 4, force = force, raise_built = true })
   tdepot.backer_name = "Zug-Depot"
@@ -80,7 +80,7 @@ local function build()
   remote.call("utl", "configure_station", treq.unit_number, { mode = "station", provide = false, request = true,
     request_threshold = 100 })
   remote.call("utl", "set_request", treq.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
-  -- Zug-Anbieter (Eisen per Konstant-Kombinator) und eine Hafen-Tankstelle, die kein Zug erreicht
+  -- train provider (iron via a constant combinator) and a port fuel station that no train can reach
   local tprov = s.create_entity({ name = "utl-train-stop", position = { 29, 23 }, direction = 4, force = force, raise_built = true })
   tprov.backer_name = "Zug-Anbieter"
   local tsupply = s.create_entity({ name = "constant-combinator", position = { 33.5, 26.5 }, force = force })
@@ -90,8 +90,8 @@ local function build()
   remote.call("utl", "configure_station", tprov.unit_number, { mode = "station", provide = true, request = false })
   local fuelport = port(s, force, "Hafen-Tankstelle", 55, true)
   remote.call("utl", "configure_station", fuelport.unit_number, { mode = "fuel" })
-  -- Zug Lok – Wagen – Lok, knapp an Treibstoff (30 von 150 Kohle = 20 %, unter „Tanken unter“, über
-  -- dem Mindest-Treibstoff): darf fahren, weil er keine Tankstelle erreicht
+  -- Train locomotive – wagon – locomotive, low on fuel (30 of 150 coal = 20 %, below "refuel below", above
+  -- the minimum fuel): may drive because it cannot reach any fuel station
   local l1 = s.create_entity({ name = "locomotive", position = { -8, 21 }, direction = 4, force = force })
   local wagon = s.create_entity({ name = "cargo-wagon", position = { l1.position.x - 7, 21 }, direction = 4, force = force })
   local l2 = s.create_entity({ name = "locomotive", position = { wagon.position.x - 7, 21 }, direction = 12, force = force })
@@ -113,7 +113,7 @@ local function output_near(stop, name)
   return stop.surface.find_entities_filtered({ name = name, position = stop.position, radius = 5 })[1]
 end
 
---- Blaupause „Gleis ↔ Wasserweg“: hin und zurück tauschen
+--- Blueprint "rail ↔ waterway": swap there and back
 local function blueprint_test()
   local inv = game.create_inventory(1)
   inv.insert({ name = "blueprint" })
@@ -150,12 +150,12 @@ script.on_nth_tick(30, function(e)
   end
   if not st.depot then return end
   if e.tick == 120 then
-    -- Schiff fertig gekoppelt? Treibstoff rein, Fahrplan: nur das Depot
+    -- Ship fully coupled? Put fuel in, schedule: only the depot
     local train = ship_train()
     check("schiff hat motor und rumpf", train ~= nil and #train.carriages == 2,
       train and #train.carriages or "kein zug")
     if train then
-      -- voll (5 Plätze): knapp führe es zuerst zur Hafen-Tankstelle am Ende der Sackgasse
+      -- full (5 slots): if low, it would first go to the port fuel station at the end of the dead end
       for _, loco in pairs(train.locomotives.front_movers) do loco.insert({ name = "coal", count = 250 }) end
       for _, loco in pairs(train.locomotives.back_movers) do loco.insert({ name = "coal", count = 250 }) end
       local sched = train.get_schedule()
@@ -173,7 +173,7 @@ script.on_nth_tick(30, function(e)
     return
   end
   if e.tick == 600 then
-    -- erst jetzt Bedarf am Hafen-Abnehmer: Schiff und Zug stehen dann in ihren Depots
+    -- demand at the port requester only now: ship and train are in their depots by then
     remote.call("utl", "set_request", st.requester.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
     check("depot-ausgabe am hafen-depot", output_near(st.depot, "utl-depot-output") ~= nil)
   end
@@ -211,7 +211,7 @@ script.on_nth_tick(30, function(e)
       end
     end
   end
-  -- Zug: laden/entladen per Script; eine Lieferung trotz knappem Treibstoff genügt
+  -- train: load/unload by script; one delivery despite low fuel is enough
   for _, d in pairs(remote.call("utl", "get_deliveries")) do
     if st.train and st.train.valid and d.train_id == st.train.id and st.wagon.valid then
       local inv = st.wagon.get_inventory(CARGO)
@@ -222,7 +222,7 @@ script.on_nth_tick(30, function(e)
         st.t_unloaded = true
         inv.clear()
         check("knapper zug fährt trotz unerreichbarer hafen-tankstelle", true, e.tick)
-        -- jetzt fast leer (1 Kohle je Lok, unter 10 %): danach darf er keinen Auftrag mehr fahren
+        -- now almost empty (1 coal per locomotive, below 10 %): after that it must not do any more jobs
         for _, list in pairs({ st.train.locomotives.front_movers, st.train.locomotives.back_movers }) do
           for _, loco in pairs(list) do
             local fuel = loco.get_fuel_inventory()
@@ -244,7 +244,7 @@ script.on_nth_tick(30, function(e)
     if not st.done then check("schiff liefert: alle vier zustände", false, serpent.line(st.seen)) end
     if not st.t_unloaded then check("knapper zug fährt trotz unerreichbarer hafen-tankstelle", false,
       "geladen " .. tostring(st.t_loaded)) end
-    -- fast leer: keine weitere Lieferung, Warnung „Treibstoff fehlt“
+    -- almost empty: no further delivery, alert "fuel missing"
     local busy = false
     for _, d in pairs(remote.call("utl", "get_deliveries")) do
       if st.train.valid and d.train_id == st.train.id then busy = true end

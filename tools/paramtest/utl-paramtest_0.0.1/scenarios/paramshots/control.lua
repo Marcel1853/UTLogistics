@@ -1,6 +1,6 @@
---- Bilder-Strecke (nur mit Grafik, tools/paramtest.sh paramshots): neue Fenster der Parameter-Arbeit
---- fotografieren – Stationspanel mit Positions-Pfeilen, Lager mit zwei Spalten, Tankstelle „Treibstoff
---- anfordern“, Parameter-Abfrage mit allen drei Reitern. Bilder: script-output/utl/param-NN-name.png
+--- Picture tour (only with graphics, tools/paramtest.sh paramshots): photographs the windows of the parameter
+--- work – station panel with position arrows, storage with two columns, fuel station "request
+--- fuel", parameter dialog with all three tabs. Pictures: script-output/utl/param-NN-name.png
 local W = defines.wire_connector_id
 local STEP = 90
 local R = { 1920, 1080 }
@@ -63,7 +63,7 @@ local function open(stop)
   p.opened = stop
 end
 
---- Reiter des UTL-Panels (Haltestelle) bzw. des Abfrage-Fensters wählen.
+--- Choose a tab of the UTL panel (train stop) or of the parameter window.
 local function select_tab(root, name, index)
   local frame = root[name]
   if not frame then return end
@@ -77,13 +77,13 @@ local function select_tab(root, name, index)
   local pane = find(frame)
   if not pane then return end
   pane.selected_tab_index = index
-  local content = pane.parent.content -- Abfrage-Fenster: Inhalte stehen unter den Reitern
+  local content = pane.parent.content -- parameter window: the contents are below the tabs
   if content then
     for i, page in ipairs(content.children) do page.visible = i == index end
   end
 end
 
---- Parameter-Blaupause wie aus dem Planer: Tags `utl_ask` an der Station, dann als Spieler bauen.
+--- Parameter blueprint as from the planner: tags `utl_ask` on the station, then build as a player.
 local function place_parameter_blueprint()
   local p = player()
   local st = storage.st
@@ -107,7 +107,7 @@ local STEPS = {
   function() player().opened = nil; open(storage.st.store) end,
   function() shot("lager-zwei-spalten") end,
   function() player().opened = nil; open(storage.st.fuel) end,
-  function() select_tab(player().gui.relative, "utl_station_window", 2) end,
+  function() select_tab(player().gui.screen, "utl_station_window", 2) end,
   function() shot("tankstelle-treibstoff") end,
   function() player().opened = nil; place_parameter_blueprint() end,
   function() shot("parameter-allgemein") end,

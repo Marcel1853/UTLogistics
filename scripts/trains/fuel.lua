@@ -1,10 +1,10 @@
---- Treibstoffstand der Loks. Ein Zug gilt als knapp, wenn *eine* seiner Loks unter der
---- Grenze liegt (Map-Einstellung „Tanken unter (%)“). Die Tankstelle sucht service-stops.lua.
+--- Fuel level of the locomotives. A train counts as low if *one* of its locomotives is below the
+--- limit (map setting "Refuel below (%)"). service-stops.lua looks for the fuel station.
 local ServiceStops = require("scripts.trains.service-stops")
 
 local Fuel = {}
 
---- Füllstand einer Lok (0..1); Loks ohne Brennstoff-Inventar (elektrisch) zählen als voll.
+--- Fill level of a locomotive (0..1); locomotives without a fuel inventory (electric) count as full.
 local function fraction(locomotive)
   local inventory = locomotive.get_fuel_inventory()
   if not inventory then return 1 end
@@ -18,7 +18,7 @@ local function fraction(locomotive)
   return sum / size
 end
 
---- Niedrigster Füllstand aller Loks des Zugs.
+--- Lowest fill level of all locomotives of the train.
 function Fuel.lowest(train)
   local lowest = 1
   local locomotives = train.locomotives
@@ -36,23 +36,23 @@ function Fuel.is_low(train)
   return threshold > 0 and Fuel.lowest(train) < threshold / 100
 end
 
---- Unter dem Mindest-Treibstoff (Map-Einstellung, Standard 10 %): Ohne erreichbare, freie
---- Tankstelle fährt der Zug keinen Auftrag mehr, er bleibt im Depot (Warnung „Treibstoff fehlt“).
+--- Below the minimum fuel (map setting, default 10 %): without a reachable free
+--- fuel station the train does no more jobs, it stays in the depot (warning "Out of fuel").
 function Fuel.is_empty(train)
   local minimum = storage.cfg.fuel_minimum or 0
   return minimum > 0 and Fuel.lowest(train) < minimum / 100
 end
 
---- Passende Tankstelle, falls der Zug knapp ist; sonst nil.
+--- Suitable fuel station if the train is low; otherwise nil.
 function Fuel.stop_if_low(train, network)
   if not Fuel.is_low(train) then return nil end
   return ServiceStops.find(train, network, "fuel")
 end
 
---- Muss der Zug vor einem Auftrag tanken? Nur wenn er knapp ist UND es im Netzwerk eine Tankstelle
---- gibt, die er erreicht (`from_stop` = Depot/Haltestelle, an der er steht) – wer ohne
---- UTL-Tankstellen spielt (eigene Interrupts, Hand), dessen Züge fahren normal. Ohne `from_stop`
---- zählt jede Tankstelle im Netzwerk.
+--- Does the train have to refuel before a job? Only if it is low AND there is a fuel station in the
+--- network that it can reach (`from_stop` = depot/train stop it is standing at) – if you play without
+--- UTL fuel stations (own interrupts, by hand), your trains run normally. Without `from_stop`
+--- every fuel station in the network counts.
 function Fuel.needs_station(train, network, from_stop)
   if not Fuel.is_low(train) then return false end
   if from_stop then return ServiceStops.reachable(train, from_stop, network, "fuel") end

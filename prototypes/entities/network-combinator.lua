@@ -1,6 +1,6 @@
--- UTL-Netz-Kombinator: Kopie des Konstant-Kombinators, bernsteinfarben. Gibt den Zustand eines
--- UTL-Netzes als Signale aus (Bestand, Lagerbestand, Fehlmenge oder Zugzahlen); die Werte setzt
--- das Script (scripts/readout/), das Fenster ersetzt UTL durch ein eigenes.
+-- UTL network combinator: copy of the constant combinator, amber. Outputs the state of a
+-- UTL network as signals (stock, storage stock, shortage or train counts); the values are set by
+-- the script (scripts/readout/), UTL replaces the window with its own.
 local C = require("prototypes.constants")
 
 local function tint_layers(sprite_def)
@@ -24,7 +24,7 @@ entity.minable = { mining_time = 0.1, result = C.network_combinator }
 entity.fast_replaceable_group = nil
 entity.next_upgrade = nil
 
--- Nur Grafik-Felder einfärben (Schlüssel enden auf „sprites“), keine Sounds.
+-- Only tint graphics fields (keys end with "sprites"), no sounds.
 for key, value in pairs(entity) do
   if type(key) == "string" and key:sub(-7) == "sprites" then
     tint_layers(value)

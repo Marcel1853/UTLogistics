@@ -1,0 +1,4 @@
+[submodule "dev/skills/factorio-modding-skill"]
+	path = dev/skills/factorio-modding-skill
+	url = https://github.com/Marcel1853/MySkillsAi-s.git
+	branch = factorio-modding-skill

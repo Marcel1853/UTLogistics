@@ -1,4 +1,4 @@
--- Settings-Stufe: die eigentlichen Definitionen liegen in settings/.
+-- Settings stage: the actual definitions live in settings/.
 require("settings.startup")
 require("settings.runtime-global")
 require("settings.runtime-per-user")

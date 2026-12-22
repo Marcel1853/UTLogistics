@@ -1,7 +1,7 @@
---- Abschnitt „Cleanup“ im rechten Kasten (nur mit Rolle Cleanup): was hier geleert werden darf.
---- Zwei Schalter „Alle Items“/„Alle Flüssigkeiten“ und Slots für einzelne Items und Flüssigkeiten.
---- Ausdrücklich eingetragene Waren haben Vorrang vor den Schaltern (siehe cleanup-route.lua).
---- Darunter: „Inhalt wieder anbieten“ mit Rang (Reserve / normal / zuerst leeren).
+--- Section "Cleanup" in the right box (only with the cleanup role): what may be emptied here.
+--- Two switches "All items"/"All fluids" and slots for single items and fluids.
+--- Items entered explicitly take precedence over the switches (see cleanup-route.lua).
+--- Below: "Offer contents again" with a rank (reserve / normal / empty first).
 local Fields = require("scripts.stations.fields")
 local Roles = require("scripts.stations.roles")
 
@@ -47,7 +47,7 @@ function Cleanup.build(parent, station)
     tooltip = { "utl-gui.section-cleanup-tooltip" } })
   local frame = flow.add({ type = "frame", style = "flib_shallow_frame_in_shallow_frame", direction = "vertical" })
   frame.style.padding = 6
-  -- Abstand nur an einem Flow erlaubt, nicht am Frame
+  -- spacing only allowed on a flow, not on the frame
   local inner = frame.add({ type = "flow", direction = "vertical" })
   inner.style.vertical_spacing = 4
   local row = inner.add({ type = "flow", direction = "horizontal" })
@@ -58,7 +58,7 @@ function Cleanup.build(parent, station)
   slots(inner, cleanup.items, Fields.cleanup_item_slots, "item", "cleanup_item")
   slots(inner, cleanup.fluids, Fields.cleanup_fluid_slots, "fluid", "cleanup_fluid")
 
-  -- Inhalt wieder anbieten (Kartenschalter kann es für alle abschalten). Ein Lager bietet ohnehin an.
+  -- offer contents again (the map switch can turn it off for all). A storage offers anyway.
   if cfg.mode ~= "cleanup" then return end
   local allowed = storage.cfg.cleanup_offer
   local offer = inner.add({ type = "flow", direction = "horizontal" })
@@ -87,7 +87,7 @@ function Cleanup.build(parent, station)
   })
 end
 
---- „Inhalt wieder anbieten“ an/aus. Der gewählte Rang bleibt beim Ausschalten gemerkt.
+--- "Offer contents again" on/off. The chosen rank is remembered when switched off.
 function Cleanup.set_offer(cfg, on)
   local cleanup = cfg.cleanup
   if cleanup.offer then cleanup.offer_tier = cleanup.offer end
@@ -95,7 +95,7 @@ function Cleanup.set_offer(cfg, on)
   Roles.derive(cfg)
 end
 
---- Rang gewählt (Index in Cleanup.TIERS).
+--- Rank chosen (index in Cleanup.TIERS).
 function Cleanup.set_tier(cfg, index)
   local tier = Cleanup.TIERS[index]
   if not tier then return false end
@@ -104,14 +104,14 @@ function Cleanup.set_tier(cfg, index)
   return true
 end
 
---- Schalter umlegen.
+--- Toggle a switch.
 function Cleanup.toggle(cfg, key)
   if key ~= "all_items" and key ~= "all_fluids" then return false end
   cfg.cleanup[key] = not cfg.cleanup[key]
   return true
 end
 
---- Slot geändert (nil = geleert).
+--- Slot changed (nil = cleared).
 function Cleanup.set(cfg, action, slot, value)
   local list = action == "cleanup_item" and cfg.cleanup.items or cfg.cleanup.fluids
   list[slot] = value

@@ -1,15 +1,15 @@
 local P = require("__UTLogistics__/prototypes/tips/scenes/common")
 local Layout = require("__UTLogistics__/prototypes/tips/scenes/ring-layout")
 
--- Lager-Szene auf dem Rundkurs, ein Netz, zwei Züge:
---   oben:  Abnehmer 2 ········ Anbieter (Eisen)
---   unten: Abnehmer 1 ·· Lager (Mindest 200, Höchst 600, Entlade- und Lade-Greifarme, kleine Fabrik)
--- Das Lager liegt näher an Abnehmer 1 und beliefert ihn; Abnehmer 2 bekommt vom näheren Anbieter.
--- Die Fabrik verbraucht Eisen aus dem Lager – fällt es unter Mindest, holt ein Zug Nachschub.
+-- Storage scene on the circular track, one network, two trains:
+--   top:    requester 2 ······· provider (iron)
+--   bottom: requester 1 ·· storage (minimum 200, maximum 600, unloading and loading inserters, small factory)
+-- The storage is closer to requester 1 and supplies it; requester 2 is supplied by the closer provider.
+-- The factory uses iron from the storage – if it falls below the minimum, a train brings more.
 local STORAGE = [[
 force.technologies["utl-loading-control"].researched = true
 force.technologies["utl-storage"].researched = true
--- keine Inaktivitäts-Wartezeit: der Zug fährt, sobald er voll bzw. leer ist
+-- no inactivity wait time: the train leaves as soon as it is full or empty
 remote.call("utl", "set_map_config", "utl-load-timeout", 0)
 remote.call("utl", "set_map_config", "utl-unload-timeout", 0)
 local IRON = { type = "item", name = "iron-plate" }
@@ -29,17 +29,17 @@ local function setup(stop, name, cfg)
   return unit
 end
 
--- Fahrtrichtung Osten: Gleis 2 Felder über der Haltestelle, Wagen etwa 10 Felder davor (westlich);
--- Fahrtrichtung Westen: Gleis 2 Felder darunter, Wagen etwa 10 Felder dahinter (östlich)
+-- direction of travel east: rail 2 tiles above the train stop, wagon about 10 tiles in front of it (west);
+-- direction of travel west: rail 2 tiles below it, wagon about 10 tiles behind it (east)
 local function wagon_side(stop)
   local east = stop.direction == 4
   local rail = stop.position.y + (east and -2 or 2)
   return east, rail, stop.position.x + (east and -10 or 10), rail + (east and 1.5 or -1.5)
 end
 
--- Verbraucher: je Kiste ein langsamer Greifarm in eine Kiste, die alles vernichtet (alle Kisten,
--- sonst bliebe in den übrigen ein Rest und der Bedarf entstünde nie). Den Stromblock aus equip
--- dafür ein Feld weiter weg.
+-- Consumer: per chest a slow inserter into a chest that destroys everything (all chests,
+-- otherwise something would remain in the others and the demand would never arise). The power block
+-- from equip is one tile further away for that.
 local function drain(xs, chest_y, down)
   local d = down and 1 or -1
   local eei = s.find_entities_filtered({ name = "electric-energy-interface", position = { xs[1] - 1, chest_y + 3 * d }, radius = 0.6 })[1]
@@ -53,12 +53,12 @@ end
 
 for _, depot in pairs({ found[0][1], found[8][1] }) do setup(depot, "Depot", { mode = "depot" }) end
 
--- Anbieter: drei Greifarme laden Eisen
+-- provider: three inserters load iron
 local _, rail, wx, iy = wagon_side(top_utl)
 setup(top_utl, "Anbieter", { mode = "station", provide = true, request = false, provide_threshold = 100 })
 equip({ wx - 1.5, wx - 0.5, wx + 0.5 }, iy, true, "iron-plate", station_target(top_utl), false, rail)
 
--- Abnehmer: Stahlkisten, aus denen die Fabrik nach und nach verbraucht
+-- requester: steel chests from which the factory uses up items bit by bit
 local function requester(stop, name)
   local east, line, x, y = wagon_side(stop)
   local unit = setup(stop, name, { mode = "station", provide = false, request = true, request_threshold = 100 })
@@ -70,9 +70,9 @@ end
 requester(bottom_vanilla, "Abnehmer 1")
 requester(top_vanilla, "Abnehmer 2")
 
--- Lager: zweimal „Entlade-Greifarm → Kiste → Umlade-Greifarm → Kiste → Lade-Greifarm“ am Wagen.
--- Die Auftrags-Ausgabe schaltet: Lade-Greifarme bei utl-loading > 0, Entlade-Greifarme bei
--- utl-loading = 0 (auch Restladung ohne Auftrag wird so entladen). Die Umlade-Greifarme laufen immer.
+-- Storage: twice "unloading inserter → chest → transfer inserter → chest → loading inserter" at the wagon.
+-- The job output controls them: loading inserters at utl-loading > 0, unloading inserters at
+-- utl-loading = 0 (so leftover cargo without a job is unloaded too). The transfer inserters always run.
 local _, _, lx, ly = wagon_side(bottom_utl)
 l_unit = setup(bottom_utl, "Lager", { mode = "storage",
   storage = { limits = { { signal = IRON, min = 200, max = 600 } } } })
@@ -86,18 +86,18 @@ local function switched(x, direction, comparator, list)
   list[#list + 1] = e
 end
 for _, x in ipairs({ lx - 2.5, lx + 0.5 }) do
-  switched(x, 8, "=", unloaders)                                                        -- Wagen → Kiste
-  s.create_entity({ name = "fast-inserter", position = { x + 1, ly - 1 }, direction = 12, force = force }) -- Kiste → Kiste
-  switched(x + 2, 0, ">", loaders)                                                      -- Kiste → Wagen
+  switched(x, 8, "=", unloaders)                                                        -- wagon → chest
+  s.create_entity({ name = "fast-inserter", position = { x + 1, ly - 1 }, direction = 12, force = force }) -- chest → chest
+  switched(x + 2, 0, ">", loaders)                                                      -- chest → wagon
   for _, cx in ipairs({ x, x + 2 }) do
     local chest = s.create_entity({ name = "steel-chest", position = { cx, ly - 1 }, force = force })
     if #chests > 0 then chest.get_wire_connector(W.circuit_green, true).connect_to(chests[#chests].get_wire_connector(W.circuit_green, true)) end
     chests[#chests + 1] = chest
   end
 end
-local lxs = { lx - 0.5, lx + 2.5 } -- die Lade-Kisten
+local lxs = { lx - 0.5, lx + 2.5 } -- the loading chests
 local pole = s.create_entity({ name = "medium-electric-pole", position = { lx + 0.5, ly - 2 }, force = force })
--- 2 × 2 rastet auf ganze Felder ein: links neben die Kisten, noch in Reichweite des Masts
+-- 2 × 2 snaps to whole tiles: on the left of the chests, still within reach of the pole
 local eei = s.create_entity({ name = "electric-energy-interface", position = { lx - 3, ly - 2.5 }, force = force })
 eei.power_production = 200000
 eei.electric_buffer_size = 2000000
@@ -106,14 +106,14 @@ local relay_at = s.find_non_colliding_position("medium-electric-pole", { (lx + b
 local relay = s.create_entity({ name = "medium-electric-pole", position = relay_at, force = force })
 pole.get_wire_connector(W.circuit_green, true).connect_to(relay.get_wire_connector(W.circuit_green, true))
 relay.get_wire_connector(W.circuit_green, true).connect_to(bottom_utl.get_wire_connector(W.circuit_green, true))
--- die „Fabrik“ am Lager: verbraucht stetig Eisen aus den Lade-Kisten, damit das Lager unter Mindest fällt
+-- the "factory" at the storage: steadily uses iron from the loading chests so that the storage falls below the minimum
 for _, x in ipairs(lxs) do
   s.create_entity({ name = "inserter", position = { x, ly - 2 }, direction = 8, force = force })
   local void = s.create_entity({ name = "infinity-chest", position = { x, ly - 3 }, force = force })
   void.remove_unfiltered_items = true
 end
 
--- Zwei Züge (Lok + Wagen), je einer in einem Depot
+-- two trains (locomotive + wagon), one in each depot
 for _, depot in pairs({ found[0][1], found[8][1] }) do
   local north = depot.direction == 0
   local rail_x = depot.position.x + (north and -2 or 2)
@@ -127,8 +127,8 @@ for _, depot in pairs({ found[0][1], found[8][1] }) do
   schedule.go_to_station(1)
 end
 
--- Schilder neben dem Lager und Abnehmer 2: an einer Stelle, an der unter dem ganzen Text kein Gleis
--- und kein Signal liegt (auf dem Rundkurs sind überall Gleise), nächste zuerst
+-- Signs next to the storage and requester 2: at a place where there is no rail and
+-- no signal below the whole text (there are rails everywhere on the circular track), nearest first
 local TRACK = { "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail", "rail-signal", "rail-chain-signal",
   "train-stop" }
 local function sign_near(stop, key, icon)
@@ -147,8 +147,8 @@ end
 sign_near(bottom_utl, "storage", IRON)
 sign_near(top_vanilla, "storage-far", IRON)
 
--- Die Auftrags-Ausgabe legt UTL erst einen Moment nach dem Einstellen an: dann rot an die
--- geschalteten Greifarme (eigener Takt 37 – im Test läuft die Szene in einem Mod, der 30 schon belegt)
+-- UTL creates the job output only a moment after configuring: then red to the
+-- controlled inserters (own interval 37 – in the test the scene runs in a mod that already uses 30)
 local R = defines.wire_connector_id.circuit_red
 local wired = false
 script.on_nth_tick(37, function()
@@ -166,7 +166,7 @@ script.on_nth_tick(37, function()
 end)
 
 if not game.simulation then
-  -- nur für tools/tipstest: wer liefert wohin, und der Lagerbestand
+  -- only for tools/tipstest: who delivers where, and the storage stock
   local seen = {}
   script.on_nth_tick(41, function(e)
     for _, d in pairs(remote.call("utl", "get_deliveries")) do
@@ -184,7 +184,7 @@ if not game.simulation then
   end)
 end
 
--- Kamera: Überblick, dann das Lager mit geöffnetem Fenster, dann wieder der Überblick
+-- camera: overview, then the storage with the window open, then the overview again
 local overview = view(cx, cy, 0.17)
 overview()
 show({

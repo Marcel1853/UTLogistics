@@ -1,7 +1,7 @@
---- Welche temporären Fahrplan-Einträge hat UTL selbst geschrieben? Factorio kann an einem Eintrag nicht
---- vermerken, von wem er stammt. Ohne diese Liste löschte Schedule.clear auch temporäre Einträge, die ein
---- anderer Mod (Add-on) selbst gesetzt hat. storage.trains.own_records[train_id] = { [Schlüssel] = Anzahl }.
---- Schlüssel: Stationsname bzw. „rail|x,y|Richtung“.
+--- Which temporary schedule records did UTL write itself? Factorio cannot note on a record who
+--- created it. Without this list Schedule.clear would also delete temporary records that
+--- another mod (add-on) has set itself. storage.trains.own_records[train_id] = { [key] = count }.
+--- Key: station name or "rail|x,y|direction".
 local OwnRecords = {}
 
 local function key_of(record)
@@ -19,7 +19,7 @@ local function list()
   return trains.own_records
 end
 
---- Temporären Eintrag schreiben und als UTL-Eintrag merken. `record` wie bei LuaSchedule.add_record.
+--- Write a temporary record and remember it as a UTL record. `record` as in LuaSchedule.add_record.
 function OwnRecords.add(schedule, record)
   local owner = schedule.owner
   if owner and owner.valid and owner.object_name == "LuaTrain" then OwnRecords.prune(owner) end
@@ -31,7 +31,7 @@ function OwnRecords.add(schedule, record)
   list()[owner.id] = own
 end
 
---- Ist dieser Eintrag (noch) einer von UTL? Zählt ihn dabei ab.
+--- Is this record (still) one of UTL's? Counts it off in the process.
 local function take(own, record)
   local key = key_of(record)
   if not key then return false end
@@ -41,16 +41,16 @@ local function take(own, record)
   return true
 end
 
---- Alle temporären UTL-Einträge entfernen; Einträge anderer Mods und von Unterbrechungen bleiben.
---- Züge ohne Liste (Lieferung aus einem Spielstand vor der API-Beta) räumen wie früher alle temporären ab.
+--- Remove all temporary UTL records; records of other mods and of interrupts stay.
+--- Trains without a list (delivery from a save before the API beta) clear all temporary ones.
 function OwnRecords.clear(train)
   if not train.valid then return end
   local schedule = train.get_schedule()
   local records = schedule and schedule.get_records()
   if not records then return end
   local own = list()[train.id]
-  -- ohne Liste: nur bei einer Lieferung/Dienstfahrt aus einem älteren Spielstand alles abräumen –
-  -- einen Zug, auf dem UTL nie etwas eingetragen hat, rührt es nicht an
+  -- without a list: only clear everything for a delivery/service trip from an older save –
+  -- a train in which UTL never entered anything is not touched
   if own == nil and not (storage.deliveries.by_train[train.id] or storage.trains.service[train.id]) then own = {} end
   for i = #records, 1, -1 do
     local record = records[i]
@@ -58,10 +58,10 @@ function OwnRecords.clear(train)
       schedule.remove_record({ schedule_index = i })
     end
   end
-  list()[train.id] = {} -- leer statt nil: ab jetzt nur noch eigene Einträge löschen
+  list()[train.id] = {} -- empty instead of nil: from now on only delete own records
 end
 
---- Liste auf die Einträge kürzen, die noch im Fahrplan stehen (abgefahrene verschwinden von selbst).
+--- Shorten the list to the records still in the schedule (completed ones disappear by themselves).
 function OwnRecords.prune(train)
   local own = train.valid and list()[train.id]
   if not own then return end
@@ -74,6 +74,15 @@ function OwnRecords.prune(train)
     local p = present[key] or 0
     own[key] = p > 0 and math.min(n, p) or nil
   end
+end
+
+--- A train stop was renamed: keep recognising the records that point to it.
+function OwnRecords.rename(train, old, new)
+  local own = list()[train.id]
+  local n = own and own["station|" .. old]
+  if not n then return end
+  own["station|" .. old] = nil
+  own["station|" .. new] = (own["station|" .. new] or 0) + n
 end
 
 return OwnRecords

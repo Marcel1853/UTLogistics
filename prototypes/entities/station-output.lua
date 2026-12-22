@@ -1,9 +1,9 @@
--- Auftrags-Ausgabe (und Depot-Ausgabe, unten): kleiner Konstant-Kombinator neben der Haltestelle, an dem die laufende
--- Lieferung anliegt (beim Anbieter positiv, beim Abnehmer negativ). Der Spieler verdrahtet ihn
--- mit Filter-Greifarmen, Pumpen oder Anzeigen.
+-- Job output (and depot output, below): small constant combinator next to the train stop that outputs the running
+-- delivery (positive at the provider, negative at the requester). The player wires it
+-- to filter inserters, pumps or displays.
 --
--- UTL setzt ihn selbst neben jede Station; er ist nicht baubar, nicht abbaubar und hat kein
--- Rezept. Er kollidiert nur mit Gleisen, passt also überall neben den Bahnsteig.
+-- UTL places it next to every station itself; it cannot be built, cannot be mined and has no
+-- recipe. It only collides with rails, so it fits anywhere next to the platform.
 local C = require("prototypes.constants")
 
 local entity = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"])
@@ -19,17 +19,17 @@ entity.collision_box = { { -0.15, -0.15 }, { 0.15, 0.15 } }
 entity.collision_mask = { layers = { rail = true } }
 entity.hidden = true
 entity.hidden_in_factoriopedia = true
--- drehbar: sonst lassen sich Blaupausen mit UTL-Haltestellen nicht drehen
+-- rotatable: otherwise blueprints with UTL train stops cannot be rotated
 entity.flags = { "player-creation", "not-deconstructable", "placeable-off-grid" }
 
--- Depot-Ausgabe: dasselbe Bauteil neben Depots, eigener Name und eigene Farbe – dort liegen keine
--- Aufträge an, sondern der Zug im Depot, freie Züge und Züge auf dem Heimweg.
+-- Depot output: the same entity next to depots, with its own name and colour – it does not output
+-- jobs but the train in the depot, free trains and trains on their way home.
 local depot = table.deepcopy(entity)
 depot.name = C.depot_output
 depot.icons = { { icon = "__base__/graphics/icons/constant-combinator.png", tint = C.depot_tint } }
--- Eigenes Aussehen (immer, unabhängig von der Haltestellen-Einstellung): Schaltkasten aus Blender mit Kennfarbe
--- im Bild (Auftrags-Ausgabe blau, Depot-Ausgabe grün), Anschlusspunkte der Signalkabel auf den Isolatoren des
--- Modells. Die Leuchte des Vanilla-Kombinators säße woanders und entfällt.
+-- Own look (always, independent of the train stop setting): control box from Blender with a code colour
+-- in the image (job output blue, depot output green), connection points of the signal wires on the insulators of the
+-- model. The light of the vanilla combinator would be in a different place and is left out.
 local function own_look(e, file)
   local s = require("prototypes.sprites." .. file)
   e.sprites = s.animations
@@ -39,10 +39,10 @@ end
 own_look(entity, "utl-station-output")
 own_look(depot, "utl-depot-output")
 
--- Unsichtbares Item ohne Rezept: Factorio nimmt nur Gebäude mit Item in Blaupausen auf. So kommt
--- die Ausgabe samt Kabeln mit; bauen kann den Geist niemand (das Item hat keiner) – UTL baut ihn
--- selbst auf, sobald die Haltestelle steht (scripts/stations/output.lua, Output.ensure).
--- Anzahl 0: Die Blaupause verlangt das Item nicht (sonst stand es dort als fehlend).
+-- Invisible item without a recipe: Factorio only includes buildings with an item in blueprints. That way
+-- the output comes along with its wires; nobody can build the ghost (nobody has the item) – UTL builds it
+-- itself as soon as the train stop exists (scripts/stations/output.lua, Output.ensure).
+-- Count 0: the blueprint does not ask for the item (otherwise it would be listed as missing).
 local items = {}
 for _, e in ipairs({ entity, depot }) do
   e.placeable_by = { item = e.name, count = 0 }

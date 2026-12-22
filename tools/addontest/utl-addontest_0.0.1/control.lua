@@ -1,6 +1,6 @@
---- Test-Add-on für die UTL-Schnittstelle (nur zum Ausprobieren, wird nicht veröffentlicht).
---- Zeigt die sichtbaren Teile: eigene Rollen im Stationsfenster, eigener Abschnitt mit Daten je
---- Station, eigener Reiter im Manager, Aufträge (Rangierlok pendelt zum Abstellgleis), Zugfilter.
+--- Test add-on for the UTL interface (only for trying things out, not published).
+--- Shows the visible parts: own roles in the station window, own section with data per
+--- station, own tab in the manager, jobs (a shunter goes back and forth to the siding), train filter.
 local Shunting = require("shunting")
 local Yard = require("yard")
 local MOD = "utl-addontest"
@@ -15,14 +15,14 @@ end
 Shunting.note = note
 Yard.note = note
 
--- ── Rückrufe für UTL ────────────────────────────────────────────────────────────────────────
+-- ── Callbacks for UTL ───────────────────────────────────────────────────────────────────────
 remote.add_interface(MOD, {
-  --- Testkarte: Wagen und Halte für die Rangier-Vorführung
+  --- Test map: wagon and stops for the shunting demonstration
   setup = function(spec) Shunting.setup(spec) end,
-  --- Testkarte „rangieren“: Bahnhof aus Marcels Blaupause erkennen
+  --- Test map "rangieren": recognise the yard from the blueprint
   setup_yard = function(surface_index) Yard.setup(surface_index) end,
 
-  --- Abschnitt im Stationsfenster: nur an Stationen mit einer Rolle dieses Add-ons
+  --- Section in the station window: only at stations with a role of this add-on
   section = function(flow, unit)
     local info = remote.call("utl", "get_station", unit) --[[@as table?]]
     local role = info and info.config.addon_role
@@ -37,7 +37,7 @@ remote.add_interface(MOD, {
     row.add({ type = "button", caption = "+", style = "mini_button", tags = { addontest = "plus", unit = unit } })
   end,
 
-  --- Reiter im Manager
+  --- Tab in the manager
   tab = function(flow)
     flow.add({ type = "label", style = "caption_label", caption = { "utl-addontest.stations" } })
     for _, key in pairs(KEY) do
@@ -59,7 +59,7 @@ remote.add_interface(MOD, {
     for _, line in ipairs(storage.log or {}) do flow.add({ type = "label", caption = line }) end
   end,
 
-  --- Zugfilter: lässt alle Züge zu, zählt nur mit
+  --- Train filter: allows all trains, only counts
   filter = function(ids)
     storage.filter_calls = (storage.filter_calls or 0) + 1
     return ids
@@ -78,10 +78,10 @@ local function register()
   remote.call("utl", "register_train_filter", { mod = MOD, interface = MOD, filter = "filter" })
 end
 
--- ── Ereignisse von UTL ──────────────────────────────────────────────────────────────────────
+-- ── Events from UTL ─────────────────────────────────────────────────────────────────────────
 local function listen()
   local ids = remote.call("utl", "get_event_ids") --[[@as table]]
-  -- Rangierlok frei im Rangierdepot: nach 3 s den Wagen holen (shunting.lua)
+  -- shunter free in the shunting depot: fetch the wagon after 3 s (shunting.lua)
   script.on_event(ids.on_train_idle, function(event) ---@param event table
     if event.role ~= KEY.depot then return end
     note("frei im Rangierdepot: Zug " .. event.train_id)
@@ -98,7 +98,7 @@ local function listen()
       .. (event.job_id and (" (Auftrag " .. event.job_id .. ")") or "") .. (event.delivery_id and (" (Lieferung " .. event.delivery_id .. ")") or ""))
     if not Yard.arrived(event) then Shunting.arrived(event) end
   end)
-  -- Normale Lieferung von der Ladebucht: Laden und Entladen spielt das Script (keine Greifarme nötig)
+  -- normal delivery from the loading bay: the script does the loading and unloading (no inserters needed)
   script.on_event(ids.on_delivery_state_changed, function(event) ---@param event table
     local train = event.train
     if not (train and train.valid) then return end
@@ -120,7 +120,7 @@ end)
 script.on_configuration_changed(register)
 script.on_load(listen)
 
--- Wartende Rangierloks losschicken, Heranschieben beim Kuppeln
+-- send off waiting shunters, push up to the wagon when coupling
 script.on_nth_tick(60, function()
   for train_id, tick in pairs(storage.waiting or {}) do
     if game.tick >= tick then
@@ -135,7 +135,7 @@ script.on_nth_tick(5, function()
   Yard.tick()
 end)
 
--- +/− im eigenen Abschnitt des Stationsfensters
+-- +/− in the own section of the station window
 script.on_event(defines.events.on_gui_click, function(event)
   local element = event.element
   local tags = element.valid and element.tags

@@ -1,11 +1,11 @@
---- Test-Add-on „Reserve & Eilaufträge“: steuert Züge.
----   * Reserve: hält bis zu 6 freie UTL-Züge zurück (hold_train). Meldet UTL eine Anfrage ohne Zug
----     (on_request_unserved), gibt es einen davon frei (release_train, höchstens alle 30 s). Alle 3 Minuten
----     wird die Reserve wieder aufgefüllt.
----   * Eilaufträge: alle 2 Minuten eine normale UTL-Lieferung per create_delivery für einen Abnehmer.
----   * Eil-Abnehmer: drei Abnehmer bekommen die Rolle „Eil-Abnehmer“ (Grundrolle Abnehmer); für Fahrten
----     dorthin redet ein Zugfilter mit (bevorzugt Züge mit gerader ID – nur um die Reihenfolge zu ändern).
---- Nimmt dabei nie Züge, die einem anderen Add-on gehören (UTL sagt dann nein) – gezählt als „fremd“.
+--- Test add-on "Reserve & rush jobs": controls trains.
+---   * Reserve: holds back up to 6 free UTL trains (hold_train). If UTL reports a request without a train
+---     (on_request_unserved), it releases one of them (release_train, at most every 30 s). Every 3 minutes
+---     the reserve is filled up again.
+---   * Rush jobs: every 2 minutes a normal UTL delivery via create_delivery for a requester.
+---   * Rush requesters: three requesters get the role "Eil-Abnehmer" (base role requester); for trips
+---     there a train filter has a say (prefers trains with an even ID – only to change the order).
+--- Never takes trains that belong to another add-on (UTL says no then) – counted as "fremd" (foreign).
 local MOD = "utl-addon-reserve"
 local ROLE = MOD .. "/express"
 local RESERVE = 6
@@ -33,7 +33,7 @@ local function register()
   remote.call("utl", "register_train_filter", { mod = MOD, interface = MOD, filter = "filter" })
 end
 
---- Reserve auffüllen: freie UTL-Züge festhalten.
+--- Fill up the reserve: hold free UTL trains.
 local function refill()
   storage.reserve = storage.reserve or {}
   local count = 0
@@ -53,7 +53,7 @@ local function refill()
   end
 end
 
---- Einmal, wenn die Karte steht: drei Abnehmer zu Eil-Abnehmern machen.
+--- Once, when the map is ready: turn three requesters into rush requesters.
 local function setup()
   if storage.ready then return end
   local requesters = remote.call("utl", "get_stations", { role = "requester" }) --[[@as table]]
@@ -69,7 +69,7 @@ local function setup()
   log("[ADDON-RESERVE] bereit: " .. #storage.requesters .. " Abnehmer")
 end
 
---- Eilauftrag: nächster Abnehmer der Reihe, passender Anbieter mit genug Ware.
+--- Rush job: next requester in the row, matching provider with enough items.
 local function express()
   local whole = helpers.create_profiler()
   local list = storage.requesters
@@ -126,8 +126,8 @@ script.on_load(listen)
 script.on_nth_tick(600, function(event)
   setup()
   if not storage.ready then return end
-  if event.tick % 10800 == 0 then refill() end -- alle 3 Minuten
-  if event.tick % 7200 == 0 then express() end -- alle 2 Minuten
+  if event.tick % 10800 == 0 then refill() end -- every 3 minutes
+  if event.tick % 7200 == 0 then express() end -- every 2 minutes
 end)
 
 script.on_nth_tick(3600, function(event)

@@ -1,7 +1,7 @@
---- Neue Zug-ID für denselben Zug (Weltraumaufzug von Space Exploration: auf der anderen Oberfläche
---- entsteht ein neuer Zug; Add-ons, die Wagen an- oder abkuppeln: trains/train-change.lua). Alle
---- UTL-Einträge ziehen auf die neue ID um, statt die Lieferung wie bei einem Umbau abzubrechen.
---- Ohne passende Mod wird das nie aufgerufen.
+--- New train ID for the same train (space elevator of Space Exploration: a new train is created on
+--- the other surface; add-ons that couple or uncouple wagons: trains/train-change.lua). All
+--- UTL entries move to the new ID instead of aborting the delivery as with a rebuild.
+--- Without a matching mod this is never called.
 local Depot = require("scripts.trains.depot")
 local Filters = require("scripts.trains.wagon-filters")
 local Held = require("scripts.trains.held")
@@ -17,14 +17,14 @@ local function move(tbl, old, new)
   return value
 end
 
---- Fährt dieser Zug (alte ID) gerade durch einen Aufzug? Dann darf on_train_created nichts abbrechen.
+--- Is this train (old ID) going through an elevator right now? Then on_train_created must not abort anything.
 function Rekey.in_transfer(train_id)
   local transfer = storage.trains.transfer
   return transfer ~= nil and transfer[train_id] ~= nil
 end
 
---- Darf UTL diesen Zug (alte ID) beim Umbau oder im Handbetrieb nicht anfassen? Ja, wenn er gerade
---- umzieht (Aufzug, Umbau durch ein Add-on) oder ein anderer Mod ihn festhält.
+--- Must UTL leave this train (old ID) alone during a rebuild or in manual mode? Yes, if it is
+--- being transferred (elevator, rebuild by an add-on) or another mod is holding it.
 function Rekey.protected(train_id)
   return Rekey.in_transfer(train_id) or Held.is(train_id)
 end
@@ -35,8 +35,8 @@ function Rekey.start(train_id)
   trains.transfer[train_id] = game.tick
 end
 
---- Aufzug-Fahrten vergessen, deren Ende nie gemeldet wurde (Zug im Aufzug zerstört, fremde Mod
---- meldet nur den Beginn) – sonst verhinderte `in_transfer` dauerhaft Abbruch und Aufräumen.
+--- Forget elevator trips whose end was never reported (train destroyed in the elevator, the other mod
+--- only reports the start) – otherwise `in_transfer` would prevent aborting and cleaning up forever.
 function Rekey.sweep(max_age)
   local transfer = storage.trains.transfer
   if not transfer then return end
@@ -44,18 +44,18 @@ function Rekey.sweep(max_age)
   for id, tick in pairs(transfer) do
     if game.tick - tick > max_age then
       transfer[id] = nil
-      saved[id] = nil -- gesicherter Fahrplan (train-change.lua)
+      saved[id] = nil -- saved schedule (train-change.lua)
     end
   end
 end
 
---- Umzug `old_id` → `train` (fertiger neuer Zug).
+--- Move `old_id` → `train` (finished new train).
 function Rekey.move(old_id, train)
   local trains, deliveries = storage.trains, storage.deliveries
   if trains.transfer then trains.transfer[old_id] = nil end
   if not (train and train.valid) or train.id == old_id then return end
   local new_id = train.id
-  Depot.remove(old_id) -- ein Zug im Depot-Pool fährt nicht durch einen Aufzug; sicherheitshalber
+  Depot.remove(old_id) -- a train in the depot pool does not go through an elevator; just to be safe
   local home = move(trains.home, old_id, new_id)
   if home then home.train = train end
   move(trains.service, old_id, new_id)
@@ -64,7 +64,7 @@ function Rekey.move(old_id, train)
   if waiting then waiting.train = train end
   move(trains.pending, old_id, new_id)
   move(trains.waiting_at, old_id, new_id)
-  move(trains.own_records, old_id, new_id) -- welche Fahrplan-Einträge von UTL stammen (own-records.lua)
+  move(trains.own_records, old_id, new_id) -- which schedule records are from UTL (own-records.lua)
   move(trains.held, old_id, new_id)
   local filtered = move(trains.filtered, old_id, new_id)
   Filters.rehome(filtered, train)
@@ -78,7 +78,7 @@ function Rekey.move(old_id, train)
   for _, at in pairs(deliveries.at_station) do
     if at.id == old_id then at.id = new_id end
   end
-  -- Auftrag eines Add-ons (trains/jobs.lua)
+  -- job of an add-on (trains/jobs.lua)
   local jobs = storage.jobs
   local job_id = jobs and move(jobs.by_train, old_id, new_id)
   local job = job_id and jobs.active[job_id]

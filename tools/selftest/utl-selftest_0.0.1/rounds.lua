@@ -1,10 +1,11 @@
--- Selbsttest, Runden R31 und R32 (29.09.2026) auf eigener Oberfläche mit gerader Strecke:
---   R31 Anschlussfahrt beachtet die Angebots-Priorität: Nach dem Entladen fährt der Zug direkt zum
---       fernen Anbieter mit Priorität 5, nicht zum nahen mit Priorität 0.
---   R32 Lager bekommt zwei Waren in einer Fahrt (Eisen und Kupfer, beide unter Mindest).
--- Laden und Entladen übernimmt der Test per Script.
+-- Self-test, rounds R31 and R32 on a surface of their own with a straight line:
+--   R31 The follow-up trip respects the provide priority: after unloading the train drives directly to the
+--       far provider with priority 5, not to the near one with priority 0.
+--   R32 A storage gets two items in one trip (iron and copper, both below the minimum).
+-- The test does the loading and unloading by script.
 local Rounds = {}
-local Param = require("rounds-param") -- R40 (require nur beim Laden erlaubt)
+local Param = require("rounds-param") -- R40 (require is only allowed while loading)
+local HistoryRound = require("rounds-history") -- R61
 local Api = require("rounds-api") -- R41
 local NoRail = require("rounds-norail") -- R42
 local Api2 = require("rounds-api2") -- R43
@@ -12,8 +13,17 @@ local Orphan = require("rounds-orphan") -- R45
 local BusyFit = require("rounds-busyfit") -- R46
 local LampRound = require("rounds-lamps") -- R47
 local Job = require("rounds-job") -- R48
+local Load = require("rounds-load") -- R49, R50
+local Stock = require("rounds-stock") -- R52
+local Rest = require("rounds-rest") -- R52
+local Wiring = require("rounds-wiring") -- R57
+local FuelRound = require("rounds-fuel") -- R53
+local PlaceRound = require("rounds-place") -- R55
+local Colours = require("rounds-colours") -- R58
+local Rename = require("rounds-rename") -- R59
+local BalanceRound = require("rounds-balance") -- R56
 
---- R36: UTL-Ereignisse mitzählen (Anmeldung in on_init und on_load, siehe control.lua).
+--- R36: count UTL events (registered in on_init and on_load, see control.lua).
 function Rounds.listen()
   local ids = remote.call("utl", "get_event_ids")
   for name, id in pairs(ids) do
@@ -24,6 +34,7 @@ function Rounds.listen()
       if name == "on_delivery_created" and not (event.train and event.train.valid) then storage.r36.bad = true end
       Api.record(name, event)
       Api2.record(name, event)
+      if name == "on_delivery_state_changed" then Wiring.on_state(storage.r57, event) end
     end)
   end
 end
@@ -39,8 +50,8 @@ local function stop(s, force, name, x, east)
   return e
 end
 
---- Konstant-Kombinator mit Waren (grün) an die Haltestelle: so bietet sie an (Menge je Ware `count`,
---- Standard 2000).
+--- Constant combinator with items (green) at the train stop: that way it offers them (amount per item `count`,
+--- default 2000).
 local function supply(s, force, st, x, items, count)
   local c = s.create_entity({ name = "constant-combinator", position = { x + 3.5, LINE + 5.5 }, force = force })
   local section = c.get_or_create_control_behavior().get_section(1)
@@ -50,7 +61,7 @@ local function supply(s, force, st, x, items, count)
   c.get_wire_connector(W.circuit_green, true).connect_to(st.get_wire_connector(W.circuit_green, true))
 end
 
---- Zug Lok – Wagen – Lok (fährt in beide Richtungen), Fahrplan nur das Depot.
+--- Train locomotive – wagon – locomotive (drives in both directions), schedule only the depot.
 local function train(s, force, x, depot)
   local l1 = s.create_entity({ name = "locomotive", position = { x, LINE }, direction = 4, force = force })
   local wagon = s.create_entity({ name = "cargo-wagon", position = { l1.position.x - 7, LINE }, direction = 4, force = force })
@@ -75,8 +86,8 @@ function Rounds.build(check)
   s.force_generate_chunk_requests()
   local force = game.forces["player"]
   force.technologies["utl-storage"].researched = true
-  remote.call("utl", "set_map_config", "utl-chaining", true) -- R29 hatte sie abgeschaltet
-  -- R31: Netz „R31“ – Abnehmer links (-60), naher Anbieter A (-20, Prio 0), ferner B (+60, Prio 5)
+  remote.call("utl", "set_map_config", "utl-chaining", true) -- R29 had turned it off
+  -- R31: network "R31" – requester on the left (-60), near provider A (-20, prio 0), far B (+60, prio 5)
   rails(s, force, -85, 85)
   local depot = stop(s, force, "R31-Depot", 10, true)
   local req = stop(s, force, "R31-Abnehmer", -60, false)
@@ -90,8 +101,8 @@ function Rounds.build(check)
   cfg(near, { mode = "station", provide = true, request = false, provide_priority = 0 })
   cfg(far, { mode = "station", provide = true, request = false, provide_priority = 5 })
   remote.call("utl", "set_request", req.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
-  local r31_train, r31_wagon = train(s, force, 4, "R31-Depot") -- vor dem Depot-Haltepunkt (x = 10)
-  -- R32: eigene Strecke (y = 41 → LINE-Versatz über eigene Oberfläche nicht nötig: eigenes Netz)
+  local r31_train, r31_wagon = train(s, force, 4, "R31-Depot") -- in front of the stopping point of the depot (x = 10)
+  -- R32: own line (y = 41 → no LINE offset via a surface of its own needed: own network)
   LINE = 41
   rails(s, force, -85, 85)
   local depot2 = stop(s, force, "R32-Depot", 10, true)
@@ -105,7 +116,7 @@ function Rounds.build(check)
     { signal = { type = "item", name = "iron-plate" }, min = 200, max = 600 },
     { signal = { type = "item", name = "copper-plate" }, min = 200, max = 600 } } } })
   local r32_train, r32_wagon = train(s, force, 4, "R32-Depot")
-  -- R33: Zug bekommt mitten in der Lieferung eine neue ID (wie beim SE-Weltraumaufzug)
+  -- R33: the train gets a new ID in the middle of the delivery (as with the SE space elevator)
   LINE = 81
   rails(s, force, -85, 85)
   local depot3 = stop(s, force, "R33-Depot", 10, true)
@@ -118,9 +129,9 @@ function Rounds.build(check)
   cfg3(req3, { mode = "station", provide = false, request = true, request_threshold = 100 })
   remote.call("utl", "set_request", req3.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
   local r33_train, r33_wagon = train(s, force, 4, "R33-Depot")
-  -- R34: zweiter Anbieter – A und B haben je 200 Eisen, der Abnehmer braucht 400. Umweg über B
-  -- (Luftlinie): A → B 10, B → Abnehmer 110, direkt 100 → 20 %. Erst Grenze 10 % (kein Umweg,
-  -- 200 allein liegt unter der Schwelle → keine Lieferung), nach 20 s Grenze 50 % (zwei Halte).
+  -- R34: second provider – A and B have 200 iron each, the requester needs 400. Detour via B
+  -- (straight-line distance): A → B 10, B → requester 110, direct 100 → 20 %. First limit 10 % (no detour,
+  -- 200 alone is below the threshold → no delivery), after 20 s limit 50 % (two stops).
   LINE = 121
   rails(s, force, -85, 85)
   local depot4 = stop(s, force, "R34-Depot", 10, true)
@@ -138,7 +149,7 @@ function Rounds.build(check)
   remote.call("utl", "set_map_config", "utl-multi-pickup", true)
   remote.call("utl", "set_map_config", "utl-multi-pickup-detour", 10)
   local r34_train, r34_wagon = train(s, force, 4, "R34-Depot")
-  -- R35: Hänger-Erkennung – auf dem Weg zum Anbieter fehlt ein Gleis (kein Weg); nach 1 min Warnung
+  -- R35: stuck detection – a rail is missing on the way to the provider (no path); alert after 1 min
   LINE = 161
   rails(s, force, -85, 85)
   local depot5 = stop(s, force, "R35-Depot", 10, true)
@@ -152,8 +163,8 @@ function Rounds.build(check)
   remote.call("utl", "set_request", req5.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
   remote.call("utl", "set_map_config", "utl-stuck-minutes", 1)
   local r35_train = train(s, force, 4, "R35-Depot")
-  -- R37: Mindestladung – Kartenwert 30 %, am Abnehmer 50 % (Stationswert, höherer gilt). 400 Eisen (10 % des
-  -- Wagens) und 1600 (40 %, reicht für den Kartenwert, nicht für die Station) lösen keine Fahrt aus, 3000 schon
+  -- R37: minimum load – map setting 30 %, 50 % at the requester (station value, the higher one applies). 400 iron (10 % of
+  -- the wagon) and 1600 (40 %, enough for the map setting, not for the station) trigger no trip, 3000 does
   LINE = 201
   rails(s, force, -85, 85)
   local depot7 = stop(s, force, "R37-Depot", 10, true)
@@ -167,8 +178,8 @@ function Rounds.build(check)
   remote.call("utl", "set_request", req7.unit_number, 1, { type = "item", name = "iron-plate" }, 400)
   remote.call("utl", "set_map_config", "utl-min-load-percent", 30)
   train(s, force, 4, "R37-Depot")
-  -- R38: aktiver Anbieter – (a) Lager über dem Mindest füllt sich nur aus dem aktiven Anbieter (der
-  -- normale liegt näher), (b) ohne Abnehmer geht die Ware des aktiven Anbieters ins Cleanup
+  -- R38: active provider – (a) a storage above the minimum only fills up from the active provider (the
+  -- normal one is closer), (b) without a requester the items of the active provider go to the cleanup
   LINE = 241
   rails(s, force, -85, 85)
   local depot8 = stop(s, force, "R38-Depot", 10, true)
@@ -177,7 +188,7 @@ function Rounds.build(check)
   local lager8 = stop(s, force, "R38-Lager", -60, false)
   supply(s, force, normal8, 30, { "iron-plate" })
   supply(s, force, active8, 60, { "iron-plate" })
-  supply(s, force, lager8, -60, { "iron-plate" }, 500) -- Bestand 500: über Mindest 100, unter Höchst 1500
+  supply(s, force, lager8, -60, { "iron-plate" }, 500) -- stock 500: above minimum 100, below maximum 1500
   local function cfg8(e, changes) changes.network = "R38"; remote.call("utl", "configure_station", e.unit_number, changes) end
   cfg8(depot8, { mode = "depot" })
   cfg8(normal8, { mode = "station", provide = true, request = false })
@@ -196,7 +207,7 @@ function Rounds.build(check)
   cfg9(active9, { mode = "station", provide = true, request = false, active_provider = true })
   cfg9(cleanup9, { mode = "cleanup" })
   train(s, force, 4, "R38b-Depot")
-  -- R39: Tankstelle mit „Treibstoff anfordern“ bestellt Kohle wie ein Abnehmer
+  -- R39: a fuel station with "request fuel" orders coal like a requester
   LINE = 321
   rails(s, force, -85, 85)
   local depot10 = stop(s, force, "R39-Depot", 10, true)
@@ -209,27 +220,36 @@ function Rounds.build(check)
   cfg10(fuel10, { mode = "fuel", fuel_request = true })
   remote.call("utl", "set_request", fuel10.unit_number, 1, { type = "item", name = "coal" }, 2000)
   local r39_train = train(s, force, 4, "R39-Depot")
-  -- R39b (GitHub #12): ein von Hand gesetzter Halt muss bei der Ankunft im Depot verschwinden
+  -- R39b (GitHub #12): a stop set by hand has to disappear on arrival in the depot
   r39_train.get_schedule().add_record({ station = "R39-von-Hand", wait_conditions = { { type = "time", ticks = 60 } } })
   LINE = 1
-  Param.run(check) -- R40: Blaupausen-Parameter (sofort, eigene Oberfläche)
+  Param.run(check) -- R40: blueprint parameters (at once, own surface)
+  HistoryRound.run(check) -- R61: history of the deliveries (at once)
   check("R31/R32 strecken gebaut", r31_train ~= nil and r32_train ~= nil)
   return { start = game.tick, train = r31_train, wagon = r31_wagon, train2 = r32_train, wagon2 = r32_wagon,
     train3 = r33_train, wagon3 = r33_wagon, loco3 = r33_train and r33_train.front_stock,
     train4 = r34_train, wagon4 = r34_wagon, r34 = {},
     train5 = r35_train, surface = s, r35 = {}, r37 = { req = req7.unit_number }, r38 = {}, train39 = r39_train,
-    r41 = Api.build(check), -- R41: Schnittstelle für Add-ons (eigene Oberfläche)
-    r42 = NoRail.build(check), -- R42: Haltestelle ohne Gleis (eigene Oberfläche)
-    r43 = Api2.build(check), -- R43: Add-on-Schnittstelle, Meilenstein 2
-    r44 = Api2.build_filter(check), -- R44: Zugfilter eines Add-ons
-    r45 = Orphan.build(), -- R45: verwaiste Lieferung (eigene Oberfläche)
-    r46 = BusyFit.build(), -- R46: „passt nicht“ nur bei echtem Einstellungsfehler (eigene Oberfläche)
-    r47 = LampRound.build(), -- R47: farbige Haltestellen-Lampen (eigene Oberfläche)
-    r48 = Job.build(), -- R48: Auftrags-Ausgabe und gesperrte Slots mit zwei Zügen (eigene Oberfläche)
+    r41 = Api.build(check), -- R41: interface for add-ons (own surface)
+    r42 = NoRail.build(check), -- R42: train stop without a rail (own surface)
+    r43 = Api2.build(check), -- R43: add-on interface, milestone 2
+    r44 = Api2.build_filter(check), -- R44: train filter of an add-on
+    r45 = Orphan.build(), -- R45: orphaned delivery (own surface)
+    r46 = BusyFit.build(), -- R46: "does not fit" only for a real configuration mistake (own surface)
+    r47 = LampRound.build(), -- R47: coloured train stop lamps (own surface)
+    r60 = Rest.build(), -- R60: small rest at an active provider (GitHub #28)
+    r52 = Stock.build(), -- R52: never promise more than is in the chest (GitHub #25)
+    r57 = Wiring.build(), -- R57: wiring from GitHub #25 (train contents on red, chests on green)
+    r58 = Colours.build(), -- R58: wire colours chosen at the train stop (GitHub #25)
+    r59 = Rename.build(), -- R59: rename a train stop, the schedules follow
+    r56 = BalanceRound.build(), -- R56: alert "Unevenly loaded" (GitHub #21)
+    r53 = FuelRound.build(), -- R53: fuel station offers fuel (GitHub #22)
+    r49 = Load.build(), -- R49/R50: top up with items in the wagon, lower the manifest on arrival
+    r48 = Job.build(), -- R48: job output and locked slots with two trains (own surface)
     far = far.backer_name, near = near.backer_name, chained = nil, loaded = {}, unloaded = {} }
 end
 
---- Laden/Entladen per Script für die beiden Testzüge.
+--- Loading/unloading by script for the two test trains.
 local function handle(r, d, train, wagon)
   if not (train.valid and wagon.valid and d.train_id == train.id) then return end
   local inv = wagon.get_inventory(CARGO)
@@ -245,10 +265,10 @@ local function handle(r, d, train, wagon)
   end
 end
 
---- Liefert true, wenn beide Runden fertig sind.
+--- Returns true when both rounds are finished.
 function Rounds.watch(r, check)
   if not r or r.done then return true end
-  -- R33: Zug hat nach dem Umzug eine neue ID – immer den aktuellen Zug der Lok nehmen
+  -- R33: the train has a new ID after the move – always use the current train of the locomotive
   if r.loco3 and r.loco3.valid then r.train3 = r.loco3.train end
   for _, d in pairs(remote.call("utl", "get_deliveries")) do
     handle(r, d, r.train, r.wagon)
@@ -280,14 +300,14 @@ function Rounds.watch(r, check)
       r.r38.cleanup = true
       check("R38 aktiver anbieter leert ins cleanup", d.from == "R38b-Aktiv", d.from .. " " .. serpent.line(d.manifest))
     end
-    -- R35: Lieferzug unterwegs zum Anbieter → Gleis davor abreißen
+    -- R35: delivery train on its way to the provider → remove a rail in front of it
     if d.to == "R35-Abnehmer" and d.state == "to_provider" and not r.r35.cut then
       r.r35.cut = game.tick
       r.r35.delivery = d.id
       local rail = r.surface.find_entities_filtered({ type = "straight-rail", position = { 41, 161 }, radius = 1.5 })[1]
       if rail then rail.destroy() end
     end
-    -- R34: Laden je Halt nur den Anteil dieses Anbieters (erst A, dann B)
+    -- R34: only load the share of this provider per stop (first A, then B)
     if r.train4.valid and d.train_id == r.train4.id and d.state == "loading" then
       local leg = d.leg or 1
       if not r.r34[leg] then
@@ -305,12 +325,12 @@ function Rounds.watch(r, check)
         r.r34[1] and r.r34[2] and r.r34.second ~= nil and r.r34.cargo == 400 and d.manifest["item|iron-plate|normal"] == 400,
         serpent.line({ halte = { r.r34[1], r.r34[2] }, zweiter = r.r34.second, ladung = r.r34.cargo, liste = d.manifest }))
     end
-    -- R33: beim Laden am Anbieter „Aufzug“ spielen: Umzug melden, abkoppeln, ankoppeln, fertig melden
+    -- R33: play "elevator" while loading at the provider: report the move, uncouple, couple, report finished
     if r.train3 and r.train3.valid and d.train_id == r.train3.id and d.state == "loading" and not r.moved then
       local old_id = r.train3.id
       r.moved = { delivery = d.id, old = old_id }
       remote.call("utl", "train_transfer_started", old_id)
-      -- wie SE: Fahrplan sichern und nach dem Neubau wiederherstellen
+      -- like SE: save the schedule and restore it after rebuilding
       local schedule = r.train3.get_schedule()
       local records, current = schedule.get_records(), schedule.current
       local loco = r.loco3
@@ -330,19 +350,19 @@ function Rounds.watch(r, check)
       check("R33 neue zug-id mitten in der lieferung: lieferung läuft weiter",
         d.train_id == r.moved.new and r.moved.new ~= r.moved.old, "alt " .. r.moved.old .. ", neu " .. d.train_id)
     end
-    -- R31: erste Anschlussfahrt des Testzugs
+    -- R31: first follow-up trip of the test train
     if r.train.valid and d.train_id == r.train.id and d.chained and not r.chained then
       r.chained = d.from
       check("R31 anschlussfahrt beachtet angebots-priorität", d.from == r.far, "von " .. tostring(d.from))
     end
-    -- R32: erste Lieferung ans Lager
+    -- R32: first delivery to the storage
     if d.to == "R32-Lager" and not r.storage then
       r.storage = true
       check("R32 lager bekommt zwei waren in einer fahrt",
         d.manifest["item|iron-plate|normal"] ~= nil and d.manifest["item|copper-plate|normal"] ~= nil, serpent.line(d.manifest))
     end
   end
-  -- R35: nach über 1 min ohne Weg muss „steckt fest“ gemeldet sein, die Lieferung läuft weiter
+  -- R35: after more than 1 min without a path "is stuck" has to be reported, the delivery keeps running
   if r.r35.cut and not r.r35.done and game.tick - r.r35.cut > 3600 + 900 then
     r.r35.done = true
     local alerted = false
@@ -356,7 +376,7 @@ function Rounds.watch(r, check)
     remote.call("utl", "set_map_config", "utl-stuck-minutes", 5)
     check("R35 hänger-erkennung: warnung nach 1 min, lieferung läuft weiter", alerted and running,
       "warnung " .. tostring(alerted) .. ", lieferung " .. tostring(running) .. ", zug " .. tostring(r.train5.valid and r.train5.state))
-    -- R36: neue Schnittstelle an der hängenden R35-Lieferung
+    -- R36: new interface on the hanging R35 delivery
     local id = r.r35.delivery
     local d = remote.call("utl", "get_delivery", id) --[[@as table?]]
     check("R36 get_delivery", d ~= nil and d.id == id and d.to == "R35-Abnehmer", serpent.line(d and { d.id, d.to }))
@@ -376,7 +396,7 @@ function Rounds.watch(r, check)
       and (ev.on_delivery_completed or 0) > 0 and (ev["on_delivery_canceled-remote"] or 0) >= 1 and not ev.bad,
       serpent.line(ev))
   end
-  -- R39b: nach 15 s darf im Fahrplan nur noch das Depot als fester Halt stehen
+  -- R39b: after 15 s only the depot may be left as a permanent stop in the schedule
   if not r.r39b and game.tick - r.start > 900 and r.train39 and r.train39.valid then
     r.r39b = true
     local fixed, names = 0, {}
@@ -388,7 +408,7 @@ function Rounds.watch(r, check)
     end
     check("R39b von hand gesetzter halt im depot entfernt", fixed == 1 and names[1] == "R39-Depot", table.concat(names, ", "))
   end
-  -- R40: Rechte (Reiter „Rechte“) über die Schnittstelle setzen, lesen, entziehen
+  -- R40: set, read and revoke permissions (tab "Permissions") via the interface
   if not r.r40 then
     r.r40 = true
     local ok = remote.call("utl", "api_version") >= 2
@@ -402,12 +422,12 @@ function Rounds.watch(r, check)
     ok = ok and next(remote.call("utl", "get_rights", "player", 77)) == nil and storage ~= nil
     check("R40 rechte setzen, lesen, entziehen", ok == true, serpent.line(got))
   end
-  -- R37: nach 30 s den Bedarf auf 1600 heben (40 %: Kartenwert erfüllt, Stationswert nicht), nach 60 s auf 3000
+  -- R37: after 30 s raise the demand to 1600 (40 %: map setting met, station value not), after 60 s to 3000
   if not r.r37.middle and game.tick - r.start > 1800 then
     r.r37.middle = true
     remote.call("utl", "set_request", r.r37.req, 1, { type = "item", name = "iron-plate" }, 1600)
   end
-  -- R37: kurz vor dem Heben auf 3000 muss das Stationsfenster den Grund „Mindestladung“ kennen
+  -- R37: shortly before raising to 3000 the station window has to know the reason "minimum load"
   if r.r37.middle and not r.r37.why and game.tick - r.start > 3300 then
     r.r37.why = true
     local found = false
@@ -417,8 +437,8 @@ function Rounds.watch(r, check)
     check("R37 grund im stationsfenster: mindestladung", found,
       serpent.line(remote.call("utl", "get_waiting_reasons", r.r37.req)))
   end
-  -- R37b (GitHub #10): Abnehmer kurz vor dem Heben pausieren, 10 s später wieder einschalten –
-  -- dazwischen darf keine Lieferung entstehen
+  -- R37b (GitHub #10): pause the requester shortly before raising, turn it on again 10 s later –
+  -- no delivery may be created in between
   if not r.r37.paused and game.tick - r.start > 3550 then
     r.r37.paused = true
     remote.call("utl", "configure_station", r.r37.req, { paused = true })
@@ -431,7 +451,7 @@ function Rounds.watch(r, check)
     r.r37.raised = true
     remote.call("utl", "set_request", r.r37.req, 1, { type = "item", name = "iron-plate" }, 3000)
   end
-  -- R34: nach 20 s die Umweg-Grenze von 10 % auf 50 % heben
+  -- R34: after 20 s raise the detour limit from 10 % to 50 %
   if not r.r34.opened and game.tick - r.start > 1200 then
     r.r34.opened = true
     check("R34 umweg über der grenze: kein zweiter anbieter", not r.r34.early)
@@ -445,9 +465,22 @@ function Rounds.watch(r, check)
   local r46_done = BusyFit.watch(r.r46, check)
   local r47_done = LampRound.watch(r.r47, check)
   local r48_done = Job.watch(r.r48, check)
-  if (r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
-      and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
-      and r45_done and r46_done and r47_done and r48_done) or game.tick - r.start > 36000 then
+  local r52_done = Stock.watch(r.r52, check)
+  local r60_done = Rest.watch(r.r60, check, r.r37.done and r.r34.done)
+  local r57_done = Wiring.watch(r.r57, check)
+  local r58_done = Colours.watch(r.r58, check)
+  local r59_done = Rename.watch(r.r59, check)
+  local r53_done = FuelRound.watch(r.r53, check)
+  local r56_done = BalanceRound.watch(r.r56, check)
+  if not r.r55 then
+    r.r55 = true
+    PlaceRound.run(check)
+  end
+  local others = r.chained and r.storage and r.moved and r.moved.ok and r.r34.done and r.r35.done and r.r37.done
+    and r.r38.fill and r.r38.cleanup and r.r39 and r41_done and r42_done and r43_done and r44_done
+    and r45_done and r46_done and r47_done and r48_done and r52_done and r53_done and r56_done and r57_done and r58_done and r59_done and r60_done
+  local r49_done = Load.watch(r.r49, check, others)
+  if (others and r49_done) or game.tick - r.start > 60000 then
     r.done = true
     if not r.r39 then check("R39 tankstelle fordert treibstoff an", false, "keine lieferung") end
     if not r.r38.fill then check("R38 aktiver anbieter füllt lager über dem mindest", false, "keine lieferung") end

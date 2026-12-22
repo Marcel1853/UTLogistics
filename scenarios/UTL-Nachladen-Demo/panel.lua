@@ -1,5 +1,5 @@
---- Szenario „UTL-Nachladen“: füttert das gemeinsame Erklärfenster (scripts/lib/explain-panel.lua)
---- mit dem Stand der Runde – Schritte, Kamera am Zug, Ladeliste und Zähler.
+--- Scenario "UTL-Nachladen": feeds the shared explanation window (scripts/lib/explain-panel.lua)
+--- with the state of the round – steps, camera at the train, manifest and counters.
 local Explain = require("__UTLogistics__/scripts/lib/explain-panel")
 
 local Panel = {}
@@ -7,7 +7,7 @@ local Panel = {}
 local NAME = "utl_demo_panel"
 Panel.MODE_ACTION = "mode"
 
--- Schritte je Modus (Locale utl-demo.step-…); 4 und 5 unterscheiden sich
+-- steps per mode (locale utl-demo.step-…); 4 and 5 differ
 local STEPS = {
   on = { "step-1", "step-2", "step-3", "step-4-on", "step-5-on", "step-6" },
   off = { "step-1", "step-2", "step-3", "step-4-off", "step-5-off", "step-6" },
@@ -15,7 +15,7 @@ local STEPS = {
 
 local MODE_CAPTION = { alternate = "mode-alternate", on = "mode-on", off = "mode-off" }
 
---- Fenster für einen Spieler anlegen (vorhandenes wird ersetzt).
+--- Create the window for a player (an existing one is replaced).
 function Panel.create(player)
   Explain.create(player, {
     name = NAME,
@@ -26,7 +26,7 @@ function Panel.create(player)
   Panel.refresh(player)
 end
 
---- Inhalt auffrischen (einmal pro Sekunde, nur Texte).
+--- Refresh the content (once per second, only texts).
 function Panel.refresh(player)
   local demo = storage.demo or {}
   local steps = {}
@@ -49,7 +49,7 @@ function Panel.refresh_all()
   for _, player in pairs(game.connected_players) do Panel.refresh(player) end
 end
 
---- Klick auswerten; liefert true, wenn der Modus-Knopf gedrückt wurde.
+--- Evaluate a click; returns true if the mode button was pressed.
 function Panel.on_click(event)
   return Explain.on_click(event) == Panel.MODE_ACTION
 end

@@ -1,10 +1,10 @@
--- Eigene Signale für die Stationswerte (wie bei LTN). Sie dienen als Symbole im Fenster
--- und können später auch per Schaltung gesetzt werden.
+-- Own signals for the station values. They are used as icons in the window
+-- and can also be set by circuit later.
 local ICONS = "__base__/graphics/icons/"
--- eigenes Pause-Abzeichen (rot-orange mit zwei Balken, auch im Shortcut „Alle Lieferungen pausieren“)
+-- own pause badge (red-orange with two bars, also in the shortcut "Pause all deliveries")
 local PAUSE = "__UTLogistics__/graphics/icons/badges/pause.png"
 
---- Eigene Zeichnung aus graphics/icons/signals (selbst gezeichnet, siehe
+--- Own drawing from graphics/icons/signals (drawn for UTL, see
 --- tools/make_signal_icons.py).
 local function own(name)
   return { { icon = "__UTLogistics__/graphics/icons/signals/" .. name .. ".png", icon_size = 64 } }
@@ -17,7 +17,7 @@ local function icon(base, overlay)
   }
 end
 
---- Wie icon(), aber mit einem Pfeil aus icons/arrows als kleinem Zeichen.
+--- Like icon(), but with an arrow from icons/arrows as a small mark.
 local function arrow(base, overlay)
   return {
     { icon = ICONS .. base, icon_size = 64 },
@@ -41,15 +41,17 @@ local SIGNALS = {
   { "utl-request-min-load", icon("requester-chest.png", "signal-percent.png") },
   { "utl-depot-priority", icon("train-stop.png", "signal-star.png") },
   { "utl-fuel-request", arrow("coal.png", "signal-input.png") },
+  { "utl-fuel-provide", arrow("coal.png", "signal-output.png") },
   { "utl-network", icon("radar.png", "signal_N.png") },
-  -- UTL-Logo als Signal (Schaltungen, Anzeigen, Kartenmarker)
+  -- UTL logo as a signal (circuits, displays, map markers)
   { "utl-logo", { { icon = "__UTLogistics__/graphics/icons/utl-logo.png", icon_size = 64 } } },
-  -- Rolle als Zahl (Einstellungs-Kombinator, Blaupausen-Parameter): 1 Anbieter … 9 aktiver Anbieter + Abnehmer
+  -- role as a number (settings combinator, blueprint parameters): 1 provider … 9 active provider + requester
   { "utl-role", icon("train-stop.png", "signal_R.png") },
+  { "utl-output-place", icon("constant-combinator.png", "signal-map-marker.png") },
   { "utl-station-output", icon("constant-combinator.png", "signal-lightning.png") },
   { "utl-station-paused", { { icon = ICONS .. "train-stop.png", icon_size = 64 },
     { icon = PAUSE, icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
-  -- Depot-Ausgabe: Garage mit Blitz
+  -- depot output: garage with a lightning bolt
   { "utl-depot-output", { { icon = "__UTLogistics__/graphics/icons/signals/depot-garage.png", icon_size = 64 },
     { icon = ICONS .. "signal/signal-lightning.png", icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
   { "utl-train-id", own("train-id") },
@@ -58,31 +60,31 @@ local SIGNALS = {
   { "utl-train-wagons", own("train-wagons") },
   { "utl-cleanup-all-items", icon("cargo-wagon.png", "signal_everything.png") },
   { "utl-cleanup-all-fluids", icon("fluid-wagon.png", "signal_everything.png") },
-  -- Auftrags-Ausgabe: 1, solange ein Zug hier lädt bzw. entlädt (z. B. um Lade- und Entlade-Greifarme zu schalten)
+  -- job output: 1 while a train is loading or unloading here (e.g. to control loading and unloading inserters)
   { "utl-loading", arrow("cargo-wagon.png", "signal-input.png") },
   { "utl-unloading", arrow("cargo-wagon.png", "signal-output.png") },
-  -- Auftrags-Ausgabe: so viele Lieferzüge fahren gerade zu dieser Station
+  -- job output: this many delivery trains are on their way to this station right now
   { "utl-trains-incoming", icon("locomotive.png", "signal-map-marker.png") },
-  -- Auftrags-/Depot-Ausgabe: 1, solange die Station pausiert ist (selbst, über ihr Netz oder „alles pausiert“)
+  -- job/depot output: 1 while the station is paused (itself, via its network or "everything paused")
   { "utl-paused", { { icon = PAUSE, icon_size = 64 } } },
-  -- Netz-Kombinator, Modus „Züge“
+  -- network combinator, mode "Trains"
   { "utl-trains-total", icon("locomotive.png", "signal_everything.png") },
-  { "utl-trains-free", own("depot-garage") }, -- Garage aus „Train Control Signals“ (MIT, siehe LICENSE-…)
+  { "utl-trains-free", own("depot-garage") }, -- garage from "Train Control Signals" (MIT, see LICENSE-…)
   { "utl-trains-busy", icon("locomotive.png", "signal-speed.png") },
   { "utl-deliveries", icon("cargo-wagon.png", "signal-number-sign.png") },
-  { "utl-trains-low-fuel", own("fuel-pump") },  -- Zapfsäule aus „Train Control Signals“ (MIT)
-  -- unter dem Mindest-Treibstoff: Zapfsäule mit Verbotszeichen
+  { "utl-trains-low-fuel", own("fuel-pump") },  -- fuel pump from "Train Control Signals" (MIT)
+  -- below the minimum fuel: fuel pump with a prohibition sign
   { "utl-trains-no-fuel", { { icon = "__UTLogistics__/graphics/icons/signals/fuel-pump.png", icon_size = 64 },
     { icon = ICONS .. "signal/signal-deny.png", icon_size = 64, scale = 0.28, shift = { 8, 8 } } } },
   { "utl-trains-no-path", icon("locomotive.png", "signal-deny.png") },
-  -- Netzverbund: fremde Züge helfen hier aus / eigene Züge helfen anderswo aus
+  -- linked networks: foreign trains help out here / own trains help out elsewhere
   { "utl-trains-borrowed", arrow("locomotive.png", "signal-input.png") },
   { "utl-trains-lent", arrow("locomotive.png", "signal-output.png") },
 }
 
--- Stil „Flach“ (Start-Einstellung utl-signal-style): eigene Grundbilder im Stil der Vanilla-Signale
--- (graphics/icons/signals/flat, gezeichnet mit tools/grafik/signals.py, Mipmaps im Bild) und – falls
--- angegeben – ein Vanilla-Signal als Zusatzzeichen unten rechts in halber Größe (per Verweis).
+-- Style "Flat" (startup setting utl-signal-style): own base images in the style of the vanilla signals
+-- (graphics/icons/signals/flat, drawn with tools/grafik/signals.py, mipmaps in the image) and – if
+-- given – a vanilla signal as an additional mark at the bottom right in half size (by reference).
 local function flat(base, folder, badge)
   local icons = { { icon = "__UTLogistics__/graphics/icons/signals/flat/" .. base .. ".png", icon_size = 64 } }
   if badge then
@@ -105,9 +107,11 @@ local FLAT = {
   ["utl-request-priority"] = flat("requester-chest", "signal", "signal-star"),
   ["utl-request-min-load"] = flat("requester-chest", "signal", "signal-percent"),
   ["utl-fuel-request"] = flat("fuel-pump-flat", "arrows", "signal-input"),
+  ["utl-fuel-provide"] = flat("fuel-pump-flat", "arrows", "signal-output"),
   ["utl-depot-priority"] = flat("depot-garage-flat", "signal", "signal-star"),
   ["utl-network"] = flat("network"),
   ["utl-role"] = flat("train-stop", "signal", "signal_R"),
+  ["utl-output-place"] = flat("output", "signal", "signal-map-marker"),
   ["utl-station-output"] = flat("output", "signal", "signal-lightning"),
   ["utl-station-paused"] = { { icon = "__UTLogistics__/graphics/icons/signals/flat/train-stop.png", icon_size = 64 },
     { icon = PAUSE, icon_size = 64, scale = 0.25, shift = { 8, 8 } } },
@@ -149,11 +153,11 @@ for i, def in ipairs(SIGNALS) do
 end
 data:extend(prototypes)
 
--- Schnittstelle für andere Mods: eigene Symbole für UTL-Signale. Eine Mod (Abhängigkeit auf
--- UTLogistics) trägt in data.lua oder data-updates.lua ein:
---   data.raw["mod-data"]["utl-signal-icons"].data["utl-loading"] = { { icon = "__meine-mod__/…png", icon_size = 64 } }
--- Je Stil eigene Symbole: = { classic = { … }, flat = { … } } (eins darf fehlen, dann bleibt UTLs).
--- UTL übernimmt die Einträge in data-final-fixes (prototypes/final-fixes/signal-icons.lua) – eine
--- einfache Liste gilt für beide Stile. Zur Laufzeit: prototypes.mod_data["utl-signal-icons"].
+-- Interface for other mods: own icons for UTL signals. A mod (with a dependency on
+-- UTLogistics) enters in data.lua or data-updates.lua:
+--   data.raw["mod-data"]["utl-signal-icons"].data["utl-loading"] = { { icon = "__my-mod__/…png", icon_size = 64 } }
+-- Own icons per style: = { classic = { … }, flat = { … } } (one may be missing, then UTL's stays).
+-- UTL takes over the entries in data-final-fixes (prototypes/final-fixes/signal-icons.lua) – a
+-- simple list applies to both styles. At runtime: prototypes.mod_data["utl-signal-icons"].
 data:extend({ { type = "mod-data", name = "utl-signal-icons", data_type = "utl-signal-icons", data = {} } })
 

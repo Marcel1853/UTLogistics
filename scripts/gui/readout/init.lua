@@ -1,5 +1,5 @@
---- Fenster des Netz-Kombinators mit den GUI-Events verdrahten (eigenes Tag „utl_readout“, damit
---- sich die Handler nicht mit denen des Stationsfensters in die Quere kommen).
+--- Wires the window of the network combinator to the GUI events (own tag "utl_readout" so that
+--- the handlers do not interfere with those of the station window).
 local C = require("scripts.core.constants")
 local Events = require("scripts.core.events")
 local Heartbeat = require("scripts.core.heartbeat")
@@ -13,7 +13,7 @@ local function action_of(element)
   return tags and tags.utl_readout, tags
 end
 
---- Einstellung ändern, sofort neu schreiben, Fenster auffrischen bzw. neu aufbauen.
+--- Change a setting, write again immediately, refresh or rebuild the window.
 local function apply(event, changes, rebuild)
   local entry = Window.entry_of(event.player_index)
   if not entry then return end
@@ -39,7 +39,7 @@ Events.on(defines.events.on_gui_closed, function(event)
   if Window.is_window(event.element) then Window.close(event.player_index) end
 end)
 
--- Titelleiste: Builder.titlebar setzt „utl_action“ – den Schließen-Knopf fangen wir hier ab
+-- title bar: Builder.titlebar sets "utl_action" – we catch the close button here
 Events.on(defines.events.on_gui_click, function(event)
   local element = event.element
   if element and element.valid and element.tags and element.tags.utl_action == "readout_close" then
@@ -61,7 +61,7 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
   elseif action == "transit" then
     apply(event, { transit = event.element.state })
   elseif action == "mode" and tags and event.element.state then
-    apply(event, { mode = tags.mode }, true) -- Radiobuttons und „unterwegs“-Häkchen neu setzen
+    apply(event, { mode = tags.mode }, true) -- set the radio buttons and the "on the way" checkbox again
   end
 end)
 

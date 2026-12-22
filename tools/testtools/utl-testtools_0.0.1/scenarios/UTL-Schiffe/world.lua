@@ -1,6 +1,6 @@
---- Szenario „UTL-Schiffe“: Marcels Rundkurs (derselbe wie in „UTL-Beispiele“) als Wasserweg.
---- Wasser liegt nur unter den Wasserwegen – so stehen Greifarme und Kisten direkt am Ufer.
---- Signale werden Bojen, Haltestellen UTL-Häfen; die Kombinatoren des Rundkurses fallen weg.
+--- Scenario "UTL-Schiffe": the circular track (the same as in "UTL-Beispiele") as a waterway.
+--- Water is only below the waterways – so inserters and chests are right on the shore.
+--- Signals become buoys, train stops UTL ports; the combinators of the circular track are left out.
 local Ring = require("__UTLogistics__/scenarios/UTL-Beispiele/rundkurs")
 
 local World = {}
@@ -9,10 +9,10 @@ local RAILS = { S = "straight-rail", A = "curved-rail-a", B = "curved-rail-b", H
 local WATER = { S = "straight-waterway", A = "curved-waterway-a", B = "curved-waterway-b", H = "half-diagonal-waterway" }
 local SIGNALS = { G = "buoy", K = "chain_buoy" }
 
---- Rundkurs bauen. Liefert { ports = { ["x/y"] = Hafen }, failed = Zahl }.
+--- Build the circular track. Returns { ports = { ["x/y"] = port }, failed = number }.
 function World.build(surface, force)
   local failed = 0
-  -- 1. Wo liegt Wasser? Jedes Gleisstück einmal an Land setzen, seine Fläche merken, wieder weg.
+  -- 1. Where is water? Place every piece of rail on land once, remember its area, remove it again.
   local water, tiles = {}, {}
   for _, e in ipairs(Ring) do
     if RAILS[e[1]] then
@@ -33,7 +33,7 @@ function World.build(surface, force)
     end
   end
   surface.set_tiles(tiles)
-  -- 2. Erst alle Wasserwege, dann Bojen und Häfen (eine Boje ohne Weg rutscht sonst weg)
+  -- 2. First all waterways, then buoys and ports (a buoy without a way slips away otherwise)
   local ports = {}
   for _, only_ways in ipairs({ true, false }) do
     for _, e in ipairs(Ring) do

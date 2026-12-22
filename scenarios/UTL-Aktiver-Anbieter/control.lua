@@ -1,25 +1,25 @@
---- Szenario „UTL-Aktiver-Anbieter“: zeigt die Rolle „Aktiver Anbieter“. Eine Runde läuft so:
----   1. Der aktive Anbieter bekommt 6000 Eisen.
----   2. Zuerst bekommt der Abnehmer, was er braucht (1000).
----   3. Dann füllt sich das Lager bis zum Höchstbestand (1000 → 2000), obwohl es über dem Mindest liegt.
----   4. Der Rest geht ins Cleanup.
----   5. Der Bahnhof ist leer. 20 s später beginnt die nächste Runde (Kisten werden zurückgesetzt).
+--- Scenario "UTL-Aktiver-Anbieter": shows the role "Active provider". One round works like this:
+---   1. The active provider gets 6000 iron.
+---   2. First the requester gets what it needs (1000).
+---   3. Then the storage fills up to the maximum stock (1000 → 2000) although it is above the minimum.
+---   4. The rest goes to the cleanup.
+---   5. The station is empty. 20 s later the next round starts (chests are reset).
 local World = require("__UTLogistics__/scenarios/UTL-Aktiver-Anbieter/world")
 local Explain = require("__UTLogistics__/scripts/lib/explain-panel")
 local Sandbox = require("__UTLogistics__/scripts/lib/sandbox")
 
 local PANEL = "utl_aktiv_panel"
 local PAUSE = 20 * 60
-local ROUND_LIMIT = 8 * 3600 -- Sicherheitsnetz: eine Runde endet spätestens nach 8 Minuten
+local ROUND_LIMIT = 8 * 3600 -- safety net: a round ends after 8 minutes at the latest
 local STEPS = { "step-1", "step-2", "step-3", "step-4", "step-5" }
--- Ziel einer Lieferung → Schritt
+-- destination of a delivery → step
 local STEP_OF = { requester = 2, storage = 3, cleanup = 4 }
 
 local function create_panel(player)
   Explain.create(player, { name = PANEL, title = { "utl-aktiv.title" }, intro = { "utl-aktiv.intro" } })
 end
 
---- Neue Runde: Kisten zurücksetzen.
+--- New round: reset the chests.
 local function start_round()
   local a = storage.aktiv
   World.set(a.provider_chests, World.SUPPLY)
@@ -50,7 +50,7 @@ local function setup()
   end
 end
 
---- Ziel einer Lieferung (requester/storage/cleanup) über den Namen der Haltestelle.
+--- Destination of a delivery (requester/storage/cleanup) by the name of the train stop.
 local function target_of(delivery)
   for kind, stop in pairs(storage.aktiv.stops) do
     if kind ~= "provider" and stop.valid and stop.backer_name == delivery.to then return kind end
@@ -92,7 +92,7 @@ local function tick()
       World.count(a.storage_chests)))
   end
 
-  -- schwebende Texte über den Haltestellen
+  -- floating texts above the train stops
   set_label(a.labels.provider, { "utl-aktiv.label-provider", left })
   set_label(a.labels.requester, { "utl-aktiv.label-requester", World.count(a.requester_chests), World.REQUEST })
   set_label(a.labels.storage, { "utl-aktiv.label-storage", World.count(a.storage_chests), World.STORAGE_MIN,

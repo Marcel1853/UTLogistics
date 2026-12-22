@@ -1,4 +1,4 @@
--- Eigenes Signal im passenden UTL-Signal-Stil (Doku: Wiki „Signal-Symbole“)
+-- own signal in the matching UTL signal style (docs: wiki "Signal-Symbole")
 local style = settings.startup["utl-signal-style"]
 local flat = style and style.value == "flat"
 data:extend({ {
@@ -10,8 +10,8 @@ data:extend({ {
   order = "z[utl-addontest]",
 } })
 
--- UTL-Signale mit eigenen Symbolen (Doku: Wiki „Signal-Symbole“), nur zum Testen Flüssigkeiten:
---   Laden: je Stil verschieden · Entladen: nur im flachen Stil · Lieferungen: für beide Stile gleich
+-- UTL signals with own icons (docs: wiki "Signal-Symbole"), fluids only for testing:
+--   loading: different per style · unloading: only in the flat style · deliveries: the same for both styles
 local fluid = function(name) return { { icon = "__base__/graphics/icons/fluid/" .. name .. ".png", icon_size = 64 } } end
 local icons = data.raw["mod-data"]["utl-signal-icons"].data
 icons["utl-loading"] = { classic = fluid("water"), flat = fluid("crude-oil") }

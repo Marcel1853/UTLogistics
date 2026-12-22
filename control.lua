@@ -1,4 +1,4 @@
--- Runtime-Einstieg: nur verdrahten, die Logik liegt in scripts/.
+-- Runtime entry point: wiring only, the logic lives in scripts/.
 local Events = require("scripts.core.events")
 
 require("scripts.stations.init")
@@ -6,11 +6,13 @@ require("scripts.trains.init")
 require("scripts.dispatcher.init")
 require("scripts.readout.init")
 require("scripts.gui.station.init")
+require("scripts.gui.station.stop-events")
 require("scripts.gui.manager.init")
 require("scripts.gui.readout.init")
 require("scripts.gui.common.open-distant")
 require("scripts.gui.admin.init")
 require("scripts.gui.report.init")
+require("scripts.gui.debug.init")
 require("scripts.commands.init")
 require("scripts.compat.cargo-ships")
 require("scripts.compat.space-exploration")

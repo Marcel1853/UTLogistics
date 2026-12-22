@@ -1,13 +1,15 @@
---- Reiter „Stationen“ (wie LTN Manager): Name + Rolle | Angebot/Bedarf | Unterwegs | Züge.
+--- "Stations" tab: name + role | supply/demand | on the way | trains.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Transit = require("scripts.gui.common.transit")
 local Networks = require("scripts.stations.networks")
 local Filter = require("scripts.gui.manager.surface-filter")
+local RoleFilter = require("scripts.gui.manager.role-filter")
+local Pause = require("scripts.dispatcher.pause")
 
 local Tab = {}
 
---- Summe der Mengen einer Warenliste (zum Sortieren).
+--- Sum of the amounts of a list of items (for sorting).
 local function total(...)
   local sum = 0
   for i = 1, select("#", ...) do
@@ -31,21 +33,15 @@ local COLUMNS = {
     sort = function(station) return storage.deliveries.trains_at[station.unit] or 0 end },
 }
 
-local ROLE_ORDER = { "storage", "provider", "requester", "depot", "fuel", "cleanup" }
-
--- Manager des laufenden Auffrischens (fill bekommt nur Zeile und Station)
+-- manager of the current refresh (fill only gets row and station)
 local current = nil
-
 
 local function role_caption(station)
   local cfg = station.config
   local caption = { "" }
-  for _, role in ipairs(ROLE_ORDER) do
-    -- ein Lager hat intern auch Anbieter/Abnehmer/Cleanup – angezeigt wird nur „Lager“
-    if cfg.roles[role] and not (cfg.roles.storage and role ~= "storage") then
-      if #caption > 1 then caption[#caption + 1] = " + " end
-      caption[#caption + 1] = { "utl-gui.role-" .. role }
-    end
+  for _, role in ipairs(RoleFilter.shown(station)) do
+    if #caption > 1 then caption[#caption + 1] = " + " end
+    caption[#caption + 1] = { "utl-gui.role-" .. role }
   end
   if #caption == 1 then caption[2] = { "utl-manager.role-none" } end
   local stop = station.stop
@@ -58,7 +54,8 @@ local function role_caption(station)
 end
 
 function Tab.build(parent)
-  return { rows = List.build(parent, COLUMNS) }
+  local roles = RoleFilter.build(parent)
+  return { roles = roles, rows = List.build(parent, COLUMNS) }
 end
 
 local function fill(row, station)
@@ -68,17 +65,19 @@ local function fill(row, station)
   if stop and stop.valid then
     List.station_label(name_flow, COLUMNS[1].width, stop.backer_name, stop)
   else
-    -- Combinator ohne verbundene Haltestelle: deutlich zeigen, was fehlt
+    -- combinator without a connected train stop: show clearly what is missing
     local e = station.entity
     local missing = List.cell(name_flow, COLUMNS[1].width, { type = "label", style = "clickable_label",
       caption = { "utl-manager.no-stop" }, tooltip = { "utl-gui.status-no-stop" },
       tags = e.valid and { utl_mgr = "goto", surface = e.surface_index, x = e.position.x, y = e.position.y } or nil })
     missing.style.font_color = { 1, 0.4, 0.3 }
   end
-  -- zweite Zeile: Rolle und Netz, dazu die Position (Wunsch aus GitHub #7: Koordinaten im Manager)
+  -- second line: role and network, plus the position (GitHub #7: coordinates in the manager)
   local where = stop and stop.valid and stop or station.entity
   local caption = role_caption(station)
   if where and where.valid then caption = { "", caption, "   (", List.coords(where.position), ")" } end
+  -- hint at the front so that it stays visible in long lines too
+  if Pause.station(station) then caption = { "", List.PAUSED, " ", caption } end
   local role = name_flow.add({ type = "label", caption = caption })
   role.style.font_color = { 0.7, 0.7, 0.7 }
 
@@ -99,10 +98,11 @@ function Tab.refresh(refs, manager)
   local search = manager.search
   local items, names = {}, {}
   current = manager
+  local picked = RoleFilter.apply(manager, refs.roles)
   for _, station in pairs(storage.stations.by_unit) do
     local stop = station.stop
     local name = stop and stop.valid and stop.backer_name or ""
-    if Filter.station(manager, station)
+    if Filter.station(manager, station) and RoleFilter.match(picked, station)
       and (search == "" or string.find(string.lower(name), search, 1, true))
       and Filter.ware(manager, station.provide, station.request, storage.deliveries.incoming[station.unit],
         storage.deliveries.outgoing[station.unit]) then
@@ -116,14 +116,14 @@ function Tab.refresh(refs, manager)
   end)
   local deliveries = storage.deliveries
   List.sync(refs.rows, items, fill, COLUMNS, function(station)
-    -- Angebot/Bedarf über `version` (steigt nur bei Änderung), dazu Name, Netz, Rollen, Transit
+    -- supply/demand via `version` (only goes up on a change), plus name, network, roles, transit, pause
     local stop = station.stop
     local cfg = station.config
     return table.concat({ station.unit, station.version or 0, stop and stop.valid and stop.backer_name or "",
       cfg.network, stop and stop.valid and Networks.link_text(Networks.place_of(stop), cfg.network) or "",
       List.map_sig(cfg.roles), List.map_sig(deliveries.incoming[station.unit]),
       List.map_sig(deliveries.outgoing[station.unit]), deliveries.trains_at[station.unit] or 0,
-      tostring(manager.several) }, "|")
+      tostring(manager.several), tostring(Pause.station(station)) }, "|")
   end)
   current = nil
 end

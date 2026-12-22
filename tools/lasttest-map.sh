@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Baut das Gleisnetz des Szenarios „UTL-Lasttest“ headless und legt es als Karte
-# (scenarios/UTL-Lasttest/blueprint.zip) ins Szenario. Nötig, wenn sich Gitter, Depot-Blöcke oder
-# Bahnhofsplätze in lasttest.lua/builder.lua/places.lua ändern – Stationen und Züge setzt das
-# Szenario beim Start selbst. Eigener Datenordner, der Mod-Ordner bleibt unberührt.
+# Builds the rail network of the scenario "UTL-Lasttest" headless and puts it into the scenario as a map
+# (scenarios/UTL-Lasttest/blueprint.zip). Needed when grid, depot blocks or
+# station places in lasttest.lua/builder.lua/places.lua change – stations and trains are placed by the
+# scenario itself at the start. Own data folder, the mod folder stays untouched.
 set -euo pipefail
 
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"

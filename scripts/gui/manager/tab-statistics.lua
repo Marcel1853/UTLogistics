@@ -1,6 +1,6 @@
---- Reiter „Statistik“: links Durchsatz je Ware (letzte 10 min / letzte Stunde / je Minute) und
---- darunter je Station (abgegeben / bekommen), rechts die Züge mit Lieferungen und Auslastung. Daten: scripts/deliveries/statistics.lua (nur beim Ende
---- einer Lieferung erfasst). Gefiltert wie die übrigen Reiter nach Oberfläche und eigenem Team.
+--- "Statistics" tab: on the left the throughput per item (last 10 min / last hour / per minute) and
+--- below it per station (sent / received), on the right the trains with deliveries and utilisation. Data:
+--- scripts/deliveries/statistics.lua (only recorded at the end of a delivery). Filtered like the other tabs by surface and own team.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Filter = require("scripts.gui.manager.surface-filter")
@@ -35,7 +35,7 @@ local TRAINS = {
   { caption = { "utl-manager.col-stat-deliveries" }, width = 100, desc_first = true,
     sort = function(item) return item.deliveries end },
   { caption = { "utl-manager.col-stat-utilization" }, width = 150, desc_first = true,
-    sort = function(item) return item.utilization or -1 end }, -- „–“ (noch keine Lieferung) zuletzt
+    sort = function(item) return item.utilization or -1 end }, -- "–" (no delivery yet) last
 }
 
 function Tab.build(parent)
@@ -51,8 +51,8 @@ function Tab.build(parent)
   columns.style.horizontal_spacing = 8
   columns.style.vertically_stretchable = true
   local left = columns.add({ type = "flow", direction = "vertical" })
-  -- Stationsliste: Name + vier Zahlen ohne abgeschnittene Köpfe; zusammen mit der Zugliste rechts
-  -- höchstens so breit wie der Manager-Inhalt
+  -- station list: name + four numbers without cut-off headings; together with the train list on the right
+  -- at most as wide as the manager content
   left.style.width = List.w(560)
   left.style.vertically_stretchable = true
   local right = columns.add({ type = "flow", direction = "vertical" })
@@ -67,7 +67,7 @@ local function fill_good(row, item)
   cell.style.vertical_align = "center"
   local grid = cell.add({ type = "table", style = "slot_table", column_count = 1 })
   Widgets.add_slot(grid, item.key, nil, "cargo", nil, Widgets.pick_tags(item.key))
-  -- lange Namen enden mit „…“ statt in die Zahl daneben zu laufen; ganz steht er im Tooltip
+  -- long names end with "…" instead of running into the number next to them; the full name is in the tooltip
   local name = cell.add({ type = "label", caption = Widgets.ware_name(item.key), tooltip = Widgets.ware_name(item.key) })
   name.style.maximal_width = List.w(GOODS[1].width) - 48
   List.cell(row, GOODS[2].width, { type = "label", caption = flib_format.number(item.ten) })
@@ -93,14 +93,14 @@ local function fill_train(row, item)
   cell.style.vertical_align = "center"
   local bar = cell.add({ type = "progressbar", value = item.utilization or 0 })
   bar.style.width = List.w(90)
-  -- „–“, bis der Zug seine erste Lieferung abgeschlossen hat
+  -- "–" until the train has finished its first delivery
   cell.add({ type = "label", caption = item.utilization and { "", tostring(math.floor(item.utilization * 100 + 0.5)), " %" }
     or "–", tooltip = not item.utilization and { "utl-manager.utilization-none" } or nil })
 end
 
 function Tab.refresh(refs, manager)
   local stats = Statistics.data()
-  -- Waren aller passenden Orte zusammenzählen
+  -- add up the items of all matching places
   local goods, deliveries = {}, 0
   for place in pairs(stats.places) do
     local surface, force = Networks.split_place(place)
@@ -128,7 +128,7 @@ function Tab.refresh(refs, manager)
     if a.hour ~= b.hour then return a.hour > b.hour end
     return a.key < b.key
   end)
-  -- Stationen, die in der letzten Stunde etwas abgegeben oder bekommen haben
+  -- stations that have sent or received something in the last hour
   local stations = {}
   for unit in pairs(stats.stations) do
     local station = Registry.get(unit)
@@ -146,7 +146,7 @@ function Tab.refresh(refs, manager)
     if ta ~= tb then return ta > tb end
     return a.station.unit < b.station.unit
   end)
-  -- Züge: alle bekannten (schon einmal im Depot) des eigenen Teams auf der gewählten Oberfläche
+  -- trains: all known ones (been in a depot before) of the own team on the selected surface
   local trains = {}
   for id, home in pairs(storage.trains.home) do
     local train = home.train

@@ -1,19 +1,19 @@
---- Hinweis-Fenster „Rezepte geändert“ (Wunsch Marcel): Ab 0.0.9 brauchen die UTL-Teile mehr
---- Zutaten. Maschinen, die sie herstellen, bekommen die neuen Zutaten nicht von selbst – ohne
---- Hinweis bliebe so manche Fabrik still stehen. Einmal je Spieler nach einem Update von einer
---- Version davor; nicht bei einem neuen Spiel. Die Rezeptzeilen kommen aus den Prototypen.
+--- Notice window "Recipes changed": since 0.0.9 the UTL parts need more
+--- ingredients. Machines that make them do not get the new ingredients by themselves – without a
+--- notice many a factory would stand still. Once per player after an update from a
+--- version before that; not for a new game. The recipe lines come from the prototypes.
 local Events = require("scripts.core.events")
 local News = require("scripts.core.news")
 
 local Notice = {}
 
 local NAME = "utl_recipe_notice"
--- Versionen mit geänderten Rezepten, neueste zuerst (0.0.33: Haltestelle = Zughalt + Stations-Kombinator, GitHub #11)
+-- versions with changed recipes, newest first (0.0.33: train stop = vanilla train stop + station combinator, GitHub #11)
 local STEPS = { "0.0.33", "0.0.9" }
--- nur, was es vor 0.0.9 schon gab (Netz-Kombinator und UTL-Hafen sind neu)
+-- only what existed before 0.0.9 (network combinator and UTL port are new)
 local RECIPES = { "utl-train-stop", "utl-station-combinator" }
 
---- „[item=utl-train-stop]  ←  1 × [item=train-stop]  10 × [item=electronic-circuit] …“
+--- "[item=utl-train-stop]  ←  1 × [item=train-stop]  10 × [item=electronic-circuit] …"
 local function recipe_line(name)
   local recipe = prototypes.recipe[name]
   if not recipe then return nil end
@@ -24,7 +24,7 @@ local function recipe_line(name)
   return table.concat(parts)
 end
 
---- Fenster für einen Spieler öffnen (auch per Remote, zum Ansehen und für Tests).
+--- Open the window for a player (also via remote, for viewing and for tests).
 function Notice.show(player)
   if not (player and player.valid) then return end
   local screen = player.gui.screen
@@ -40,7 +40,7 @@ function Notice.show(player)
     local line = recipe_line(name)
     if line then inner.add({ type = "label", caption = line }).style.top_margin = 6 end
   end
-  -- Link auf „Neu in UTL“ (Tipps & Tricks); Mods können die Tipps nicht selbst öffnen, daher Rich-Text-Link
+  -- link to "New in UTL" (Tips & tricks); mods cannot open the tips themselves, hence a rich text link
   local news = inner.add({ type = "label", caption = { "utl-notice.news-link", "[tip=utl-news]" } })
   news.style.single_line = false
   news.style.top_margin = 10
@@ -57,7 +57,7 @@ local function close(player)
   if frame then frame.destroy() end
 end
 
---- Offener Hinweis für einen Spieler, der ihn noch nicht gesehen hat.
+--- Open notice for a player who has not seen it yet.
 local function show_pending(player)
   local notice = storage.recipe_notice
   if not (notice and player and player.valid) or notice.seen[player.index] then return end
@@ -67,15 +67,15 @@ end
 
 Events.on_configuration_changed(function(data)
   local change = data.mod_changes and data.mod_changes[script.mod_name]
-  if not (change and change.old_version and change.new_version) then return end -- neu hinzugefügt: kein Hinweis
-  -- nur beim Sprung über eine Version mit neuen Rezepten (alte Version davor, neue ab da)
+  if not (change and change.old_version and change.new_version) then return end -- newly added: no notice
+  -- only when jumping over a version with new recipes (old version before it, new one from it on)
   local since
   for _, step in ipairs(STEPS) do
     if News.newer(step, change.old_version) and not News.newer(step, change.new_version) then since = step; break end
   end
   if not since then return end
   storage.recipe_notice = { seen = {}, since = since }
-  log(("UTL: Update %s -> %s, Hinweis „Rezepte geändert“ vorgemerkt"):format(change.old_version, change.new_version))
+  log(('UTL: Update %s -> %s, notice "recipes changed" queued'):format(change.old_version, change.new_version))
   for _, player in pairs(game.connected_players) do show_pending(player) end
 end)
 
@@ -89,7 +89,7 @@ Events.on(defines.events.on_gui_click, function(event)
   local player = game.get_player(event.player_index)
   if tags.utl_notice == "close" then close(player)
   elseif tags.utl_notice == "news" and player then
-    -- Link in den Chat: dort lässt er sich anklicken und öffnet die Seite „Neu in UTL“
+    -- link in the chat: there it can be clicked and opens the page "New in UTL"
     player.print({ "utl-news.chat", script.active_mods[script.mod_name], { "utl-news.highlights" }, "[tip=utl-news]" })
     close(player)
   end

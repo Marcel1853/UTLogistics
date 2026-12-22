@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Grundbilder der UTL-Signale im Stil der Vanilla-Signale (Factorio 2.x):
-flache hellgraue Fläche (#e0e0e0), dicke fast schwarze Kontur, Löcher dunkel ausgespart,
-Mipmaps 64 + 32 + 16 + 8 nebeneinander (120 × 64, `mipmap_count = 4` in Lua).
+"""Base pictures of the UTL signals in the style of the vanilla signals (Factorio 2.x):
+flat light grey area (#e0e0e0), thick almost black outline, holes left dark,
+mipmaps 64 + 32 + 16 + 8 side by side (120 × 64, `mipmap_count = 4` in Lua).
 
-Aufruf: python3 tools/grafik/signals.py [--sheet vorschau.png]
-Schreibt graphics/icons/signals/flat/<name>.png (Stil „Flach“, Start-Einstellung utl-signal-style). Alles selbst gezeichnet (Formen, keine Spielgrafik).
-Das Zusatzzeichen (≥, Stern, Schloss …) kommt in Lua als Vanilla-Signal per Verweis dazu.
-Die Grundbilder lassen unten rechts Platz dafür.
+Usage: python3 tools/grafik/signals.py [--sheet preview.png]
+Writes graphics/icons/signals/flat/<name>.png (style "Flat", startup setting utl-signal-style). All drawn from scratch (shapes, no game graphics).
+The additional sign (≥, star, lock …) is added in Lua as a vanilla signal by reference.
+The base pictures leave room for it at the bottom right.
 """
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
-S = 4                 # Überabtastung: gezeichnet wird auf 256 × 256
+S = 4                 # oversampling: drawn at 256 × 256
 N = 64 * S
 FILL = (224, 224, 224, 255)
 LINE = (26, 26, 26, 255)
-OUTLINE = 5 * S       # Konturbreite wie Vanilla (≈ 5 px bei 64)
+OUTLINE = 5 * S       # outline width like vanilla (≈ 5 px at 64)
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "graphics", "icons", "signals", "flat")
 
 
@@ -29,7 +29,7 @@ def p(*pts):
 
 
 def finish(shape, holes=None):
-    """Form (weiß auf schwarz) → Vanilla-Stil: Kontur durch Dehnen, Löcher dunkel."""
+    """Shape (white on black) → vanilla style: outline by dilation, holes dark."""
     grow = shape.filter(ImageFilter.MaxFilter(OUTLINE * 2 + 1))
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     img.paste(Image.new("RGBA", (N, N), LINE), (0, 0), grow)
@@ -47,18 +47,18 @@ def mipmaps(img):
     return sheet
 
 
-# ---------- Grundbilder (Koordinaten im 64er-Raster, Platz unten rechts frei lassen) ----------
+# ---------- Base pictures (coordinates in the 64 grid, leave room at the bottom right) ----------
 def loco():
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
-    d.rounded_rectangle(p((6, 22), (52, 40)), radius=3 * S, fill=255)       # Kessel
-    d.rounded_rectangle(p((8, 10), (24, 24)), radius=2 * S, fill=255)       # Führerhaus
-    d.polygon(p((52, 24), (58, 30), (58, 40), (52, 40)), fill=255)          # Schnauze
-    d.rectangle(p((4, 40), (56, 44)), fill=255)                             # Rahmen
+    d.rounded_rectangle(p((6, 22), (52, 40)), radius=3 * S, fill=255)       # boiler
+    d.rounded_rectangle(p((8, 10), (24, 24)), radius=2 * S, fill=255)       # cab
+    d.polygon(p((52, 24), (58, 30), (58, 40), (52, 40)), fill=255)          # nose
+    d.rectangle(p((4, 40), (56, 44)), fill=255)                             # frame
     for x in (14, 30, 46):
-        d.ellipse(p((x - 6, 40), (x + 6, 52)), fill=255)                    # Räder
+        d.ellipse(p((x - 6, 40), (x + 6, 52)), fill=255)                    # wheels
         h.ellipse(p((x - 2, 44), (x + 2, 48)), fill=255)
-    h.rectangle(p((12, 13), (20, 19)), fill=255)                            # Fenster
+    h.rectangle(p((12, 13), (20, 19)), fill=255)                            # windows
     return finish(sh, ho)
 
 
@@ -66,12 +66,12 @@ def wagon(fluid=False):
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
     if fluid:
-        d.rounded_rectangle(p((6, 16), (54, 40)), radius=12 * S, fill=255)  # Kessel
+        d.rounded_rectangle(p((6, 16), (54, 40)), radius=12 * S, fill=255)  # tank
         h.line(p((14, 28), (46, 28)), fill=255, width=3 * S)
     else:
-        d.rectangle(p((6, 14), (54, 40)), fill=255)                         # Kasten
+        d.rectangle(p((6, 14), (54, 40)), fill=255)                         # box
         for x in (18, 30, 42):
-            h.line(p((x, 18), (x, 36)), fill=255, width=2 * S)              # Bretter
+            h.line(p((x, 18), (x, 36)), fill=255, width=2 * S)              # boards
     d.rectangle(p((4, 40), (56, 44)), fill=255)
     for x in (16, 44):
         d.ellipse(p((x - 6, 40), (x + 6, 52)), fill=255)
@@ -80,35 +80,35 @@ def wagon(fluid=False):
 
 
 def chest(kind):
-    """Kiste mit Pfeil: „provide“ = Pfeil heraus (oben), „request“ = Pfeil hinein."""
+    """Chest with an arrow: "provide" = arrow out (top), "request" = arrow in."""
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
     d.rounded_rectangle(p((8, 20), (50, 54)), radius=2 * S, fill=255)
-    d.rectangle(p((6, 16), (52, 24)), fill=255)                             # Deckel
-    h.rectangle(p((12, 28), (46, 30)), fill=255)                            # Beschlag
+    d.rectangle(p((6, 16), (52, 24)), fill=255)                             # lid
+    h.rectangle(p((12, 28), (46, 30)), fill=255)                            # fitting
     if kind == "provide":
         d.polygon(p((29, 2), (41, 13), (33, 13), (33, 16), (25, 16), (25, 13), (17, 13)), fill=255)
     else:
         d.polygon(p((25, 2), (33, 2), (33, 6), (41, 6), (29, 16), (17, 6), (25, 6)), fill=255)
-    h.rectangle(p((26, 36), (32, 44)), fill=255)                            # Schloss
+    h.rectangle(p((26, 36), (32, 44)), fill=255)                            # lock
     return finish(sh, ho)
 
 
 def stop():
-    """Haltestelle: Mast mit Ausleger und Lampe."""
+    """Train stop: mast with arm and lamp."""
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
-    d.rectangle(p((34, 10), (42, 54)), fill=255)                            # Mast
-    d.rectangle(p((8, 8), (44, 16)), fill=255)                              # Ausleger
-    d.polygon(p((34, 16), (34, 26), (24, 16)), fill=255)                    # Strebe
-    d.rounded_rectangle(p((6, 16), (18, 30)), radius=2 * S, fill=255)       # Lampe
+    d.rectangle(p((34, 10), (42, 54)), fill=255)                            # mast
+    d.rectangle(p((8, 8), (44, 16)), fill=255)                              # arm
+    d.polygon(p((34, 16), (34, 26), (24, 16)), fill=255)                    # strut
+    d.rounded_rectangle(p((6, 16), (18, 30)), radius=2 * S, fill=255)       # lamp
     h.ellipse(p((9, 20), (15, 26)), fill=255)
-    d.rectangle(p((28, 50), (48, 56)), fill=255)                            # Fuß
+    d.rectangle(p((28, 50), (48, 56)), fill=255)                            # foot
     return finish(sh, ho)
 
 
 def network():
-    """UTL-Netz: drei verbundene Punkte."""
+    """UTL network: three connected dots."""
     sh = canvas()
     d = ImageDraw.Draw(sh)
     pts = [(12, 44), (30, 12), (48, 44)]
@@ -120,14 +120,14 @@ def network():
 
 
 def output():
-    """Ausgabe: Kasten mit Anschlüssen (Kombinator)."""
+    """Output: box with connections (combinator)."""
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
     d.rounded_rectangle(p((10, 14), (48, 50)), radius=3 * S, fill=255)
     for y in (22, 32, 42):
         d.rectangle(p((4, y - 2), (10, y + 2)), fill=255)
         d.rectangle(p((48, y - 2), (54, y + 2)), fill=255)
-    h.rectangle(p((16, 20), (42, 30)), fill=255)                            # Anzeige
+    h.rectangle(p((16, 20), (42, 30)), fill=255)                            # display
     for x in (18, 28, 38):
         h.ellipse(p((x - 2, 38), (x + 2, 42)), fill=255)
     return finish(sh, ho)
@@ -136,9 +136,9 @@ def output():
 def garage():
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
-    d.polygon(p((4, 24), (30, 6), (56, 24), (56, 30), (4, 30)), fill=255)   # Dach
+    d.polygon(p((4, 24), (30, 6), (56, 24), (56, 30), (4, 30)), fill=255)   # roof
     d.rectangle(p((8, 28), (52, 56)), fill=255)
-    h.rectangle(p((15, 32), (45, 56)), fill=255)                            # Tor
+    h.rectangle(p((15, 32), (45, 56)), fill=255)                            # gate
     for y in (36, 42, 48):
         d.rectangle(p((15, y), (45, y + 2)), fill=255)
     return finish(sh, ho)
@@ -147,10 +147,10 @@ def garage():
 def fuel():
     sh, ho = canvas(), canvas()
     d, h = ImageDraw.Draw(sh), ImageDraw.Draw(ho)
-    d.rounded_rectangle(p((10, 6), (38, 54)), radius=4 * S, fill=255)       # Säule
-    d.rectangle(p((6, 50), (42, 58)), fill=255)                             # Fuß
-    h.rectangle(p((15, 12), (33, 24)), fill=255)                            # Anzeige
-    d.line(p((38, 16), (48, 22), (48, 42), (52, 44)), fill=255, width=4 * S)  # Schlauch
+    d.rounded_rectangle(p((10, 6), (38, 54)), radius=4 * S, fill=255)       # column
+    d.rectangle(p((6, 50), (42, 58)), fill=255)                             # foot
+    h.rectangle(p((15, 12), (33, 24)), fill=255)                            # display
+    d.line(p((38, 16), (48, 22), (48, 42), (52, 44)), fill=255, width=4 * S)  # hose
     return finish(sh, ho)
 
 
@@ -158,7 +158,7 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
 def mini_vehicle(d, loco_only=False):
-    """Kleines Fahrzeug im oberen Drittel: Lok (oder Wagenreihe für „W“)."""
+    """Small vehicle in the upper third: locomotive (or a row of wagons for "W")."""
     if loco_only:
         for x in (8, 22, 36):
             d.rectangle(p((x, 8), (x + 12, 20)), fill=255)

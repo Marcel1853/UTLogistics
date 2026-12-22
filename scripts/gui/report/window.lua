@@ -1,11 +1,12 @@
---- Fenster „Fehler melden“ (Plan 2026-12-06, B2/B3): Knopf im Manager-Reiter „Alarme“ und /utl-report.
----   1. Erst prüfen – Liste typischer eigener Einstellungsfehler mit „Zeigen“ (checks.lua).
----   2. Bestätigen – erst mit Häkchen „geprüft“ werden Bericht und Link freigeschaltet.
----   3. Bericht (nur Angehaktes, report-text.lua) schon markiert zum Kopieren, Link zum GitHub-Issue, Hinweise zu
----      Log (nach einem Absturz: factorio-previous.log) und Spielstand.
---- Ein Mod kann keinen Browser öffnen und nichts in die Zwischenablage legen – darum markierter Text + Strg + C.
+--- Window "Report a bug": button in the manager tab "Alerts" and /utl-report.
+---   1. Check first – list of typical configuration mistakes with "Show" (checks.lua).
+---   2. Confirm – report and link are only unlocked with the checkbox "checked".
+---   3. Report (only what is ticked, report-text.lua) already selected for copying, link to the GitHub issue, hints
+---      about the log (after a crash: factorio-previous.log) and the save.
+--- A mod cannot open a browser or put anything on the clipboard – hence selected text + Ctrl + C.
 local Checks = require("scripts.gui.report.checks")
 local Text = require("scripts.gui.report.report-text")
+local TrainLog = require("scripts.gui.report.train-log")
 
 local Report = {}
 
@@ -41,7 +42,7 @@ function Report.is_window(element)
   return element and element.valid and element.name == NAME
 end
 
---- Schließt sich das Fenster gerade nur wegen „Zeigen“ (Fernsicht)? Dann nicht wirklich schließen.
+--- Is the window only closing because of "Show" (remote view)? Then do not really close it.
 function Report.jumping(player_index)
   local w = windows()[player_index]
   return w ~= nil and w.jumping == true
@@ -61,7 +62,7 @@ local function note(parent, caption, color)
   return label
 end
 
---- Liste „Erst prüfen“ neu füllen.
+--- Refill the list "Check first".
 local function fill_checks(w, player)
   w.checks.clear()
   local list = Checks.collect(player)
@@ -83,7 +84,7 @@ local function fill_checks(w, player)
   end
 end
 
---- Bericht neu schreiben und markieren (zum Kopieren mit Strg + C).
+--- Write the report again and select it (for copying with Ctrl + C).
 local function fill_text(w, player)
   w.text.text = Text.build(w.options, player.force_index)
   w.text.select_all()
@@ -100,7 +101,7 @@ end
 
 function Report.open(player)
   Report.close(player.index)
-  -- Reste eines nicht fertig gebauten Fensters wegräumen (sonst: „Name schon vorhanden“)
+  -- remove the remains of a window that was not fully built (otherwise: "name already exists")
   local old = player.gui.screen[NAME]
   if old then old.destroy() end
   local frame = player.gui.screen.add({ type = "frame", name = NAME, direction = "vertical" })
@@ -114,11 +115,11 @@ function Report.open(player)
 
   local inside = frame.add({ type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical" })
   inside.style.width = WIDTH
-  -- Abstände nur in einem Flow erlaubt, nicht im Rahmen selbst
+  -- spacing is only allowed in a flow, not in the frame itself
   local body = inside.add({ type = "flow", direction = "vertical" })
   body.style.vertical_spacing = 4
 
-  -- 1. Erst prüfen
+  -- 1. check first
   heading(body, { "utl-report.check-heading" })
   note(body, { "utl-report.check-intro" })
   local pane = body.add({ type = "scroll-pane", style = "flib_naked_scroll_pane_no_padding",
@@ -128,12 +129,12 @@ function Report.open(player)
   checks.style.vertical_spacing = 2
   note(body, { "utl-report.check-faq" }, { 0.7, 0.7, 0.7 })
 
-  -- 2. Bestätigen
+  -- 2. confirm
   local confirm = body.add({ type = "checkbox", state = false, caption = { "utl-report.confirm" },
     tags = { [TAG] = "confirm" } })
   confirm.style.top_margin = 6
 
-  -- 3. Bericht und Link (erst nach dem Häkchen)
+  -- 3. report and link (only after the checkbox)
   local box = body.add({ type = "flow", direction = "vertical", visible = false })
   box.style.vertical_spacing = 4
   heading(box, { "utl-report.report-heading" })
@@ -161,6 +162,11 @@ function Report.open(player)
   link_row.add({ type = "button", caption = { "utl-report.select" }, tags = { [TAG] = "select_link" } })
 
   heading(box, { "utl-report.attach-heading" })
+  local log_row = box.add({ type = "flow", direction = "horizontal" })
+  log_row.style.vertical_align = "center"
+  log_row.add({ type = "button", caption = { "utl-report.write-log" }, tooltip = { "utl-command.log-help" },
+    tags = { [TAG] = "write_log" } })
+  note(log_row, { "utl-report.write-log-hint" }).style.maximal_width = WIDTH - 220
   note(box, { "utl-report.attach-log" })
   note(box, { "utl-report.attach-save" })
   note(box, { "utl-report.attach-crash" })
@@ -176,13 +182,15 @@ function Report.open(player)
   player.opened = frame
 end
 
---- Aktion aus dem Fenster. Liefert true, wenn neu gefüllt werden soll.
+--- Action from the window. Returns true if it should be refilled.
 function Report.handle(player, action, tags, element)
   local w = Report.get(player.index)
   if not w then return false end
   if action == "close" then
     Report.close(player.index)
   elseif action == "confirm" then
+    w.report_box.visible = element.state
+    w.frame.force_auto_center() -- it is higher when expanded: otherwise it sticks out of the screen at the bottom
     return true
   elseif action == "option" then
     w.options[tags.option] = element.state
@@ -190,11 +198,13 @@ function Report.handle(player, action, tags, element)
   elseif action == "select_text" then
     w.text.select_all()
     w.text.focus()
+  elseif action == "write_log" then
+    TrainLog.write(player)
   elseif action == "select_link" then
     w.link.select_all()
     w.link.focus()
   elseif action == "goto" then
-    -- Fernsicht öffnen, ohne dass das Fenster dabei zugeht (wie im Manager)
+    -- open the remote view without closing the window (as in the manager)
     w.jumping = true
     player.set_controller({ type = defines.controllers.remote, surface = tags.surface,
       position = { x = tags.x, y = tags.y } })

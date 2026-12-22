@@ -1,19 +1,19 @@
---- Aufbau je Seite des Weltraumaufzugs: eine Einbahn-Schleife von der Ausfahrt (Osten) zurück zur
---- Einfahrt (Westen), oben mit Depots (Fahrtrichtung West), unten mit Anbieter/Abnehmer (Fahrtrichtung
---- Ost, direkt vor dem Aufzug). Züge fahren nur im Kreis – Wenden ist nicht nötig.
+--- Layout per side of the space elevator: a one-way loop from the exit (east) back to the
+--- entrance (west), with depots at the top (facing west) and provider/requester at the bottom (facing
+--- east, right in front of the elevator). Trains only drive in a circle – turning around is not needed.
 ---
----      ┌──────── Depots ◄──────────┐
+---      ┌──────── depots ◄───────────┐
 ---      │                            │
----      └─► Abnehmer ─► Anbieter ─► [Aufzug] ─► Ausfahrt ┘
+---      └─► requester ─► provider ─► [elevator] ─► exit ┘
 local Track = require("__utl-testtools__/scenarios/UTL-Aufzug/track")
 
 local World = {}
 
-local TOP = 90 -- gerade Stücke oben (je 2 Felder)
-local SIDE = 14 -- gerade Stücke nach Norden bzw. Süden (über den Aufzug hinweg)
-local STATION = 18 -- gerade Stücke vor jeder Haltestelle (Zug mit 4 Fahrzeugen = 28 Felder)
+local TOP = 90 -- straight pieces at the top (2 tiles each)
+local SIDE = 14 -- straight pieces to the north or south (across the elevator)
+local STATION = 18 -- straight pieces in front of every train stop (train with 4 vehicles = 28 tiles)
 
---- Einfahrt und Ausfahrt des Aufzugs: die offenen Gleisenden am westlichen und östlichen Rand.
+--- Entrance and exit of the elevator: the open rail ends at the western and eastern edge.
 function World.elevator_ends(surface, center)
   local entrance, exit = nil, nil
   for _, e in pairs(Track.open_ends(surface, center, 14)) do
@@ -23,8 +23,8 @@ function World.elevator_ends(surface, center)
   return entrance, exit
 end
 
---- Schleife bauen. `layout` = { top = { Namen der Depots }, bottom = { Namen der Stationen } }.
---- Liefert { stops = { { name, stop } … }, ok = bool, info = Text }.
+--- Build the loop. `layout` = { top = { names of the depots }, bottom = { names of the stations } }.
+--- Returns { stops = { { name, stop } … }, ok = bool, info = text }.
 function World.loop(surface, force, center, planner, layout)
   local entrance, exit = World.elevator_ends(surface, center)
   if not (entrance and exit) then return { stops = {}, ok = false, info = "Aufzug-Gleisenden nicht gefunden" } end
@@ -61,10 +61,10 @@ function World.loop(surface, force, center, planner, layout)
   return { stops = stops, ok = true, info = "gebaut " .. w.built }
 end
 
---- Zug (Lok – 2 Wagen – Lok) an einer Depot-Haltestelle oben (Fahrtrichtung West), Fahrplan: Depot.
+--- Train (locomotive – 2 wagons – locomotive) at a depot stop at the top (facing west), schedule: depot.
 function World.train(stop, fuel)
   local surface, force = stop.surface, stop.force
-  local y = stop.position.y + 2 -- Gleis unter der Haltestelle (rechts von Fahrtrichtung West = Norden)
+  local y = stop.position.y + 2 -- rail below the train stop (to the right of facing west = north)
   local x = stop.position.x
   local l1 = surface.create_entity({ name = "locomotive", position = { x + 4, y }, direction = defines.direction.west, force = force })
   if not l1 then return nil end
@@ -80,13 +80,13 @@ function World.train(stop, fuel)
   return train
 end
 
---- Greifarme und Kisten an die Wagen eines Zugs, der an `stop` hält (einmal je Haltestelle).
---- `load` = true: Endlos-Kiste mit `item` → Wagen; sonst Wagen → Kiste, die alles vernichtet.
---- Die Seite gegenüber der Haltestelle bleibt frei für Greifarme; Strom aus einer Energie-Schnittstelle.
+--- Inserters and chests at the wagons of a train that stops at `stop` (once per train stop).
+--- `load` = true: infinity chest with `item` → wagon; otherwise wagon → chest that destroys everything.
+--- The side opposite the train stop stays free for inserters; power from an energy interface.
 function World.dock(stop, train, load, item)
   local surface, force = stop.surface, stop.force
   local rail_y = stop.position.y + (stop.direction == defines.direction.east and -2 or 2)
-  local side = stop.direction == defines.direction.east and -1 or 1 -- gegenüber der Haltestelle
+  local side = stop.direction == defines.direction.east and -1 or 1 -- opposite the train stop
   local built = 0
   local last_pole = nil
   for _, wagon in pairs(train.cargo_wagons) do
@@ -96,7 +96,7 @@ function World.dock(stop, train, load, item)
       local chest = surface.create_entity({ name = "infinity-chest", position = { ix, rail_y + side * 2.5 }, force = force })
       local arm = surface.create_entity({ name = "bulk-inserter", position = { ix, iy }, force = force })
       if chest and arm then
-        -- Greifarm so drehen, dass er in die richtige Richtung ablegt
+        -- turn the inserter so that it drops in the right direction
         local drops_to_rail = (arm.drop_position.y - iy) * side < 0
         if drops_to_rail ~= load then arm.direction = (arm.direction + 8) % 16 end
         if load then
@@ -107,8 +107,8 @@ function World.dock(stop, train, load, item)
         built = built + 1
       end
     end
-    -- Strom: Mittelmast neben den Greifarmen, eine Energie-Schnittstelle am ersten Wagen. Masten aus
-    -- dem Skript verbinden sich nicht von selbst – Kupferkabel zum vorigen Mast ausdrücklich ziehen.
+    -- Power: medium pole next to the inserters, one energy interface at the first wagon. Poles placed by
+    -- the script do not connect by themselves – draw the copper wire to the previous pole explicitly.
     local pole = surface.create_entity({ name = "medium-electric-pole", position = { cx + 4, rail_y + side * 1.5 }, force = force })
     if pole and last_pole then
       pole.get_wire_connector(defines.wire_connector_id.pole_copper, true)

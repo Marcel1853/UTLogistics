@@ -4,12 +4,6 @@
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarcel1853%2FUTLogistics%2Fmain%2Finfo.json&query=%24.version&label=version&color=orange)](https://mods.factorio.com/mod/UTLogistics)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE)
 
-> **Beta von 0.1.0 – jetzt Beta 2 (14.12.2026):** [Download auf GitHub](https://github.com/Marcel1853/UTLogistics/releases/tag/v0.1.0-beta-2). Sie liegt nicht im Mod-Portal.
-> Neu in Beta 2: Die UTL-Haltestelle hat ein eigenes Fenster, samt Schaltungsnetz mit rotem und grünem Kabel.
->
-> ⚠️ **Nicht mit demselben Spielstand zwischen Beta und normaler Version hin und her wechseln**, dabei können Fehler
-> auftreten. Nimm für die Beta eine eigene Kopie deines Spielstands oder fang ein neues Spiel an. Fehler bitte als
-> [GitHub-Issue](https://github.com/Marcel1853/UTLogistics/issues) melden.
 
 Ein Zug-Dispatcher für Factorio 2.1. Du sagst deinen Stationen, was sie haben und was sie brauchen,
 und UTL schickt leere Züge aus dem Depot los, die es abholen und hinbringen. Tankstellen, das Leeren
@@ -26,8 +20,9 @@ Dispatcher hat seine eigenen Ideen, nimm einfach den, mit dem du am meisten Spa�
 - Braucht Factorio 2.1 und [flib](https://mods.factorio.com/mod/flib). Space Age ist optional.
 - Sprachen: Deutsch und Englisch. Russisch, Chinesisch, Französisch, Spanisch, Polnisch und
   brasilianisches Portugiesisch sind KI-Übersetzungen – Verbesserungen gern auf GitHub.
-- Zum Start die Forschung **„Unified Train Logistics“**. Extras kommen mit späteren Forschungen. Wer
-  nichts erforschen will, schaltet die Map-Einstellung „UTL-Funktionen brauchen Forschung“ aus.
+- Zum Start die Forschung **„UTL: Stations-Kombinator“**, danach **„Unified Train Logistics“** für die
+  UTL-Haltestelle. Extras kommen mit späteren Forschungen. Wer die Extras nicht erforschen will,
+  schaltet die Map-Einstellung „UTL-Funktionen brauchen Forschung“ aus.
 
 ## Schnellstart
 
@@ -58,7 +53,8 @@ Jede Station bekommt eine Rolle:
 - **Aktiver Anbieter** – wird geleert, auch wenn keiner fragt: zuerst zu Abnehmern, dann ins Lager,
   der Rest zum Cleanup.
 - **Depot** – hier warten leere Züge.
-- **Tankstelle** – Züge fahren hin, wenn eine Lok unter 40 % fällt.
+- **Tankstelle** – Züge fahren hin, wenn eine Lok unter 40 % fällt. Auf Wunsch fordert sie ihren
+  Treibstoff selbst an oder bietet anderen Stationen Treibstoff an.
 - **Cleanup** – Züge mit Restladung werden hier geleert.
 - **Lager** – hält einen Bestand zwischen Minimum und Maximum: darunter fordert es an, darüber bietet
   es an.
@@ -67,6 +63,8 @@ Je Station lassen sich Zuglänge, max. Züge, Schwellen, Prioritäten und eine M
 einstellen (zum Beispiel „erst mit mindestens 70 % vollem Zug losfahren“). In Zahlenfeldern
 geht auch Rechnen wie `4000*2`.
 
+Die UTL-Haltestelle hat ein eigenes Fenster, aufgebaut wie das von Factorio: Name, Farbe, Zuglimit, das
+Schaltungsnetz mit rotem und grünem Kabel und die UTL-Einstellungen in den Reitern Waren, Werte, Optionen und Züge.
 Das Stationsfenster sagt dir, was noch fehlt (ein „nächster Schritt“, zum Beispiel ein Kabel zu den Kisten), und
 warum eine Ware wartet (zum Beispiel „Anbieter hat nur 1200, Bedarfs-Schwelle 10000“). Die Hilfen lassen sich je
 Spieler abschalten.
@@ -111,13 +109,15 @@ Lampen.
 ## UTL-Manager
 
 Öffnen mit dem Lok-Knopf in der Shortcut-Leiste oder Strg + Umschalt + U. Er zeigt Depots, Stationen,
-Netze, was auf Lager ist, die letzten 100 Lieferungen, Statistik und Warnungen. Klick auf eine Station
+Netze, was auf Lager ist, die letzten 500 Lieferungen, Statistik und Warnungen. Klick auf eine Station
 zeigt sie auf der Karte, Klick auf einen Zug verfolgt ihn.
 
 Der Filter-Knopf neben der Lupe filtert alles nach einem Gegenstand oder einer Flüssigkeit – oder du klickst
 einfach auf ein Waren-Symbol. Rechtsklick auf den Knopf hebt den Filter auf. Die Fenstergröße stellst du selbst
 ein: Einstellungen → Mod-Einstellungen → Spieler. Stimmt etwas nicht? **Fehler melden** im Reiter Alarme (oder
 `/utl-report`) prüft erst die üblichen Einstellungen und baut dann einen Bericht für ein GitHub-Issue.
+`/utl-log` schreibt alle Züge mit Auftrag in eine Datei zum Anhängen: worauf sie warten, was sie geladen haben und
+was beim Anbieter liegt. Admins sehen dasselbe live mit `/utl-debug`.
 
 ![UTL-Manager gefiltert nach Kupferplatte: Nur die zwei Stationen mit Kupferplatten stehen in der Liste](https://raw.githubusercontent.com/wiki/Marcel1853/UTLogistics/images/utl-manager-ware-filter.png)
 
@@ -200,24 +200,27 @@ online geht. Dazu gibt es automatische Tests in
 Ryzen 7 5700G ohne Grafikkarte.
 
 Fehlerberichte und Ideen helfen sehr – am besten in der
-[Diskussion](https://mods.factorio.com/mod/UTLogistics/discussion).
+[Diskussion](https://mods.factorio.com/mod/UTLogistics/discussion). Du willst selbst an UTL mitarbeiten? Dann fang mit
+[CONTRIBUTING.md](https://github.com/Marcel1853/UTLogistics/blob/main/CONTRIBUTING.md) an (Englisch).
 
 ## Danke
 
 UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
 
-- **takacshello** – Pull-Request #15: Die Pipette (Q) geht auch auf gefüllten Anforderungs-Slots im
-  Stationsfenster.
+- **takacshello** – Pull-Requests #15, #17 und #18: die Pipette (Q) auf gefüllten Anforderungs-Slots,
+  Mengen, die beim Überfahren lesbar bleiben, und k/M/G in Zahlenfeldern („16k“).
 - **ttomiczek** – viele genaue Fehlermeldungen und Ideen auf GitHub: Netze und Stationen pausieren,
   Qualität auf den Waren-Symbolen, Koordinaten im Manager, Züge nutzen ihre Restladung, gesperrte Slots
-  je Ware, die Auftrags-Ausgabe je Zug und mehr.
+  je Ware, die Auftrags-Ausgabe je Zug und ihr Platz, den Auftrag beim Einfahren an den Bestand anpassen,
+  Tankstellen, die Treibstoff anbieten, die Warnung bei ungleich beladenen Wagen, der Rollen-Filter im
+  Manager, kleine Reste beim aktiven Anbieter, der Filter im Verlauf, die Doku für Entwickler und mehr.
 - **momift** – gemischte Kisten: Wagenfilter und die Auftrags-Ausgabe.
 - **NightWolf_89** – die Rolle „Aktiver Anbieter“ und die Auftrags-Ausgabe in Blaupausen.
 - **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.
 - **Serjevski** – der Warenfilter im UTL-Manager.
 - **AlanVncs** – die Übersetzung ins brasilianische Portugiesisch.
 - **HonkTm** – eine lesbare Beschreibung statt KI-Füllstoff.
-- Fehlermeldungen und Rückmeldungen: hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
+- Fehlermeldungen und Rückmeldungen: Taschentischer, hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
 
 ## Lizenz
 

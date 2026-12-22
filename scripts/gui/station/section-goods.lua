@@ -1,6 +1,6 @@
---- Live-Anzeige (wie „Provided / requested“ bei LTN Manager): was die Station gerade
---- anbietet (grün) und braucht (rot) – nach Schwellen und Anforderungen – und was gerade
---- unterwegs ist: kommt per Zug (blau) bzw. ist für einen Zug reserviert (gelb).
+--- Live display: what the station
+--- offers (green) and needs (red) right now – after thresholds and requests – and what is
+--- on the way: arriving by train (blue) or reserved for a train (yellow).
 local Widgets = require("scripts.gui.common.widgets")
 local Transit = require("scripts.gui.common.transit")
 
@@ -8,16 +8,17 @@ local Goods = {}
 
 local COLUMNS = 10
 
---- Nur für Stationen, die anbieten oder anfordern können (Station, Cleanup mit „Inhalt wieder
---- anbieten“), sonst nil.
-function Goods.build(parent, station)
+--- Only for stations that can offer or request (station, cleanup with "offer contents
+--- again"), otherwise nil. `columns` = slots per row (default 10).
+function Goods.build(parent, station, columns)
+  columns = columns or COLUMNS
   local roles = station.config.roles
   if station.config.mode ~= "station" and not roles.provider then return nil end
   local refs = {}
   parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.goods" } })
-  refs.grid = Widgets.slot_grid(parent, COLUMNS)
+  refs.grid = Widgets.slot_grid(parent, columns)
   refs.transit_label = parent.add({ type = "label", style = "utl_header_label" })
-  refs.transit = Widgets.slot_grid(parent, COLUMNS)
+  refs.transit = Widgets.slot_grid(parent, columns)
   return refs
 end
 

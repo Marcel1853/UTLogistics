@@ -1,17 +1,17 @@
---- Pausieren (GitHub #10): Ein Netz oder eine einzelne Station bekommt keine neuen Lieferungen mehr. Laufende
---- Lieferungen fahren zu Ende, danach kommen die Züge ins Depot und bleiben dort, bis wieder eingeschaltet wird –
---- so lässt sich ein Netz leerfahren oder eine Station in Ruhe umbauen.
----   Station: Schalter `paused` im Stationsfenster (stations/fields.lua).
----   Netz:    storage.network_paused["<ort>|<netz>"] = true (Knopf im Manager, Reiter Netzwerke).
----   Alles:   storage.paused_all[force_index] = true (Shortcut) – je Team, nicht für die ganze Karte.
---- Netz und „alles“ pausieren dürfen Admins, Team-Leiter und wem sie das Recht geben (Pause.may, core/rights.lua),
---- damit nicht jeder Mitspieler die Züge anhält; Stationen pausiert, wer das Stationsfenster bedienen darf.
+--- Pausing (GitHub #10): a network or a single station gets no new deliveries. Running
+--- deliveries are finished, then the trains go to the depot and stay there until it is switched on again –
+--- that way a network can be emptied or a station rebuilt in peace.
+---   Station:    switch `paused` in the station window (stations/fields.lua).
+---   Network:    storage.network_paused["<place>|<network>"] = true (button in the manager, Networks tab).
+---   Everything: storage.paused_all[force_index] = true (shortcut) – per team, not for the whole map.
+--- Admins, team leaders and whoever they give the right to may pause networks and "everything" (Pause.may,
+--- core/rights.lua), so that not every player can stop the trains; a station can be paused by anyone who may use its window.
 local Networks = require("scripts.stations.networks")
 local Rights = require("scripts.core.rights")
 
 local Pause = {}
 
---- Pause geändert: alle Auftrags-Ausgaben neu schreiben (Signal utl-paused), abgearbeitet im Heartbeat mit Budget.
+--- Pause changed: rewrite all job outputs (signal utl-paused), processed in the heartbeat with a budget.
 local function mark_outputs()
   local dirty = storage.deliveries and storage.deliveries.output_dirty
   if not dirty then return end
@@ -23,13 +23,13 @@ local function map()
   return storage.network_paused
 end
 
---- Darf dieser Spieler das Netz `network` pausieren (ohne `network`: alles)? Verwalter immer, sonst mit Recht.
+--- May this player pause the network `network` (without `network`: everything)? Managers always, others with the right.
 function Pause.may(player, network)
   if not (player and player.valid) then return false end
   return Rights.may(player, network and "pause" or "pause_all", network)
 end
 
---- Hat dieses Team alles pausiert (Shortcut)? (0.0.33 speicherte einen Wert für alle: true gilt dann für jedes Team.)
+--- Has this team paused everything (shortcut)? (0.0.33 stored one value for all: true then applies to every team.)
 function Pause.all(force_index)
   local all = storage.paused_all
   if all == true then return true end
@@ -42,13 +42,13 @@ function Pause.set_all(force_index, paused)
   mark_outputs()
 end
 
---- Ist das Netz `name` an diesem Ort (Oberfläche + Team) pausiert – selbst oder weil das Team alles pausiert hat?
+--- Is the network `name` paused at this place (surface + team) – itself or because the team has paused everything?
 function Pause.network(place, name)
   local _, force_index = Networks.split_place(place)
   return Pause.all(force_index) or map()[place .. "|" .. name] == true
 end
 
---- Nur das Netz selbst (ohne „alles pausiert“), für den Knopf im Reiter Netzwerke.
+--- Only the network itself (without "everything paused"), for the button in the Networks tab.
 function Pause.network_only(place, name)
   return map()[place .. "|" .. name] == true
 end
@@ -58,7 +58,7 @@ function Pause.set_network(place, name, paused)
   mark_outputs()
 end
 
---- Pausiert – selbst oder über ihr Netz?
+--- Paused – itself or via its network?
 function Pause.station(station)
   if station.config.paused then return true end
   local stop = station.stop

@@ -1,12 +1,15 @@
---- Reiter „Verlauf“ (wie LTN Manager): Depot | Strecke | Laufzeit | Beendet | Ladung.
---- Abgebrochene Lieferungen stehen rot mit Grund darin.
+--- "History" tab: depot | route | duration | finished | cargo.
+--- Aborted deliveries are shown in red with the reason.
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Filter = require("scripts.gui.manager.surface-filter")
+local History = require("scripts.deliveries.history")
 
 local Tab = {}
 
---- Summe der Mengen einer Warenliste (zum Sortieren).
+local PER_PAGE = 100 -- rows at once; the rest is on further pages
+
+--- Sum of the amounts of a list of items (for sorting).
 local function total(...)
   local sum = 0
   for i = 1, select("#", ...) do
@@ -22,13 +25,21 @@ local COLUMNS = {
     sort = function(e) return e.finished - e.started end },
   { caption = { "utl-manager.col-finished" }, width = 100, desc_first = true, sort = function(e) return e.finished end },
   { caption = { "utl-manager.col-cargo" }, width = 200, desc_first = true,
-    sort = function(e) return total(e.manifest or (e.key and { [e.key] = e.amount })) end },
+    sort = function(e) return total(History.manifest(e)) end },
 }
 
 function Tab.build(parent)
   local bar = parent.add({ type = "flow", direction = "horizontal" })
   bar.style.vertical_align = "center"
+  bar.style.horizontal_spacing = 8
   local count = bar.add({ type = "label" })
+  -- only visible while the item filter or the search (title bar) hides entries
+  local active = bar.add({ type = "label", visible = false })
+  active.style.font = "default-bold"
+  active.style.font_color = { 1, 0.6, 0.2 }
+  local clear = bar.add({ type = "button", caption = { "utl-manager.filter-clear" }, visible = false,
+    tooltip = { "utl-manager.filter-clear-tooltip" }, tags = { utl_mgr = "clear_filter" } })
+  clear.style.height = 28
   bar.add({ type = "empty-widget", style = "flib_horizontal_pusher" })
   bar.add({
     type = "sprite-button",
@@ -37,10 +48,10 @@ function Tab.build(parent)
     tooltip = { "utl-manager.history-clear" },
     tags = { utl_mgr = "clear_history" },
   })
-  return { count = count, rows = List.build(parent, COLUMNS) }
+  return { count = count, active = active, clear = clear, rows = List.build(parent, COLUMNS) }
 end
 
--- Manager des laufenden Auffrischens (fill bekommt nur Zeile und Eintrag)
+-- manager of the current refresh (fill only gets row and entry)
 local current = nil
 
 local function fill(row, entry)
@@ -57,30 +68,38 @@ local function fill(row, entry)
   List.cell(row, COLUMNS[3].width, { type = "label", caption = Widgets.duration(entry.finished - entry.started) })
   List.cell(row, COLUMNS[4].width, { type = "label", caption = Widgets.duration(entry.finished) })
   local grid = Widgets.slot_grid(row, 4)
-  -- ältere Einträge (vor den Ladelisten) haben key/amount
-  local manifest = entry.manifest or (entry.key and { [entry.key] = entry.amount }) or {}
-  Widgets.add_slots(grid, manifest, entry.canceled and "request" or "cargo", nil, true)
+  Widgets.add_slots(grid, History.manifest(entry), entry.canceled and "request" or "cargo", nil, true)
+end
+
+--- Name the active filters: the item as an icon, the search text in quotation marks.
+local function show_filters(refs, manager)
+  local ware, search = manager.ware_filter, manager.search
+  local parts = { "" }
+  if ware then parts[#parts + 1] = "[" .. string.gsub(ware, "|", "=", 1) .. "]" end
+  if search ~= "" then parts[#parts + 1] = (ware and " " or "") .. "“" .. search .. "”" end
+  local any = #parts > 1
+  refs.active.visible, refs.clear.visible = any, any
+  if any then refs.active.caption = { "utl-manager.filter-active", parts } end
+  return any
 end
 
 function Tab.refresh(refs, manager)
   local search = manager.search
-  local items = {}
+  local items, total_count = {}, 0
   for _, entry in ipairs(storage.history) do
-    -- ältere Einträge ohne Oberfläche erscheinen nur unter „Alle“
-    if Filter.match(manager, entry.surface, entry.force) and (search == ""
-      or string.find(string.lower(entry.from or ""), search, 1, true)
-      or string.find(string.lower(entry.to or ""), search, 1, true)
-      or string.find(string.lower(entry.depot or ""), search, 1, true))
-      and Filter.ware(manager, entry.manifest or (entry.key and { [entry.key] = entry.amount })) then
-      items[#items + 1] = entry
+    -- older entries without a surface only appear under "All"
+    if Filter.match(manager, entry.surface, entry.force) then
+      total_count = total_count + 1
+      if History.matches(entry, search) and Filter.ware(manager, History.manifest(entry)) then items[#items + 1] = entry end
     end
   end
-  refs.count.caption = { "utl-manager.history-count", #items }
+  refs.count.caption = show_filters(refs, manager) and { "utl-manager.history-filtered", #items, total_count }
+    or { "utl-manager.history-count", #items, History.SIZE }
   current = manager
   List.sync(refs.rows, items, fill, COLUMNS, function(entry)
-    -- Verlaufseinträge ändern sich nicht mehr
+    -- history entries do not change any more
     return (entry.started or 0) .. ":" .. (entry.finished or 0) .. ":" .. (entry.train_id or 0)
-  end)
+  end, PER_PAGE)
   current = nil
 end
 

@@ -1,10 +1,10 @@
--- Farbige Haltestellen-Lampen (0.0.19, Start-Einstellung „utl-station-lamps“): Die zwei Lampen oben an
--- der Haltestelle steuert das Spiel selbst (gelb/rot), ihre Farbe kann kein Mod ändern. UTL zeichnet
--- deshalb zur Laufzeit eingefärbte Lampen darüber (scripts/stations/lamps.lua). Form, Lage und Größe
--- stammen aus light1/light2 der Vanilla-Haltestelle; die Bilder sind weiße Fassungen der gelben
--- Lampen (graphics/entity/stop-lamps/), damit sich jede Farbe sauber einfärben lässt.
--- Immer definiert, auch wenn die Einstellung aus ist: Ein Spielstand mit gezeichneten Lampen verweist
--- sonst beim Laden auf fehlende Sprites (die Lampen werden dann in on_configuration_changed entfernt).
+-- Coloured lamps of the train stops (0.0.19, startup setting "utl-station-lamps"): the two lamps on top of
+-- the train stop are controlled by the game itself (yellow/red), no mod can change their colour. So UTL
+-- draws tinted lamps over them at runtime (scripts/stations/lamps.lua). Shape, position and size
+-- come from light1/light2 of the vanilla train stop; the images are white versions of the yellow
+-- lamps (graphics/entity/stop-lamps/) so that every colour can be tinted cleanly.
+-- Always defined, even if the setting is off: otherwise a save with drawn lamps refers to missing
+-- sprites on load (the lamps are then removed in on_configuration_changed).
 
 local base = data.raw["train-stop"]["train-stop"]
 local DIR = "__UTLogistics__/graphics/entity/stop-lamps/"

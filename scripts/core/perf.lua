@@ -1,6 +1,6 @@
---- Zeitmessung (für /utl-perf und den Lasttest): Für die nächsten N Heartbeats wird jede
---- Aufgabe und jedes Zug-Event mit helpers.create_profiler gemessen und ins Log geschrieben.
---- Ohne aktive Messung kostet das nur einen Vergleich.
+--- Time measurement (for /utl-perf and the load test): for the next N heartbeats every task and
+--- every train event is measured with helpers.create_profiler and written to the log.
+--- Without an active measurement this costs only one comparison.
 local Perf = {}
 
 function Perf.start(heartbeats)
@@ -13,7 +13,7 @@ function Perf.active()
   return hb.profile_until ~= nil and hb.count <= hb.profile_until
 end
 
---- `fn(...)` ausführen und – wenn die Messung läuft – die Dauer protokollieren.
+--- Run `fn(...)` and, while a measurement is running, log how long it took.
 function Perf.measure(name, fn, ...)
   if not Perf.active() then
     fn(...)

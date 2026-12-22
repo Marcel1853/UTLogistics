@@ -1,18 +1,18 @@
--- Gemeinsame Bausteine der Tipps-&-Tricks-Szenen (Init-Code als Text, läuft in der Simulation mit
--- UTL aktiv; tools/tipstest führt denselben Text in einer normalen Welt aus).
--- Aufbau: waagerechtes Gleis, Depot in der Mitte, Anbieter rechts (Kiste → Greifarm → Wagen),
--- Abnehmer links (Wagen → Greifarm → Kiste, die alles vernichtet). Zug: Lok – Wagen – Lok.
+-- Shared parts of the Tips & tricks scenes (init code as text, runs in the simulation with
+-- UTL active; tools/tipstest runs the same text in a normal world).
+-- Layout: horizontal rail, depot in the middle, provider on the right (chest → inserter → wagon),
+-- requester on the left (wagon → inserter → chest that destroys everything). Train: locomotive – wagon – locomotive.
 
 local COMMON = [[
 local s = game.surfaces[1]
 local force = game.forces.player
 local W = defines.wire_connector_id
-force.bulk_inserter_capacity_bonus = 11 -- zügiges Be-/Entladen, damit die Szene kurz bleibt
+force.bulk_inserter_capacity_bonus = 11 -- fast loading/unloading so that the scene stays short
 if game.simulation then
   game.simulation.camera_position = { 0, 1 }
   game.simulation.camera_zoom = 0.75
 end
--- AREA und LINES können vor COMMON gesetzt werden (mehrere Gleislinien, größerer Ausschnitt)
+-- AREA and LINES can be set before COMMON (several rail lines, larger section)
 AREA = AREA or { { -42, -14 }, { 42, 16 } }
 LINES = LINES or { 1 }
 for _, e in pairs(s.find_entities_filtered({ area = AREA })) do
@@ -31,7 +31,7 @@ local function stop(name, x, east, vanilla, line)
   return e
 end
 
--- Combinator zu einer normalen Haltestelle: Ausgang per Kabel an die Haltestelle
+-- combinator for a normal train stop: output connected by wire to the train stop
 local function combinator(st, dx)
   local c = s.create_entity({ name = "utl-station-combinator", position = { st.position.x + dx, st.position.y }, direction = 4,
     force = force, raise_built = true })
@@ -39,9 +39,9 @@ local function combinator(st, dx)
   return c
 end
 
--- Greifarme an der Wagenposition; `load` = Kiste → Wagen, sonst Wagen → Kiste (vernichtet alles
--- außer Kohle, mit `store` eine Stahlkiste, die sich füllt). `item` ist ein Name oder eine Liste von Namen.
--- Kisten per Kabel an `target` (Haltestelle oder Combinator-Eingang).
+-- Inserters at the wagon position; `load` = chest → wagon, otherwise wagon → chest (destroys everything
+-- except coal, with `store` a steel chest that fills up). `item` is a name or a list of names.
+-- Chests connected by wire to `target` (train stop or combinator input).
 local function equip(xs, y, load, item, target, store, line)
   line = line or 1
   local chest_y = y + (y > line and 1 or -1)
@@ -50,15 +50,15 @@ local function equip(xs, y, load, item, target, store, line)
     local inserter = s.create_entity({ name = "bulk-inserter", position = { x, y }, direction = load == (y > line) and 8 or 0,
       force = force })
     if not load then
-      -- Entladen: nie Kohle greifen – steht eine Lok vor dem Greifarm (Start, Depot), zöge er
-      -- sonst ihren Treibstoff heraus
+      -- Unloading: never take coal – if a locomotive is in front of the inserter (start, depot), it would
+      -- otherwise pull out its fuel
       inserter.use_filters = true
       inserter.inserter_filter_mode = "blacklist"
       inserter.set_filter(1, { name = "coal" })
     end
     local chest = s.create_entity({ name = store and "steel-chest" or "infinity-chest", position = { x, chest_y }, force = force })
     if load then
-      -- mehrere Waren: je Kiste eine (aus einer gemischten Kiste nähme ein Greifarm nur eine Sorte)
+      -- several items: one chest each (from a mixed chest an inserter would only take one kind)
       local names = type(item) == "table" and item or { item }
       chest.infinity_container_filters = { { index = 1, name = names[(n - 1) % #names + 1], count = 1000, mode = "at-least" } }
     elseif not store then
@@ -71,7 +71,7 @@ local function equip(xs, y, load, item, target, store, line)
     end
   end
   if target then
-    -- Kabelreichweite ist begrenzt: ein Mast in der Mitte leitet das Signal weiter
+    -- wire reach is limited: a pole in the middle passes the signal on
     local tp = target.owner.position
     local relay = s.create_entity({ name = "medium-electric-pole",
       position = { math.floor((first.position.x + tp.x) / 2) + 0.5, chest_y + (y > line and 1 or -1) }, force = force })
@@ -86,9 +86,9 @@ local function equip(xs, y, load, item, target, store, line)
   eei.electric_buffer_size = 1000000
 end
 
--- Anzeigefeld mit Erklärtext darüber. Ein Anzeigefeld kennt nur festen Text, und die Sprache des
--- Spielers steht beim Aufbau noch nicht fest – den Text zeichnet deshalb rendering.draw_text aus
--- der Sprachdatei (utl-sign.<key>), so erscheint er in jeder Sprache richtig.
+-- Display panel with an explanation above it. A display panel only knows fixed text, and the language of the
+-- player is not known yet while building – so rendering.draw_text draws the text from
+-- the locale file (utl-sign.<key>), that way it appears correctly in every language.
 local function sign(x, y, key, icon, param)
   if not s.can_place_entity({ name = "display-panel", position = { x, y }, force = force }) then return nil end
   local panel = s.create_entity({ name = "display-panel", position = { x, y }, force = force })
@@ -100,8 +100,8 @@ local function sign(x, y, key, icon, param)
   return panel
 end
 
--- Testspieler mit Kamera; `steps` = { { Sekunden, Funktion }, … } läuft als Schleife (story-Bibliothek
--- aus dem Spiel, wie in den Vanilla-Tipps); mit `once` nur einmal.
+-- Test player with a camera; `steps` = { { seconds, function }, … } runs as a loop (story library
+-- from the game, as in the vanilla tips); with `once` only once.
 local function show(steps, once)
   if not game.simulation then return end
   require("__core__/lualib/story")
@@ -126,8 +126,8 @@ local function close() remote.call("utl", "close_windows", player.index) end
 
 local function train(x, coal, coal_back, line)
   line = line or 1
-  -- jedes Teil 7 Felder hinter der tatsächlichen Position des vorherigen (Factorio rückt Wagen
-  -- auf waagerechten Gleisen beim Setzen zurecht) – dann koppeln sie von selbst
+  -- every part 7 tiles behind the actual position of the previous one (Factorio adjusts wagons
+  -- on horizontal rails when placing them) – then they couple by themselves
   local l1 = s.create_entity({ name = "locomotive", position = { x, line }, direction = 4, force = force })
   local wagon = s.create_entity({ name = "cargo-wagon", position = { l1.position.x - 7, line }, direction = 4, force = force })
   local l2 = s.create_entity({ name = "locomotive", position = { wagon.position.x - 7, line }, direction = 12, force = force })
@@ -171,8 +171,8 @@ s.create_entity({ name = "medium-electric-pole", position = { 9.5, 4.5 }, force 
 local eei = s.create_entity({ name = "electric-energy-interface", position = { 9.5, 6.5 }, force = force })
 eei.power_production = 100000
 eei.electric_buffer_size = 1000000
--- hintere Lok: steht an der Tankstelle bei x ≈ -4; der Greifarm bei -1,5 erreicht sie nur dort
--- (am Start und im Depot steht keine Lok daneben)
+-- rear locomotive: is at the fuel station at x ≈ -4; the inserter at -1.5 only reaches it there
+-- (at the start and in the depot there is no locomotive next to it)
 s.create_entity({ name = "bulk-inserter", position = { -1.5, 2.5 }, direction = 8, force = force })
 local coal_back = s.create_entity({ name = "infinity-chest", position = { -1.5, 3.5 }, force = force })
 coal_back.infinity_container_filters = { { index = 1, name = "coal", count = 50, mode = "at-least" } }
@@ -190,11 +190,11 @@ equip({ 3.5 }, 2.5, false, nil, nil)
 ]]
 
 local CLEANUP_RETURN = [[
--- Die Auftrags-Ausgabe braucht „UTL: Ladesteuerung“; in der Tipps-Welt ist nichts erforscht.
+-- The job output needs "UTL: Loading control"; nothing is researched in the tips world.
 force.technologies["utl-loading-control"].researched = true
 local cleanup = stop("Cleanup", 13, true, false)
 c_unit = cleanup.unit_number
--- kleine Anbieter-Schwelle: der Rest im Cleanup ist nur ein paar hundert Platten
+-- small provide threshold: the rest in the cleanup is only a few hundred plates
 remote.call("utl", "configure_station", c_unit, { mode = "cleanup", cleanup = { offer = "first" }, provide_threshold = 50 })
 remote.call("utl", "set_request", r_unit, 1, { type = "item", name = "copper-plate" }, 200)
 local LOADING = { type = "virtual", name = "utl-loading" }
@@ -206,10 +206,10 @@ local function switched(x, direction, comparator)
   return e, cb
 end
 local unloader = switched(1.5, 0, "=")                -- greift vom Wagen (Norden)
-local loader, loader_cb = switched(3.5, 8, ">")        -- greift aus der Kiste (Süden)
-loader_cb.circuit_set_filters = true                  -- nur die bestellte Ware (Kupfer)
-s.create_entity({ name = "bulk-inserter", position = { 2.5, 3.5 }, direction = 12, force = force }) -- Kiste → Kiste
--- Kabel reichen nur 9 Felder: Kisten → Mast → Zwischenmast → Haltestelle
+local loader, loader_cb = switched(3.5, 8, ">")        -- takes from the chest (south)
+loader_cb.circuit_set_filters = true                  -- only the ordered item (copper)
+s.create_entity({ name = "bulk-inserter", position = { 2.5, 3.5 }, direction = 12, force = force }) -- chest → chest
+-- wires only reach 9 tiles: chests → pole → pole in between → train stop
 local pole = s.create_entity({ name = "medium-electric-pole", position = { 2.5, 4.5 }, force = force })
 local relay = s.create_entity({ name = "medium-electric-pole", position = { 8.5, 4.5 }, force = force })
 local G = W.circuit_green
@@ -224,7 +224,7 @@ relay.get_wire_connector(G, true).connect_to(cleanup.get_wire_connector(G, true)
 local eei = s.create_entity({ name = "electric-energy-interface", position = { 2.5, 6.5 }, force = force })
 eei.power_production = 100000
 eei.electric_buffer_size = 1000000
--- Die Ausgabe legt UTL einen Moment nach dem Einstellen an: dann rot an beide Greifarme
+-- UTL creates the output a moment after configuring: then red to both inserters
 local R = defines.wire_connector_id.circuit_red
 local wired = false
 script.on_nth_tick(41, function()
@@ -238,7 +238,7 @@ script.on_nth_tick(41, function()
     wired = true
     if game.simulation then script.on_nth_tick(41, nil) end
   elseif not game.simulation then
-    -- nur für tools/tipstest: womit fährt der Zug vom Cleanup ab, und was liegt danach in den Kisten?
+    -- only for tools/tipstest: what does the train leave the cleanup with, and what is in the chests afterwards?
     for _, d in pairs(remote.call("utl", "get_deliveries")) do
       if d.provider == c_unit and d.state == "to_requester" and not logged_cleanup then
         logged_cleanup = true
@@ -258,19 +258,19 @@ script.on_nth_tick(41, function()
 end)
 ]]
 
--- Alle Rollen nebeneinander (Namen per Alt-Ansicht sichtbar); Cleanup steht nur zum Zeigen da.
+-- All roles side by side (names visible via the Alt view); the cleanup is only there to be shown.
 local ROLES = [[
 local cleanup = stop("Cleanup", 5, false, false)
 remote.call("utl", "configure_station", cleanup.unit_number, { mode = "cleanup" })
--- Lager nur zum Zeigen (braucht „UTL: Lager“; in der Tipps-Welt ist nichts erforscht). Mindest 0:
--- es fordert nichts an – ohne Greifarme bliebe ein Zug dort sonst beim Entladen stehen.
+-- Storage only for showing (needs "UTL: Storage"; nothing is researched in the tips world). Minimum 0:
+-- it requests nothing – without inserters a train would otherwise get stuck there while unloading.
 force.technologies["utl-storage"].researched = true
 local lager = stop("Lager", -13, false, false)
 remote.call("utl", "configure_station", lager.unit_number, { mode = "storage", storage = { accept_leftover = false,
   limits = { { signal = { type = "item", name = "iron-plate" }, min = 0, max = 600 } } } })
 ]]
 
--- Zwei Waren, Abnehmer mit Stahlkisten: Zielbestand 400 je Ware, danach fährt kein Zug mehr.
+-- Two items, requester with steel chests: target stock 400 per item, after that no train goes any more.
 local REQUESTS = [[
 local depot = stop("Depot", -3, true, false)
 local provider = stop("Anbieter", 29, true, false)
@@ -285,19 +285,19 @@ remote.call("utl", "set_request", r_unit, 1, { type = "item", name = "iron-plate
 remote.call("utl", "set_request", r_unit, 2, { type = "item", name = "copper-plate" }, 400)
 ]]
 
--- Normale Haltestelle „Depot“ ohne Rolle: der Zug zieht von selbst ins echte Depot um.
+-- Normal train stop "Depot" without a role: the train moves to the real depot by itself.
 local DEPOTS = [[
 stop("Depot", -15, true, true)
 ]]
 
--- Zweiter Abnehmer ohne Einstellungen; Umschalt + Rechtsklick / Linksklick überträgt sie.
+-- Second requester without settings; Shift + right click / left click transfers them.
 local COPY = [[
 local second = stop("Abnehmer 2", -9, false, false)
 second_unit = second.unit_number
 equip({ 0.5, 2.5 }, -0.5, false, nil, second.get_wire_connector(W.circuit_green, true))
 ]]
 
--- Schilder an Depot, Anbieter und Abnehmer der Grundstrecke
+-- signs at depot, provider and requester of the basic line
 local ROLE_SIGNS = [[
 local STOP = { type = "item", name = "utl-train-stop" }
 sign(-3, 6, "depot", STOP)
@@ -305,13 +305,13 @@ sign(22, 8, "provider", { type = "item", name = "iron-plate" })
 sign(-16.5, -4.5, "requester", { type = "item", name = "iron-plate" })
 ]]
 
--- `parts.pre` läuft VOR dem gemeinsamen Teil (dort lassen sich AREA und LINES setzen).
+-- `parts.pre` runs BEFORE the shared part (AREA and LINES can be set there).
 local function scene(parts)
   return "local VANILLA = " .. tostring(parts.vanilla or false) .. "\n" .. (parts.pre or "")
     .. COMMON .. table.concat(parts, "\n")
 end
 
--- Fenster zeigen: 2 s warten, öffnen, 10 s offen lassen, schließen
+-- Show a window: wait 2 s, open it, leave it open for 10 s, close it
 local function window(open)
   return "show({ { 2, function() " .. open .. " end }, { 10, close } })\n"
 end

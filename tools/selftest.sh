@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Startet Factorio headless mit nur UTL + Testmod und zeigt die Ergebnisse.
-# Läuft auch, während das Spiel offen ist (eigener Datenordner).
+# Starts Factorio headless with only UTL + test mod and shows the results.
+# Also works while the game is open (own data folder).
 set -euo pipefail
 
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,7 +11,7 @@ trap '[ -n "${KEEP:-}" ] || rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/mods" "$WORK/data"
 ln -s "$MOD_DIR" "$WORK/mods/$(basename "$MOD_DIR")"
 ln -s "$MOD_DIR/tools/selftest/utl-selftest_0.0.1" "$WORK/mods/utl-selftest_0.0.1"
-# Abhängigkeiten aus dem normalen Mod-Ordner
+# dependencies from the normal mod folder
 for dep in "$MOD_DIR"/../flib_*.zip; do ln -s "$dep" "$WORK/mods/$(basename "$dep")"; done
 printf '[path]\nread-data=__PATH__executable__/../../data\nwrite-data=%s/data\n' "$WORK" > "$WORK/config.ini"
 

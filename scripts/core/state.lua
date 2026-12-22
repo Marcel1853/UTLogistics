@@ -1,120 +1,122 @@
---- Layout von `storage`. Alles hier ist idempotent und darf beliebig oft laufen.
---- Es ergänzt nur fehlende Tabellen; Umbauten bestehender Daten gehören in migrations/.
+--- Layout of `storage`. Everything here is idempotent and may run as often as you like.
+--- It only adds missing tables; conversions of existing data belong in migrations/.
 local Config = require("scripts.core.config")
 
 local State = {}
 
 function State.init()
-  -- Heartbeat-Zähler (für Aufgaben mit eigenem Takt).
+  -- Heartbeat counter (for tasks with their own interval).
   storage.heartbeat = storage.heartbeat or { count = 0 }
 
-  -- Stationen, Schlüssel = unit_number des Combinators.
+  -- Stations, key = unit_number of the combinator.
   local stations = storage.stations or {}
   stations.by_unit = stations.by_unit or {}
-  stations.by_stop = stations.by_stop or {} -- [unit_number Zughalt] = unit_number Combinator
+  stations.by_stop = stations.by_stop or {} -- [unit_number train stop] = unit_number combinator
   stations.count = stations.count or 0
-  stations.dirty = stations.dirty or {}     -- [unit] = true, wenn sich Angebot/Bedarf geändert hat
-  -- stations.cursor: Round-Robin-Position des Lesers (darf nil sein)
+  stations.dirty = stations.dirty or {}     -- [unit] = true if supply/demand has changed
+  -- stations.cursor: round-robin position of the reader (may be nil)
   storage.stations = stations
 
-  -- Züge: nur die, die gerade frei im Depot stehen (by_id), nach Netzwerk sortiert (idle).
+  -- Trains: only those standing free in a depot right now (by_id), sorted by network (idle).
   local trains = storage.trains or {}
-  trains.by_id = trains.by_id or {} -- [train_id] = Zug-Eintrag (siehe trains/depot.lua)
+  trains.by_id = trains.by_id or {} -- [train_id] = train entry (see trains/depot.lua)
   trains.count = trains.count or 0
-  trains.idle = trains.idle or {}   -- ["<ort>|<netzwerk>"] = { [train_id] = true } (Ort = Oberfläche + Team)
-  -- [train_id] = "fuel" | "cleanup" | "both" | "relocate" | "relocate-serviced": auf
-  -- Dienstfahrt bzw. zu einem passenden Depot geschickt (verhindert Pendeln)
-  trains.service = trains.service or {} -- (früher „refueling“: migrations/0.0.10-altlasten.lua)
-  trains.pending = trains.pending or {} -- [train_id] = { [Haltestelle] = true }: per Wegpunkt unterwegs dorthin
-  trains.refueling = trains.refueling or {} -- [train_id] = Zug an einer UTL-Tankstelle („Tanken bis“)
-  trains.visiting = trains.visiting or {} -- [train_id] = Tank-/Cleanup-Haltestelle, an der er steht
-  trains.cargo_waiting = trains.cargo_waiting or {} -- [train_id] = { train, stop, network }: Restladung, kein Cleanup frei
-  trains.home = trains.home or {} -- [train_id] = { train, depot = Name, stop = Haltestelle } (für den Manager)
-  trains.filtered = trains.filtered or {} -- [train_id] = von UTL gesetzte Ladefilter (wagon-filters.lua)
-  trains.transfer = trains.transfer or {} -- [alte train_id] = Tick: fährt gerade durch einen Aufzug (SE)
-  trains.held = trains.held or {} -- [train_id] = Mod, der ihn festhält (trains/held.lua, Schnittstelle hold_train)
-  trains.change_records = trains.change_records or {} -- [alte train_id] = gesicherter Fahrplan beim Umbau (train-change.lua)
+  trains.idle = trains.idle or {}   -- ["<place>|<network>"] = { [train_id] = true } (place = surface + team)
+  -- [train_id] = "fuel" | "cleanup" | "both" | "relocate" | "relocate-serviced": on a
+  -- service trip or sent to a matching depot (prevents going back and forth)
+  trains.service = trains.service or {} -- (formerly "refueling": migrations/0.0.10-altlasten.lua)
+  trains.pending = trains.pending or {} -- [train_id] = { [train stop] = true }: on the way there via a waypoint
+  trains.refueling = trains.refueling or {} -- [train_id] = train at a UTL fuel station ("Refuel until")
+  trains.refuel_locked = trains.refuel_locked or {} -- [train_id] = { train, wagons } (trains/refuel-lock.lua)
+  trains.visiting = trains.visiting or {} -- [train_id] = fuel/cleanup train stop it is standing at
+  trains.cargo_waiting = trains.cargo_waiting or {} -- [train_id] = { train, stop, network }: leftover cargo, no cleanup free
+  trains.home = trains.home or {} -- [train_id] = { train, depot = name, stop = train stop } (for the manager)
+  trains.filtered = trains.filtered or {} -- [train_id] = wagon filters set by UTL (wagon-filters.lua)
+  trains.transfer = trains.transfer or {} -- [old train_id] = tick: going through an elevator right now (SE)
+  trains.held = trains.held or {} -- [train_id] = mod that is holding it (trains/held.lua, interface hold_train)
+  trains.change_records = trains.change_records or {} -- [old train_id] = schedule saved during a rebuild (train-change.lua)
   trains.waiting_at = trains.waiting_at or {}
-  trains.own_records = trains.own_records or {} -- [train_id] = { [Schlüssel] = Anzahl }: temporäre Einträge von UTL (own-records.lua)
-  trains.addon_idle = trains.addon_idle or {} -- [train_id] = { train, station, stop, role }: frei im Depot eines Add-ons -- [train_id] = UTL-Station, an der er gerade wartet (Ereignis on_train_departed)
+  trains.own_records = trains.own_records or {} -- [train_id] = { [key] = count }: temporary records of UTL (own-records.lua)
+  trains.addon_idle = trains.addon_idle or {} -- [train_id] = { train, station, stop, role }: free in the depot of an add-on -- [train_id] = UTL station where it is waiting right now (event on_train_departed)
   storage.trains = trains
 
-  -- Dienst-Stationen: [rolle][station] = true (fuel, cleanup)
+  -- Service stations: [role][station] = true (fuel, cleanup)
   local services = storage.service_stations or {}
-  services.fuel = services.fuel or {} -- (früher storage.fuel_stations: migrations/0.0.10-altlasten.lua)
+  services.fuel = services.fuel or {} -- (formerly storage.fuel_stations: migrations/0.0.10-altlasten.lua)
   services.cleanup = services.cleanup or {}
   storage.service_stations = services
 
-  -- Lieferungen und Reservierungen.
+  -- Deliveries and reservations.
   local deliveries = storage.deliveries or {}
-  deliveries.active = deliveries.active or {}     -- [id] = Lieferung
+  deliveries.active = deliveries.active or {}     -- [id] = delivery
   deliveries.count = deliveries.count or 0
   deliveries.next_id = deliveries.next_id or 1
   deliveries.by_train = deliveries.by_train or {} -- [train_id] = id
-  deliveries.by_requester = deliveries.by_requester or {} -- [station] = { [id] = true } (Nachladen)
-  deliveries.outgoing = deliveries.outgoing or {} -- [station] = { [key] = reservierte Menge }
-  deliveries.incoming = deliveries.incoming or {} -- [station] = { [key] = Menge unterwegs }
-  deliveries.trains_at = deliveries.trains_at or {} -- [station] = Züge auf dem Weg dorthin
-  deliveries.output_dirty = deliveries.output_dirty or {} -- [station] = Auftrags-Ausgabe neu schreiben
-  -- [station] = { id, length, wagons }: Zug, der gerade an dieser Station steht (für die Ausgabe)
+  deliveries.by_requester = deliveries.by_requester or {} -- [station] = { [id] = true } (top up)
+  deliveries.outgoing = deliveries.outgoing or {} -- [station] = { [key] = reserved amount }
+  deliveries.incoming = deliveries.incoming or {} -- [station] = { [key] = amount on the way }
+  deliveries.trains_at = deliveries.trains_at or {} -- [station] = trains on the way there
+  deliveries.output_dirty = deliveries.output_dirty or {} -- [station] = rewrite the job output
+  -- [station] = { id, length, wagons }: train standing at this station right now (for the output)
   deliveries.at_station = deliveries.at_station or {}
   storage.deliveries = deliveries
 
-  -- Aufträge von Add-ons (trains/jobs.lua, Schnittstelle send_job)
+  -- Jobs of add-ons (trains/jobs.lua, interface send_job)
   local jobs = storage.jobs or {}
   jobs.next_id = jobs.next_id or 1
   jobs.active = jobs.active or {}     -- [id] = { id, mod, train_id, train, started }
   jobs.by_train = jobs.by_train or {} -- [train_id] = id
   storage.jobs = jobs
 
-  -- Verbundene Netze (Stern je Oberfläche), siehe scripts/stations/networks.lua
+  -- Linked networks (star per surface), see scripts/stations/networks.lua
   storage.network_links = storage.network_links or {}
 
-  -- Einstellungs-Kombinatoren aus Blaupausen, deren Haltestelle noch nicht steht: [unit_number] = true
+  -- Settings combinators from blueprints whose train stop does not exist yet: [unit_number] = true
   storage.settings_pending = storage.settings_pending or {}
 
-  -- Dispatcher: Anbieter-Index pro Ware und Menge der Abnehmer.
+  -- Dispatcher: provider index per item and the set of requesters.
   local dispatch = storage.dispatch or {}
   dispatch.providers = dispatch.providers or {}         -- [key] = { [station] = true }
   dispatch.provider_keys = dispatch.provider_keys or {} -- [station] = { [key] = true }
   dispatch.requesters = dispatch.requesters or {}       -- [station] = true
-  dispatch.active = dispatch.active or {}               -- [station] = true: aktiver Anbieter mit Angebot
-  dispatch.starving = dispatch.starving or {}           -- [netzwerk][station|key] = Anfrage ohne freien Zug
-  dispatch.waiting = dispatch.waiting or {}             -- [station][key] = { since, seen }: unbedient seit
-  dispatch.unserved = dispatch.unserved or {}           -- [station|key] = tick: zuletzt on_request_unserved gemeldet
-  dispatch.fit_cache = dispatch.fit_cache or {}         -- [station|key] = { tick, fits }: passender Zug gerade unterwegs?
-  dispatch.return_block = dispatch.return_block or {}   -- [abnehmer][key] = tick: Rest blieb übrig, Cleanup liefert es ihm vorerst nicht zurück
-  -- dispatch.cursor: Round-Robin-Position über die Abnehmer (darf nil sein)
+  dispatch.active = dispatch.active or {}               -- [station] = true: active provider with something to offer
+  dispatch.starving = dispatch.starving or {}           -- [network][station|key] = request without a free train
+  dispatch.waiting = dispatch.waiting or {}             -- [station][key] = { since, seen }: unserved since
+  dispatch.unserved = dispatch.unserved or {}           -- [station|key] = tick: on_request_unserved reported last
+  dispatch.fit_cache = dispatch.fit_cache or {}         -- [station|key] = { tick, fits }: suitable train on the road right now?
+  dispatch.return_block = dispatch.return_block or {}   -- [requester][key] = tick: something was left over, cleanup does not deliver it back there for now
+  -- dispatch.cursor: round-robin position over the requesters (may be nil)
   storage.dispatch = dispatch
 
-  -- Wiederholsperre der Warnungen: [schlüssel] = tick der letzten Warnung
+  -- Repeat lock of the warnings: [key] = tick of the last warning
   storage.alerts = storage.alerts or {}
-  -- Letzte Warnungen für den Manager-Reiter „Alarme“ (neueste zuerst)
+  -- Latest warnings for the manager tab "Alerts" (newest first)
   storage.alert_log = storage.alert_log or {}
 
-  -- Verlauf abgeschlossener/abgebrochener Lieferungen, neueste zuerst (begrenzt).
+  -- History of finished/aborted deliveries, newest first (limited).
   storage.history = storage.history or {}
 
-  -- Offene Fenster pro Spieler: Stationsfenster (guis) und Manager (managers).
+  -- Open windows per player: station windows (guis) and managers (managers).
   storage.guis = storage.guis or {}
   storage.managers = storage.managers or {}
   storage.manager_prefs = storage.manager_prefs or {}
-  storage.admin_windows = storage.admin_windows or {} -- offene Admin-Fenster (scripts/gui/admin)
-  storage.report_windows = storage.report_windows or {} -- offene Fenster „Fehler melden“ (scripts/gui/report)
-  storage.map_config = storage.map_config or {} -- [Einstellung] = Wert, im UTL-Manager geändert (config.lua)
-  -- Farbige Haltestellen-Lampen (scripts/stations/lamps.lua)
+  storage.admin_windows = storage.admin_windows or {} -- open admin windows (scripts/gui/admin)
+  storage.debug_windows = storage.debug_windows or {} -- open debug log windows (scripts/gui/debug)
+  storage.report_windows = storage.report_windows or {} -- open "Report a bug" windows (scripts/gui/report)
+  storage.map_config = storage.map_config or {} -- [setting] = value, changed in the UTL Manager (config.lua)
+  -- Coloured lamps of the train stops (scripts/stations/lamps.lua)
   storage.lamps = storage.lamps or {}
   local lamps = storage.lamps
-  lamps.by_station = lamps.by_station or {} -- [station] = { stop, direction, state, ids = { Render-IDs } }
-  lamps.trains = lamps.trains or {}         -- [train_id] = { Haltestellen, an/zu denen er zuletzt war }
-  lamps.panels = lamps.panels or {}         -- [station] = { list = { Anzeigefelder am Kabel }, text, state }
-  lamps.adopted = lamps.adopted or {}       -- [Anzeigefeld unit_number] = true: von UTL übernommen
-  storage.team_config = storage.team_config or {} -- [force_index] = { load_timeout = …, … }, siehe team-config.lua
+  lamps.by_station = lamps.by_station or {} -- [station] = { stop, direction, state, ids = { render IDs } }
+  lamps.trains = lamps.trains or {}         -- [train_id] = { train stops it was last at/heading to }
+  lamps.panels = lamps.panels or {}         -- [station] = { list = { display panels on the wire }, text, state }
+  lamps.adopted = lamps.adopted or {}       -- [display panel unit_number] = true: taken over by UTL
+  storage.team_config = storage.team_config or {} -- [force_index] = { load_timeout = …, … }, see team-config.lua
 end
 
---- Für Aufrufe, die *vor* UTLs on_init kommen können: Factorio startet das Script eines
---- Szenarios vor den Mods. Baut es dabei Haltestellen oder ruft die Remote-Schnittstelle auf,
---- legt UTL seinen Speicher eben hier an (on_init macht danach nichts mehr kaputt).
+--- For calls that can come *before* UTL's on_init: Factorio starts the script of a scenario
+--- before the mods. If it builds train stops or calls the remote interface at that point,
+--- UTL creates its storage right here (on_init does not break anything afterwards).
 function State.ensure()
   if storage.stations then return end
   State.init()

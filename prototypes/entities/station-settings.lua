@@ -1,9 +1,9 @@
--- Einstellungs-Kombinator: unsichtbarer Konstant-Kombinator auf jeder Station. In ausgeschalteten
--- Abschnitten (geben nichts aufs Kabel) stehen Anforderungen, Rolle und Werte der Station. So
--- erkennt Factorio darin Blaupausen-Parameter und fragt sie beim Platzieren ab; UTL liest die
--- gewählten Werte danach zurück (scripts/stations/settings-combinator.lua).
+-- Settings combinator: invisible constant combinator on every station. Requests, role and values of the
+-- station are in sections that are switched off (they put nothing on the wire). That way Factorio
+-- recognises blueprint parameters in it and asks for them when placing; UTL then reads the
+-- chosen values back (scripts/stations/settings-combinator.lua).
 --
--- Unsichtbar, nicht anklickbar, kollidiert mit nichts (liegt auf der Haltestelle), kein Kabel.
+-- Invisible, not clickable, collides with nothing (lies on the train stop), no wire.
 local C = require("prototypes.constants")
 
 local EMPTY = { filename = "__core__/graphics/empty.png", size = 1, priority = "extra-high" }
@@ -26,11 +26,11 @@ entity.draw_circuit_wires = false
 entity.draw_copper_wires = false
 entity.hidden = true
 entity.hidden_in_factoriopedia = true
--- drehbar: sonst lassen sich Blaupausen mit UTL-Haltestellen nicht drehen
+-- rotatable: otherwise blueprints with UTL train stops cannot be rotated
 entity.flags = { "player-creation", "not-deconstructable", "placeable-off-grid",
   "not-selectable-in-game", "not-on-map", "not-flammable" }
--- wie bei der Ausgabe: nur mit Item kommt er in Blaupausen (prototypes/entities/station-output.lua);
--- Anzahl 0: Die Blaupause verlangt das Item nicht (sonst stand es dort als fehlend)
+-- as with the output: it only gets into blueprints with an item (prototypes/entities/station-output.lua);
+-- count 0: the blueprint does not ask for the item (otherwise it would be listed as missing)
 entity.placeable_by = { item = entity.name, count = 0 }
 
 data:extend({

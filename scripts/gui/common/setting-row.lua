@@ -1,12 +1,12 @@
---- Eine Einstellungszeile (⟲ | Beschriftung | Feld | Hinweis) für den Manager-Reiter
---- „Einstellungen“ und das Admin-Fenster. Das Feld richtet sich nach dem Einstellungs-Prototyp:
---- Häkchen (bool), Auswahlliste (feste Werte) oder Zahlenfeld (int/double, Rechnen erlaubt).
+--- One settings row (⟲ | label | field | hint) for the manager tab
+--- "Settings" and the admin window. The field depends on the setting prototype:
+--- checkbox (bool), drop-down (fixed values) or number field (int/double, calculating allowed).
 local Util = require("scripts.lib.util")
 
 local Row = {}
 
---- Zeile in Tabelle `t` (4 Spalten) anlegen. `tag` = Tag-Name der GUI („utl_mgr“ / „utl_admin“),
---- `kind` = Präfix der Aktionen („team“ / „map“), `id` = Schlüssel der Zeile.
+--- Create a row in table `t` (4 columns). `tag` = tag name of the GUI ("utl_mgr" / "utl_admin"),
+--- `kind` = prefix of the actions ("team" / "map"), `id` = key of the row.
 function Row.add(t, tag, kind, id, proto, reset_tooltip)
   local tooltip = { "mod-setting-description." .. proto.name }
   local refs = { proto = proto }
@@ -19,7 +19,7 @@ function Row.add(t, tag, kind, id, proto, reset_tooltip)
   if proto.type == "bool-setting" then
     refs.input = t.add({ type = "checkbox", state = false, tooltip = tooltip, tags = { [tag] = kind .. "_bool", id = id } })
   elseif proto.allowed_values then
-    -- feste Auswahl (z. B. „und“/„oder“): Texte aus [string-mod-setting] <name>-<wert>
+    -- fixed choice (e.g. "and"/"or"): texts from [string-mod-setting] <name>-<value>
     local items = {}
     for i, value in ipairs(proto.allowed_values) do items[i] = { "string-mod-setting." .. proto.name .. "-" .. value } end
     refs.input = t.add({ type = "drop-down", items = items, tooltip = tooltip, tags = { [tag] = kind .. "_choice", id = id } })
@@ -34,12 +34,12 @@ function Row.add(t, tag, kind, id, proto, reset_tooltip)
   return refs
 end
 
---- Ganze Zeile ein- oder ausblenden.
+--- Show or hide the whole row.
 function Row.set_visible(refs, visible)
   refs.reset.visible, refs.label.visible, refs.input.visible, refs.hint.visible = visible, visible, visible, visible
 end
 
---- Wert ins Feld schreiben.
+--- Write a value into the field.
 function Row.show(refs, value)
   local input = refs.input
   if input.type == "checkbox" then
@@ -53,15 +53,15 @@ function Row.show(refs, value)
   end
 end
 
---- Wert als Text für Hinweise (an/aus, feste Auswahl übersetzt).
+--- Value as text for hints (on/off, fixed choice translated).
 function Row.text_of(proto, value)
   if type(value) == "boolean" then return { value and "utl-manager.settings-on" or "utl-manager.settings-off" } end
   if proto.allowed_values then return { "string-mod-setting." .. proto.name .. "-" .. tostring(value) } end
   return tostring(value)
 end
 
---- Eingabe einer Aktion lesen: liefert `value, ok`. ⟲ ergibt `nil, true`; ungültige Eingabe
---- `nil, false`. Zahlen werden gerundet (int) und auf Min/Max begrenzt.
+--- Read the input of an action: returns `value, ok`. ⟲ gives `nil, true`; invalid input
+--- `nil, false`. Numbers are rounded (int) and limited to min/max.
 function Row.read(action, element, proto)
   if action:match("_reset$") then return nil, true end
   if action:match("_bool$") then return element.state, true end

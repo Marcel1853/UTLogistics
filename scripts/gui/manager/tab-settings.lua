@@ -1,9 +1,9 @@
---- Reiter „Einstellungen“:
----   * oben die Lade-Werte (Inaktivität beim Laden/Entladen, Fracht und/oder Inaktivität) und die
----     Team-Leiter. Mit Teams: Werte des eigenen Teams, ändern dürfen die Team-Leiter (und Admins).
----     Ohne Teams: dieselben Werte als Kartenwerte, ändern darf nur ein Admin.
----   * darunter „Karte / Server“ mit allen übrigen UTL-Kartenwerten – nur für Admins sichtbar.
---- Kein Auffrischen im Takt, sonst überschriebe es das Feld beim Tippen.
+--- "Settings" tab:
+---   * at the top the loading values (inactivity when loading/unloading, cargo and/or inactivity) and the
+---     team leaders. With teams: values of the own team, the team leaders (and admins) may change them.
+---     Without teams: the same values as map values, only an admin may change them.
+---   * below "Map / server" with all other UTL map values – only visible for admins.
+--- No periodic refresh, otherwise it would overwrite the field while typing.
 local Row = require("scripts.gui.common.setting-row")
 local TeamPanel = require("scripts.gui.common.team-panel")
 local TeamConfig = require("scripts.core.team-config")
@@ -17,11 +17,11 @@ local Tab = {}
 local MOD = "UTLogistics"
 local TAG = "utl_mgr"
 
--- Einstellungen, die oben als Lade-Werte stehen
+-- settings that are shown at the top as loading values
 local LOADING = {}
 for _, entry in ipairs(TeamConfig.KEYS) do LOADING[entry.setting] = true end
 
---- Alle Karten-Einstellungen dieses Mods, sortiert wie im Einstellungsmenü.
+--- All map settings of this mod, sorted as in the settings menu.
 local function map_settings()
   local list = {}
   for _, proto in pairs(prototypes.mod_setting) do
@@ -46,7 +46,7 @@ function Tab.build(parent)
     horizontal_scroll_policy = "never" })
   pane.style.vertically_stretchable = true
   pane.style.horizontally_stretchable = true
-  -- Kästen untereinander, rechts Platz für den Scrollbalken
+  -- boxes one below the other, room for the scroll bar on the right
   local box = pane.add({ type = "flow", direction = "vertical" })
   box.style.padding = { 0, 12, 8, 0 }
   box.style.vertical_spacing = 12
@@ -54,14 +54,14 @@ function Tab.build(parent)
   local _, header, loading = Section.add(box, "")
   refs.header = header
   refs.note = note(loading)
-  refs.team = TeamPanel.build(loading, TAG, { leaders = false }) -- Leiter: Reiter „Rechte“
+  refs.team = TeamPanel.build(loading, TAG, { leaders = false }) -- leaders: "Rights" tab
 
-  -- Karte / Server: nur für Admins
+  -- map / server: only for admins
   local map_box, _, map_body = Section.add(box, { "utl-manager.settings-map" })
   refs.map_box = map_box
   note(map_body).caption = { "utl-manager.settings-map-note" }
   local map = map_body.add({ type = "table", column_count = 4 })
-  map.draw_horizontal_lines = true -- feine Linie zwischen den Zeilen
+  map.draw_horizontal_lines = true -- fine line between the rows
   map.style.horizontal_spacing = 8
   map.style.vertical_spacing = 6
   map.style.vertical_align = "center"
@@ -69,8 +69,8 @@ function Tab.build(parent)
   return refs
 end
 
---- Darf der Spieler die Lade-Werte ändern? Mit Teams: Leiter/Admin, ohne: nur Admin – dazu, wem sie das Recht
---- „Team-Werte ändern“ geben (Reiter „Rechte“).
+--- May the player change the loading values? With teams: leader/admin, without: admin only – plus whoever they give
+--- the right "Change team values" to ("Rights" tab).
 local function can_edit(player)
   if Teams.active() and Teams.can_edit(player) then return true end
   return player.admin or Rights.may(player, "team_values")
@@ -91,7 +91,7 @@ function Tab.refresh(refs, manager)
   refs.map_box.visible = admin
   if not admin then return end
   for name, r in pairs(refs.map) do
-    -- ohne Teams stehen die Lade-Werte schon oben
+    -- without teams the loading values are already at the top
     Row.set_visible(r, teams or not LOADING[name])
     local value, own = Config.value(name), Config.is_own(name)
     Row.show(r, value)
@@ -101,18 +101,18 @@ function Tab.refresh(refs, manager)
   end
 end
 
---- Änderung übernehmen (`action` = team_/map_ + value | bool | choice | reset). Liefert true bei
---- Änderung.
+--- Take over a change (`action` = team_/map_ + value | bool | choice | reset). Returns true on a
+--- change.
 function Tab.apply(refs, player, action, id, element)
   if action:match("^team_") then
     if not can_edit(player) then return false end
     return TeamPanel.apply(refs.team, player.force_index, action, id, element, not Teams.active())
   end
   local r = refs.map[id]
-  if not (r and player.admin) then return false end -- Kartenwerte nur für Admins
+  if not (r and player.admin) then return false end -- map values only for admins
   local value, ok = Row.read(action, element, r.proto)
   if not ok then return false end
-  -- ⟲: Manager-Wert weg; ist keiner gesetzt, zurück auf den Standard
+  -- ⟲: manager value removed; if none is set, back to the default
   if value == nil and not Config.is_own(id) then value = r.proto.default_value end
   if value ~= nil and Config.value(id) == value then return false end
   Config.set(id, value)

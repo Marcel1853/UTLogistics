@@ -1,7 +1,7 @@
---- Zusätzliche Signale von Add-ons für die Netz-Kombinatoren eines Netzes (Schnittstelle
---- set_network_signals). Das Add-on setzt sie, wenn sich bei ihm etwas ändert; jeder Netz-Kombinator
---- dieses Netzes (mit „verbundene Netze“ auch des Sterns) gibt sie in jedem Modus zusätzlich aus.
---- storage.addon_signals["<ort>|<netz>"][mod] = { [key] = Menge } (Ort = Oberfläche + Team).
+--- Additional signals of add-ons for the network combinators of a network (interface
+--- set_network_signals). The add-on sets them when something changes on its side; every network combinator
+--- of this network (with "linked networks" also of the star) outputs them in addition in every mode.
+--- storage.addon_signals["<place>|<network>"][mod] = { [key] = amount } (place = surface + team).
 local AddonSignals = {}
 
 local function data()
@@ -9,7 +9,7 @@ local function data()
   return storage.addon_signals
 end
 
---- Signale eines Mods für ein Netz setzen; `values` = { [key] = Menge } oder nil zum Löschen.
+--- Set the signals of a mod for a network; `values` = { [key] = amount } or nil to delete.
 function AddonSignals.set(place, network, mod, values)
   local key = place .. "|" .. network
   local by_net = data()[key] or {}
@@ -21,10 +21,10 @@ function AddonSignals.get(place, network)
   return data()[place .. "|" .. network]
 end
 
---- Zu `values` addieren (in Output.compute); `add` = dessen Hilfsfunktion.
+--- Add to `values` (in Output.compute); `add` = its helper function.
 function AddonSignals.add_into(values, place, names, add)
   local all = storage.addon_signals
-  if not all or next(all) == nil then return end -- ohne Add-on: nichts zu tun
+  if not all or next(all) == nil then return end -- no add-on: nothing to do
   for _, name in ipairs(names) do
     local by_net = all[place .. "|" .. name]
     if by_net then
@@ -35,7 +35,7 @@ function AddonSignals.add_into(values, place, names, add)
   end
 end
 
---- Einträge entfernter Mods löschen (api/addons-cleanup.lua).
+--- Delete entries of removed mods (api/addons-cleanup.lua).
 function AddonSignals.forget_missing()
   for key, by_net in pairs(data()) do
     for mod in pairs(by_net) do

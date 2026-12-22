@@ -1,7 +1,7 @@
---- Gemeinsame GUI-Bausteine im Vanilla-/flib-Stil.
+--- Shared GUI parts in the vanilla/flib style.
 local Builder = {}
 
---- Titelleiste: Überschrift, Zieh-Fläche, Schließen-Knopf.
+--- Title bar: heading, drag handle, close button.
 function Builder.titlebar(frame, caption, close_action)
   local bar = frame.add({ type = "flow", style = "flib_titlebar_flow" })
   bar.drag_target = frame
@@ -17,7 +17,7 @@ function Builder.titlebar(frame, caption, close_action)
   return bar
 end
 
---- Statuszeile wie bei Vanilla-Maschinen: farbige Lampe + Text.
+--- Status line as on vanilla machines: coloured lamp + text.
 function Builder.status(parent)
   local flow = parent.add({ type = "flow", style = "flib_indicator_flow" })
   local lamp = flow.add({ type = "sprite", style = "flib_indicator", sprite = "flib_indicator_green" })
@@ -31,7 +31,7 @@ function Builder.set_status(status, color, caption)
   status.label.caption = caption
 end
 
---- Abschnitts-Überschrift.
+--- Section heading.
 function Builder.heading(parent, caption)
   return parent.add({ type = "label", style = "caption_label", caption = caption })
 end

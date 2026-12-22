@@ -1,7 +1,8 @@
 local W = defines.wire_connector_id
 local Builder = require("__UTLogistics__/scenarios/UTL-Lasttest/builder")
 local Rounds = require("rounds")
-script.on_init(Rounds.listen) -- R36: UTL-Ereignisse
+local Util = require("__UTLogistics__/scripts/lib/util")
+script.on_init(Rounds.listen) -- R36: UTL events
 script.on_load(Rounds.listen)
 local results = {}
 local function check(name, ok, info) results[#results+1] = (ok and "PASS " or "FAIL ") .. name .. (info and (" -- " .. info) or "") end
@@ -16,7 +17,7 @@ local st = {}
 ---@field request table<string, integer>
 ---@field provide_rank table<string, integer>
 
---- UTL-Station abfragen (Remote-API); typisiert, damit der Linter die Felder kennt.
+--- Query a UTL station (remote API); typed so that the linter knows the fields.
 ---@param unit integer?
 ---@return StationInfo?
 local function station_info(unit)
@@ -26,7 +27,7 @@ script.on_nth_tick(10, function(e)
   local s = game.surfaces["nauvis"]
   local force = game.forces["player"]
   if e.tick == 10 then
-    -- Zeitlimits aus: die alten Runden füllen und leeren die Wagen selbst (erst R18 prüft sie)
+    -- time limits off: the old rounds fill and empty the wagons themselves (only R18 tests them)
     remote.call("utl", "set_map_config", "utl-load-timeout", 0)
     remote.call("utl", "set_map_config", "utl-unload-timeout", 0)
     s.request_to_generate_chunks({0,0}, 2); s.force_generate_chunk_requests()
@@ -46,20 +47,20 @@ script.on_nth_tick(10, function(e)
     sec.set_slot(1, {value={type="item", name="copper-plate", quality="normal"}, min=-1500})
     st.chest.get_wire_connector(W.circuit_red, true).connect_to(st.comb.get_wire_connector(W.combinator_input_red, true))
     st.cc.get_wire_connector(W.circuit_green, true).connect_to(st.comb.get_wire_connector(W.combinator_input_green, true))
-    -- Zuordnung per Kabel: Combinator-Ausgang → Haltestelle
+    -- assignment by wire: combinator output → train stop
     st.comb.get_wire_connector(W.combinator_output_red, true).connect_to(st.stop.get_wire_connector(W.circuit_red, true))
     s.create_entity{name="electric-energy-interface", position={9,9}, force=force}
     s.create_entity{name="medium-electric-pole", position={6,3}, force=force}
     s.create_entity{name="medium-electric-pole", position={9,7}, force=force}
-    -- UTL-Haltestelle mit Kiste direkt am Halt
+    -- UTL train stop with a chest right at the stop
     st.ustop = s.create_entity{name="utl-train-stop", position={3,-7}, direction=defines.direction.north, force=force, raise_built=true}
     check("utl-haltestelle gebaut", st.ustop ~= nil)
     st.uchest = s.create_entity{name="steel-chest", position={5,-7}, force=force}
     st.uchest.insert{name="coal", count=500}
     st.uchest.get_wire_connector(W.circuit_red, true).connect_to(st.ustop.get_wire_connector(W.circuit_red, true))
     remote.call("utl","configure_station", st.ustop.unit_number, {mode="station", provide=true, request=false, provide_threshold=100})
-    -- Forschung: ohne „Netzverbund I“ keine Verbindung, mit Stufe I genau ein Partner. Ein Partner
-    -- darf nirgends sonst Partner sein und keine eigenen Partner haben.
+    -- Research: without "Linked networks I" no link, with level I exactly one partner. A partner
+    -- must not be a partner anywhere else and must not have partners of its own.
     local surf = st.ustop.surface_index
     check("forschung: ohne netzverbund keine verbindung",
       remote.call("utl","link_networks", surf, "X", "Y") == "link-limit")
@@ -73,13 +74,13 @@ script.on_nth_tick(10, function(e)
       remote.call("utl","link_networks", surf, "Y", "Z") == "link-center-is-partner")
     remote.call("utl","unlink_networks", surf, "X", "Y")
     check("stern: verbindung gelöst", (remote.call("utl","get_network_star", surf, "X") --[[@as table]]).role == nil)
-    -- Für die übrigen Runden alles freischalten (Ladesteuerung, Zusatznetze II/III).
-    for _, name in ipairs({ "utl-train-logistics", "utl-loading-control", "utl-networks-2", "utl-networks-3" }) do
+    -- unlock everything for the remaining rounds (loading control, extra networks II/III)
+    for _, name in ipairs({ "utl-station-combinator", "utl-train-logistics", "utl-loading-control", "utl-networks-2", "utl-networks-3" }) do
       force.technologies[name].researched = true
     end
     check("station_count == 2", remote.call("utl","station_count") == 2, tostring(remote.call("utl","station_count")))
     remote.call("utl","configure_station", st.comb.unit_number, {mode="station", provide=true, request=true})
-    -- R26 Netz-Kombinator: ein Lager (Stein 700, Mindest 200) und der Kombinator selbst
+    -- R26 network combinator: a storage (stone 700, minimum 200) and the combinator itself
     force.technologies["utl-storage"].researched = true
     st.lstop = s.create_entity{name="utl-train-stop", position={3,9}, direction=defines.direction.north, force=force, raise_built=true}
     st.lchest = s.create_entity{name="steel-chest", position={5,9}, force=force}
@@ -88,13 +89,37 @@ script.on_nth_tick(10, function(e)
     remote.call("utl","configure_station", st.lstop.unit_number, {mode="storage",
       storage={limits={{signal={type="item", name="stone"}, min=200, max=1000}}}})
     st.readout = s.create_entity{name="utl-network-combinator", position={-8,1}, force=force, raise_built=true}
-    -- M4: Rechnen mit „s“ (Stapelgröße) – die Spiel-Funktion nimmt Variablen an
+    -- M4: calculating with "s" (stack size) – the game function accepts variables
     local ok_s, value_s = pcall(helpers.evaluate_expression, "2*s", { s = 50 })
     check("rechnen: 2*s mit s = 50 ergibt 100", ok_s and value_s == 100, tostring(value_s))
+    -- M5: abbreviations k, M, G in all number fields (Util.parse_number / parse_integer)
+    for _, case in ipairs({
+      { "16k", 16000 }, { "16K", 16000 }, { "2m", 2000000 }, { "2M", 2000000 }, { "1g", 1000000000 }, { "1G", 1000000000 },
+      { "1.5k", 1500 }, { ".5k", 500 }, { "1.k", 1000 }, { "1.001k", 1001 }, { "4.1M", 4100000 }, { "-2k", -2000 },
+      { " 16k ", 16000 }, { "2*16k", 32000 }, { "(1k+500)/2", 750 }, { "2k*s", 100000 }, { "3G", Util.SIGNAL_MAX },
+      { "-3G", Util.SIGNAL_MIN }, { "16000", 16000 }, { "4000*2", 8000 }, { "1e3", 1000 }, { "0x1f", 31 },
+      -- invalid
+      { "" }, { "k" }, { ".k" }, { "1kk" }, { "1ks" }, { "1T" }, { "1,5k" }, { "1e3k" }, { "1e-3k" }, { "1E-3k" }, { "0x1fk" }, { "(2)k" },
+    }) do
+      local value = Util.parse_number(case[1], { s = 50 })
+      check("zahl '" .. case[1] .. "'", value == case[2], tostring(value))
+    end
+    for _, case in ipairs({
+      { "", false, 0 }, { "  ", false, 0 }, { "abc", false, 7 }, { "1.5k", false, 1500 }, { "2.9", false, 2 },
+      { "-5", false, 0 }, { "-5k", true, -5000 }, { "-", true, 7 }, { "9G", false, Util.SIGNAL_MAX },
+    }) do
+      local value = Util.parse_integer(case[1], 7, case[2])
+      check("ganzzahl '" .. case[1] .. "'", value == case[3], tostring(value))
+    end
+    check("ganzzahl '0.29*100'", Util.parse_integer("0.29*100", 7) == 29)
+    -- without variables (station values, settings, fluids)
+    check("rechnen ohne variablen: 4000*2", Util.parse_number("4000*2") == 8000)
+    check("rechnen ohne variablen: 2*16k", Util.parse_number("2*16k") == 32000)
+    check("ganzzahl '2*s' mit s = 50", Util.parse_integer("2*s", 7, false, { s = 50 }) == 100)
     check("R26 netz-kombinator gebaut", st.readout ~= nil and remote.call("utl","get_readout", st.readout.unit_number) ~= nil)
   elseif e.tick == 180 then
-    -- R26: Bestand, Lagerbestand und Fehlmenge im Netz „default“ (Stationen oben: Eisen 2000 und
-    -- Kupfer-Bedarf 1500 am Combinator, Kohle 500 an der UTL-Haltestelle, Lager Stein 700/Mindest 200)
+    -- R26: stock, storage stock and shortage in the network "default" (stations above: iron 2000 and
+    -- copper demand 1500 at the combinator, coal 500 at the UTL train stop, storage stone 700/minimum 200)
     local unit = st.readout.unit_number
     local function values(changes)
       remote.call("utl","configure_readout", unit, changes)
@@ -115,7 +140,7 @@ script.on_nth_tick(10, function(e)
       serpent.line(v))
     v = values({ network = "anderes-netz", mode = "stock" })
     check("R26 anderes netz: nichts", next(v) == nil, serpent.line(v))
-    -- Die Werte liegen wirklich am Kombinator an (geschrieben beim Einstellen)
+    -- the values are really on the combinator (written when configuring)
     values({ network = "default", mode = "stock" })
     local section = st.readout.get_control_behavior().get_section(1)
     local written = 0
@@ -129,12 +154,12 @@ script.on_nth_tick(10, function(e)
     check("utl-halt: angebot coal 500", u and u.provide["item|coal|normal"] == 500, serpent.line(u and u.provide))
     local info = station_info(st.comb.unit_number)
     check("combinator verbindet sich nicht mit utl-halt", info and info.stop_name == st.stop.backer_name, info and tostring(info.stop_name))
-    -- Anforderung per Slot: 600 Kohle wollen, 500 liegen da → noch keine Anforderung unter Schwelle 1000
+    -- request by slot: want 600 coal, 500 are there → no request yet below threshold 1000
     remote.call("utl","configure_station", st.ustop.unit_number, {provide=false, request=true, request_threshold=50})
     remote.call("utl","set_request", st.ustop.unit_number, 1, {type="item", name="coal"}, 600)
     u = station_info(st.ustop.unit_number)
     check("slot-anforderung: bedarf coal 100", u and u.request["item|coal|normal"] == 100, serpent.line(u and u.request))
-    -- Stack-Schwelle 1 Stack Kohle (50) > Bedarf 100? nein → bleibt; 3 Stacks (150) > 100 → fällt weg
+    -- stack threshold 1 stack of coal (50) > demand 100? no → stays; 3 stacks (150) > 100 → dropped
     remote.call("utl","configure_station", st.ustop.unit_number, {request_stack_threshold=3})
     u = station_info(st.ustop.unit_number)
     check("stack-schwelle filtert bedarf", u and next(u.request) == nil, serpent.line(u and u.request))
@@ -153,13 +178,13 @@ script.on_nth_tick(10, function(e)
     check("stop entfernt -> nicht verbunden", info and info.stop_name == nil)
     st.comb.destroy()
   elseif e.tick == 240 then
-    -- nur das Lager aus R26 bleibt übrig
+    -- only the storage from R26 is left
     check("station entfernt", remote.call("utl","station_count") == 1, tostring(remote.call("utl","station_count")))
     local r = remote.call("utl","get_readout", st.readout.unit_number) --[[@as table]]
     local v = r and r.values or {}
     check("R26 abgerissene stationen zählen nicht mehr", v["item|iron-plate|normal"] == nil and v["item|coal|normal"] == nil
       and v["item|stone|normal"] == 500, serpent.line(v))
-    -- Blaupause mit Tag, Klonen
+    -- blueprint with tag, cloning
     local ghost = s.create_entity{name="entity-ghost", inner_name="utl-network-combinator", position={-8,4}, force=force,
       tags={utl_readout={network="bp-netz", mode="shortage", star=true}}}
     local _, built = ghost.revive{raise_revive=true}
@@ -174,7 +199,7 @@ script.on_nth_tick(10, function(e)
     if copy then copy.destroy() end
     st.lstop.destroy(); st.lchest.destroy()
   elseif e.tick == 250 then
-    -- Blaupause: Geist mit Tags → beim Bauen werden die Einstellungen übernommen.
+    -- Blueprint: ghost with tags → the settings are taken over when building.
     local ghost = s.create_entity{name="entity-ghost", inner_name="utl-train-stop", position={3,-3},
       direction=defines.direction.north, force=force,
       tags={utl={mode="depot", provide=true, request=true, network="bp-netz", max_trains=3}}}
@@ -182,12 +207,12 @@ script.on_nth_tick(10, function(e)
     local info = built and station_info(built.unit_number)
     check("blaupause: einstellungen übernommen", info and info.config.mode == "depot"
       and info.config.network == "bp-netz" and info.config.max_trains == 3, info and serpent.line(info.config))
-    -- Klonen: Einstellungen der Quelle übernehmen.
+    -- Cloning: take over the settings of the source.
     local copy = built and built.clone{position={3,5}, surface=s, force=force}
     local cinfo = copy and station_info(copy.unit_number)
     check("klonen: einstellungen übernommen", cinfo and cinfo.config.mode == "depot"
       and cinfo.config.network == "bp-netz", cinfo and serpent.line(cinfo.config))
-    -- Blaupause erstellen: UTL schreibt die Einstellungen als Tag hinein.
+    -- Creating a blueprint: UTL writes the settings into it as a tag.
     local inv = game.create_inventory(1)
     inv.insert{name="blueprint"}
     local bp = inv[1]
@@ -202,7 +227,7 @@ script.on_nth_tick(10, function(e)
     inv.destroy()
     if built then built.destroy() end
     if copy then copy.destroy() end
-    -- Combinator ohne Kabel: keine Verbindung (kein Umkreis mehr); mit Kabel am Ausgang: verbunden
+    -- combinator without a wire: no link (no search radius any more); with a wire at the output: linked
     st.vstop = s.create_entity{name="train-stop", position={3,-9}, direction=defines.direction.north, force=force, raise_built=true}
     st.vcomb = s.create_entity{name="utl-station-combinator", position={5,-9.5}, direction=defines.direction.east, force=force, raise_built=true}
     local vi = station_info(st.vcomb.unit_number)
@@ -213,22 +238,22 @@ script.on_nth_tick(10, function(e)
     check("combinator mit kabel am ausgang: verbunden", vi and vi.stop_name == st.vstop.backer_name, vi and tostring(vi.stop_name))
     st.vcomb.destroy(); st.vstop.destroy()
     build_train_test(s, force)
-    -- R26: ab jetzt Zugzahlen (liegen nach der ersten vollständigen Zählrunde vor; geprüft am Ende)
+    -- R26: from now on numbers of trains (available after the first complete counting round; checked at the end)
     remote.call("utl","configure_readout", st.readout.unit_number, { network = "default", mode = "trains", star = false })
   elseif e.tick > 260 and not st.done then
     watch_readouts()
     train_test_step()
   elseif st.done and not st.finished then
-    -- Hauptzugtest fertig: R27 läuft allein (ein zusätzlicher Zug stört dessen Zählungen)
+    -- main train test finished: R27 runs alone (an additional train disturbs its counts)
     if not st.r27 then
-      -- R28 Statistik: nach dem Hauptzugtest steht Eisen im Durchsatz, der Testzug hat Lieferungen
+      -- R28 statistics: after the main train test iron is in the throughput, the test train has deliveries
       local stats = remote.call("utl", "get_statistics") --[[@as table]]
       local iron = stats.goods["item|iron-plate|normal"]
       local tr = st.train and st.train.valid and stats.trains[st.train.id]
       check("R28 statistik: eisen im durchsatz der letzten stunde", iron ~= nil and iron.hour > 0, serpent.line(iron))
       check("R28 statistik: testzug mit lieferungen und auslastung", tr ~= nil and tr.deliveries >= 1 and tr.utilization > 0,
         serpent.line(tr))
-      -- je Station: was abgegeben wurde, kam auch an (Summen gleich, beide > 0)
+      -- per station: what was given away also arrived (sums equal, both > 0)
       local sent, received = 0, 0
       for _, numbers in pairs(stats.stations) do
         sent, received = sent + numbers.sent_hour, received + numbers.received_hour
@@ -241,11 +266,11 @@ script.on_nth_tick(10, function(e)
     end
     watch_wait_test()
     watch_home_test()
-    -- R31/R32 erst nach R29 (das schaltet „direkt der nächste Auftrag“ ab)
+    -- R31/R32 only after R29 (which turns off "directly the next job")
     if st.r29.done and not st.r31 then st.r31 = Rounds.build(check) end
     local r31_done = st.r31 ~= nil and Rounds.watch(st.r31, check)
-    -- R30 Depot-Ausgabe: steht der Testzug in einem Depot (es gibt mehrere „UTL-D“), zeigt sie ihn
-    -- und die freien Züge
+    -- R30 depot output: if the test train is in a depot (there are several "UTL-D"), it shows the train
+    -- and the free trains
     local r30_stop = st.train and st.train.valid and st.train.station
     if not st.r30.done and r30_stop and st.d.valid and r30_stop.backer_name == st.d.backer_name then
       local found = r30_stop.surface.find_entities_filtered{ name = "utl-depot-output", position = r30_stop.position, radius = 4 }[1]
@@ -271,8 +296,8 @@ script.on_nth_tick(10, function(e)
   end
 end)
 
--- Phase 2: echter Zug. Gerade Strecke bei x=61, Depot D (Richtung Nord), Anbieter P (Nord),
--- Abnehmer R (Süd). Laden/Entladen übernimmt der Test per Script.
+-- Phase 2: a real train. Straight line at x=61, depot D (facing north), provider P (north),
+-- requester R (south). The test does the loading/unloading by script.
 function build_train_test(s, force)
   s.request_to_generate_chunks({61,0}, 4); s.force_generate_chunk_requests()
   for _, ent in pairs(s.find_entities_filtered{area={{40,-90},{80,90}}}) do if ent.type ~= "character" then ent.destroy() end end
@@ -290,7 +315,7 @@ function build_train_test(s, force)
   st.c = stop("UTL-C", {59,45}, defines.direction.south)
   remote.call("utl","configure_station", st.c.unit_number, {mode="cleanup"})
   remote.call("utl","configure_station", st.f.unit_number, {mode="fuel"})
-  st.d2 = stop("UTL-D2", {63,-30}, defines.direction.north) -- nur Ziel für copy_settings
+  st.d2 = stop("UTL-D2", {63,-30}, defines.direction.north) -- only a target for copy_settings
   st.pcc = s.create_entity{name="constant-combinator", position={65,-60}, force=force}
   st.pcc.get_control_behavior().get_section(1).set_slot(1, {value={type="item", name="iron-plate", quality="normal"}, min=2000})
   st.pcc.get_wire_connector(W.circuit_green, true).connect_to(st.p.get_wire_connector(W.circuit_green, true))
@@ -298,7 +323,7 @@ function build_train_test(s, force)
   remote.call("utl","configure_station", st.p.unit_number, {mode="station", provide=true, request=false, provide_threshold=100})
   remote.call("utl","configure_station", st.r.unit_number, {mode="station", provide=false, request=true, request_threshold=100})
   remote.call("utl","set_request", st.r.unit_number, 1, {type="item", name="iron-plate"}, 1000)
-  -- Einstellungen kopieren (Shift-Klick): zweite Haltestelle wird ebenfalls Depot.
+  -- Copy settings (shift-click): the second train stop becomes a depot too.
   local e = stop("UTL-E", {63,-30}, defines.direction.north)
   remote.call("utl","copy_settings", st.d.unit_number, e.unit_number)
   local ei = station_info(e.unit_number)
@@ -320,8 +345,8 @@ end
 
 local CARGO = defines.inventory.cargo_wagon
 
--- Runde 12: eigenes Gleis bei x = 121. Netz „A“ und Netz „B“ sind getrennt; das Reserve-Depot
--- hat das Heimatnetz „R“ und die Zusatznetze „A“ und „B“, sein Zug bedient also beide.
+-- Round 12: own track at x = 121. Network "A" and network "B" are separate; the reserve depot
+-- has the home network "R" and the extra networks "A" and "B", so its train serves both.
 function build_network_test()
   local s, force = game.surfaces["nauvis"], game.forces["player"]
   local t = {} for x = 114, 130 do for y = -90, 90 do t[#t + 1] = { name = "concrete", position = { x, y } } end end
@@ -333,11 +358,11 @@ function build_network_test()
     e.backer_name = name
     return e
   end
-  st.pa = stop("UTL-PA", { 123, -60 }, defines.direction.north)   -- Anbieter Netz A
-  st.pb = stop("UTL-PB", { 123, -40 }, defines.direction.north)   -- Anbieter Netz B
-  st.nd = stop("UTL-RD", { 123, -10 }, defines.direction.north)   -- Reserve-Depot (R + A + B)
-  st.ra = stop("UTL-RA", { 119, 40 }, defines.direction.south)    -- Abnehmer Netz A
-  st.rb = stop("UTL-RB", { 119, 60 }, defines.direction.south)    -- Abnehmer Netz B
+  st.pa = stop("UTL-PA", { 123, -60 }, defines.direction.north)   -- provider network A
+  st.pb = stop("UTL-PB", { 123, -40 }, defines.direction.north)   -- provider network B
+  st.nd = stop("UTL-RD", { 123, -10 }, defines.direction.north)   -- reserve depot (R + A + B)
+  st.ra = stop("UTL-RA", { 119, 40 }, defines.direction.south)    -- requester network A
+  st.rb = stop("UTL-RB", { 119, 60 }, defines.direction.south)    -- requester network B
   for _, def in ipairs({ { st.pa, "iron-plate" }, { st.pb, "copper-plate" } }) do
     local cc = s.create_entity{ name = "constant-combinator", position = { def[1].position.x + 2, def[1].position.y }, force = force }
     cc.get_control_behavior().get_section(1).set_slot(1, { value = { type = "item", name = def[2], quality = "normal" }, min = 5000 })
@@ -347,7 +372,7 @@ function build_network_test()
   remote.call("utl", "configure_station", st.pb.unit_number, { mode = "station", provide = true, request = false, network = "B", provide_threshold = 100 })
   remote.call("utl", "configure_station", st.ra.unit_number, { mode = "station", provide = false, request = true, network = "A", request_threshold = 100 })
   remote.call("utl", "configure_station", st.rb.unit_number, { mode = "station", provide = false, request = true, network = "B", request_threshold = 100 })
-  -- Reserve-Depot im Netz R; R wird Zentrum eines Sterns mit den Partnern A und B
+  -- reserve depot in network R; R becomes the centre of a star with the partners A and B
   remote.call("utl", "configure_station", st.nd.unit_number, { mode = "depot", network = "R" })
   local surf = st.nd.surface_index
   local ok_a = remote.call("utl", "link_networks", surf, "R", "A")
@@ -364,7 +389,7 @@ function build_network_test()
   sch.add_record{ station = "UTL-RD", wait_conditions = {{ type = "inactivity", ticks = 300 }} }
   sch.go_to_station(1)
   remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 1000)
-  -- R26: Netz-Kombinatoren „Züge“ für A (bekommt Hilfe) und R (hilft aus); Höchstwerte werden mitgeschrieben
+  -- R26: network combinators "Trains" for A (gets help) and R (helps out); the highest values are recorded
   st.ro_a = s.create_entity{ name = "utl-network-combinator", position = { 127, -80 }, force = force, raise_built = true }
   st.ro_r = s.create_entity{ name = "utl-network-combinator", position = { 127, -78 }, force = force, raise_built = true }
   remote.call("utl", "configure_readout", st.ro_a.unit_number, { network = "A", mode = "trains" })
@@ -372,9 +397,9 @@ function build_network_test()
   st.max_borrowed, st.max_lent = 0, 0
 end
 
---- R27 Anfragen nach Wartezeit: eigenes Gleis bei x = 211, Netz „WZ“. Abnehmer B wird zuerst gebaut
---- (kleinere Nummer, bei pairs meist vorn), A meldet aber zuerst Bedarf. Der einzige Zug steht erst
---- im Handbetrieb und wird freigegeben, wenn beide warten – er muss zu A (wartet länger).
+--- R27 requests by waiting time: own track at x = 211, network "WZ". Requester B is built first
+--- (smaller number, usually first with pairs), but A reports demand first. The only train is in
+--- manual mode at first and is released once both are waiting – it has to go to A (has waited longer).
 function build_wait_test()
   local s, force = game.surfaces["nauvis"], game.forces["player"]
   local t = {} for x = 204, 220 do for y = -90, 90 do t[#t + 1] = { name = "concrete", position = { x, y } } end end
@@ -386,7 +411,7 @@ function build_wait_test()
     e.backer_name = name
     return e
   end
-  local wb = stop("UTL-WB", { 209, 40 }, defines.direction.south) -- zuerst gebaut
+  local wb = stop("UTL-WB", { 209, 40 }, defines.direction.south) -- built first
   local wa = stop("UTL-WA", { 209, 60 }, defines.direction.south)
   local wd = stop("UTL-WD", { 213, -20 }, defines.direction.north)
   local wp = stop("UTL-WP", { 213, -60 }, defines.direction.north)
@@ -398,7 +423,7 @@ function build_wait_test()
   for _, r in ipairs({ wa, wb }) do
     remote.call("utl", "configure_station", r.unit_number, { mode = "station", provide = false, request = true, network = "WZ", request_threshold = 100 })
   end
-  remote.call("utl", "set_request", wa.unit_number, 1, { type = "item", name = "iron-plate" }, 1000) -- A zuerst
+  remote.call("utl", "set_request", wa.unit_number, 1, { type = "item", name = "iron-plate" }, 1000) -- A first
   local l1 = s.create_entity{ name = "locomotive", position = { 211, 0 }, direction = defines.direction.north, force = force }
   s.create_entity{ name = "cargo-wagon", position = { 211, 7 }, direction = defines.direction.north, force = force }
   local l2 = s.create_entity{ name = "locomotive", position = { 211, 14 }, direction = defines.direction.south, force = force }
@@ -409,7 +434,7 @@ function build_wait_test()
   st.r27 = { start = game.tick, train = l1.train, wb = wb }
 end
 
---- R27 Ablauf: nach 5 s wünscht auch B, nach 15 s fährt der Zug; die erste Lieferung zählt.
+--- R27 sequence: after 5 s B has a request too, after 15 s the train leaves; the first delivery counts.
 function watch_wait_test()
   local r = st.r27
   if not r or r.done then return end
@@ -436,11 +461,11 @@ function watch_wait_test()
   end
 end
 
---- R29 Depot-Heimfahrt: kleines Netz (2 × 2 City Blocks) auf eigener Oberfläche, Abstellbahnhof
---- mit 12 Depotgleisen „HD“ und 12 Zügen, ohne Vanilla-Zuglimit (nur „max. Züge“ = 1 je Gleis),
---- ein Anbieter und ein Abnehmer. Nie dürfen zwei Züge zugleich an/auf dem Weg zu einem Depotgleis sein.
+--- R29 going home to the depot: small network (2 × 2 city blocks) on a surface of its own, yard
+--- with 12 depot tracks "HD" and 12 trains, without a vanilla train limit (only "max. trains" = 1 per track),
+--- one provider and one requester. Two trains must never be at / on the way to the same depot track at once.
 function build_home_test()
-  -- ohne „direkt der nächste Auftrag“: jeder Zug fährt nach der Lieferung heim (das wird geprüft)
+  -- without "directly the next job": every train goes home after the delivery (that is what is tested)
   remote.call("utl", "set_map_config", "utl-chaining", false)
   local built = Builder.build({ surface = "utl-selftest-home", grid = 2, vanilla_limits = false,
     depots = { { name = "HD", cars = 1, blocks = { { 0, 0 } } } },
@@ -490,7 +515,7 @@ function watch_home_test()
       r.finished = r.finished + 1
     end
   end
-  -- Heimkehr: ein Zug, der unterwegs war und wieder an einem Depotgleis „HD“ steht
+  -- return: a train that was on the way and is at a depot track "HD" again
   for _, train in pairs(r.trains) do
     if train.valid then
       local at_depot = train.state == defines.train_state.wait_station and train.station and train.station.backer_name == "HD"
@@ -511,7 +536,7 @@ function watch_home_test()
   end
 end
 
---- Höchstwerte der Kombinatoren aus build_network_test mitschreiben (R26 Netzverbund).
+--- Record the highest values of the combinators from build_network_test (R26 linked networks).
 function watch_readouts()
   if not (st.ro_a and st.ro_a.valid and st.ro_r and st.ro_r.valid) then return end
   local a = remote.call("utl", "get_readout", st.ro_a.unit_number) --[[@as table?]]
@@ -520,11 +545,11 @@ function watch_readouts()
   st.max_lent = math.max(st.max_lent, r and r.values["virtual|utl-trains-lent|normal"] or 0)
 end
 
--- Runde 20: eigenes Gleis bei x = 151 mit Depot „UTL-QD“ (Limit 2) und Cleanup „UTL-QC“
--- (Limit 1), dazu zwei Züge. Beide bekommen von Hand Ladung: UTL muss das bemerken und sie
--- nacheinander zum Cleanup schicken, nie beide gleichzeitig (Vormerkung der Wegpunkt-Fahrten).
--- Runde 25 (gleichzeitig, Gleis x = 181, Netz „M“): dasselbe mit UTLs „max. Züge“ statt Zuglimit
--- (Depot 2, Cleanup 1, kein Vanilla-Limit) – so gilt „max. Züge“ auch an Cleanup und Depot.
+-- Round 20: own track at x = 151 with depot "UTL-QD" (limit 2) and cleanup "UTL-QC"
+-- (limit 1), plus two trains. Both get cargo by hand: UTL has to notice that and send them
+-- to the cleanup one after the other, never both at once (reservation of the waypoint trips).
+-- Round 25 (at the same time, track x = 181, network "M"): the same with UTL's "max. trains" instead of the train
+-- limit (depot 2, cleanup 1, no vanilla limit) – so "max. trains" applies at cleanup and depot too.
 function build_cleanup_limit_test(x, prefix, use_max)
   local s, force = game.surfaces["nauvis"], game.forces["player"]
   local t = {} for tx = x - 7, x + 9 do for y = -90, 90 do t[#t + 1] = { name = "concrete", position = { tx, y } } end end
@@ -541,8 +566,8 @@ function build_cleanup_limit_test(x, prefix, use_max)
     e.backer_name = name
     return e
   end
-  local qd = stop(prefix .. "D", { x + 2, -20 })   -- Depot
-  local qc = stop(prefix .. "C", { x + 2, -60 })   -- Cleanup, in Fahrtrichtung dahinter
+  local qd = stop(prefix .. "D", { x + 2, -20 })   -- depot
+  local qc = stop(prefix .. "C", { x + 2, -60 })   -- cleanup, behind it in the direction of travel
   local net = prefix == "UTL-Q" and "Q" or "M"
   if use_max then
     remote.call("utl", "configure_station", qd.unit_number, { mode = "depot", network = net, max_trains = 2 })
@@ -555,8 +580,8 @@ function build_cleanup_limit_test(x, prefix, use_max)
   end
   local wagons = {}
   for i = 1, 2 do
-    -- Lok an beiden Enden, sonst kann der Zug nicht wenden (Depot liegt hinter ihm)
-    local y = 20 + (i - 1) * 35 -- beide südlich, fahren nacheinander nach Norden
+    -- a locomotive at both ends, otherwise the train cannot turn around (the depot is behind it)
+    local y = 20 + (i - 1) * 35 -- both in the south, drive north one after the other
     local loco = s.create_entity{ name = "locomotive", position = { x, y }, direction = defines.direction.north, force = force }
     local wagon = s.create_entity{ name = "cargo-wagon", position = { x, y + 7 }, direction = defines.direction.north, force = force }
     local back = s.create_entity{ name = "locomotive", position = { x, y + 14 }, direction = defines.direction.south, force = force }
@@ -572,7 +597,7 @@ function build_cleanup_limit_test(x, prefix, use_max)
   return { wagons = wagons, max = 0, deadline = 149000, qd = qd, qc = qc }
 end
 
--- Runde 10: eigenes Gleis bei x = 91 mit Flüssigkeitszug (Netzwerk „fluid“).
+-- Round 10: own track at x = 91 with a fluid train (network "fluid").
 function build_fluid_test()
   local s, force = game.surfaces["nauvis"], game.forces["player"]
   local t = {} for x = 84, 100 do for y = -90, 90 do t[#t + 1] = { name = "concrete", position = { x, y } } end end
@@ -611,8 +636,8 @@ local function set_fuel(count)
   end
 end
 
--- Runde 1: normale Lieferung. Runde 2: Zug fast leer → erst Tankstelle, dann Lieferung.
--- Runde 3: knapper Zug im Depot fährt ohne Auftrag tanken und kommt zurück.
+-- Round 1: normal delivery. Round 2: train almost empty → first fuel station, then delivery.
+-- Round 3: a train low on fuel in the depot goes refuelling without a job and comes back.
 local function delivery_round(tag, fuel)
   local d = remote.call("utl","get_deliveries")[1]
   local seen = st.seen
@@ -626,7 +651,7 @@ local function delivery_round(tag, fuel)
         for _, a in ipairs(remote.call("utl","get_alerts")) do
           if a.group == "no_train" then found = a end
         end
-        -- Standard: Warnung erst nach 5 Minuten unbedient → in den ersten Sekunden keine.
+        -- Default: alert only after 5 minutes unserved → none in the first seconds.
         check("keine „kein zug“-warnung vor ablauf der wartezeit", found == nil,
           serpent.line(remote.call("utl","get_alerts")))
       end
@@ -645,7 +670,7 @@ local function delivery_round(tag, fuel)
   end
   if fuel and d and d.state == "to_provider" and st.train.station == st.f and not seen[tag .. "fuel"] then
     seen[tag .. "fuel"] = true
-    set_fuel(150) -- volltanken → fuel_full
+    set_fuel(150) -- fill up → fuel_full
   end
   if not d and seen[tag .. "unloading"] and remote.call("utl","idle_train_count") == 1 then
     check(tag .. "lieferung abgeschlossen", remote.call("utl","delivery_count") == 0)
@@ -662,23 +687,23 @@ function train_test_step()
   if st.round == 1 then
     if delivery_round("R1 ", false) then
       st.round = 2
-      set_fuel(5) -- 5 von 150 Kohle ≈ 3 % < 25 %
+      set_fuel(5) -- 5 of 150 coal ≈ 3 % < 25 %
       remote.call("utl","set_request", st.r.unit_number, 1, {type="item", name="iron-plate"}, 1000)
     end
   elseif st.round == 2 then
     if delivery_round("R2 ", true) then
       st.round = 3
       set_fuel(5)
-      -- R3b: „Tanken bis 60 %“ – der Zug soll ohne volle Loks und vor den 30 s Inaktivität weiterfahren
+      -- R3b: "Refuel up to 60 %" – the train should drive on without full locomotives and before the 30 s of inactivity
       remote.call("utl", "set_map_config", "utl-fuel-target", 60)
-      remote.call("utl","copy_settings", st.d.unit_number, st.d2.unit_number) -- löst Depot-Prüfung aus
+      remote.call("utl","copy_settings", st.d.unit_number, st.d2.unit_number) -- triggers the depot check
       remote.call("utl","configure_station", st.d.unit_number, {mode="depot"})
     end
   elseif st.round == 3 then
     if st.train.station == st.f and not st.seen.r3fuel then
       st.seen.r3fuel = true
       check("R3 depot-zug ohne auftrag zur tankstelle", remote.call("utl","delivery_count") == 0 and remote.call("utl","idle_train_count") == 0)
-      set_fuel(100) -- 100 von 150 ≈ 67 %: über dem Ziel 60 %, aber nicht voll
+      set_fuel(100) -- 100 of 150 ≈ 67 %: above the target of 60 %, but not full
       st.r3fuel_tick = tick
     elseif st.seen.r3fuel and not st.seen.r3left and st.train.station ~= st.f then
       st.seen.r3left = true
@@ -689,7 +714,7 @@ function train_test_step()
       check("R3 nach dem tanken zurück im depot", st.train.station == st.d)
       st.round = 4
       st.wagon.get_inventory(CARGO).insert{name="copper-plate", count=300}
-      remote.call("utl","configure_station", st.d.unit_number, {mode="depot"}) -- Depot neu prüfen
+      remote.call("utl","configure_station", st.d.unit_number, {mode="depot"}) -- check the depot again
     end
   elseif st.round == 4 then
     if st.train.station == st.c and not st.seen.r4clean then
@@ -698,7 +723,7 @@ function train_test_step()
       st.wagon.get_inventory(CARGO).clear()
     elseif st.seen.r4clean and remote.call("utl","idle_train_count") == 1 then
       check("R4 nach dem cleanup frei im depot", st.train.station == st.d)
-      -- Runde 5: D nur noch für Züge bis Länge 2 (Testzug hat 3) → Umsetzen zum gleichnamigen D2.
+      -- Round 5: D only for trains up to length 2 (the test train has 3) → move to D2 with the same name.
       st.round = 5
       st.d2.backer_name = "UTL-D"
       remote.call("utl","configure_station", st.d.unit_number, {max_train_length=2})
@@ -710,10 +735,10 @@ function train_test_step()
     elseif st.seen.r5moving and remote.call("utl","idle_train_count") == 1 then
       check("R5 zug steht frei im passenden depot", st.train.station == st.d2, st.train.station and st.train.station.position.y)
       check("R5 fahrplan unverändert (nur depot-halt)", #st.train.get_schedule().get_records() == 1)
-      -- Runde 6: D2 verliert die Depot-Rolle (heißt aber weiter „UTL-D“) → Zug zieht nach D um.
+      -- Round 6: D2 loses the depot role (but is still called "UTL-D") → the train moves to D.
       st.round = 6
       remote.call("utl","configure_station", st.d.unit_number, {max_train_length=0})
-      -- erreichbares echtes Depot gleichen Namens in Fahrtrichtung (gerade Strecke ohne Schleife)
+      -- reachable real depot of the same name in the direction of travel (straight line without a loop)
       st.d3 = game.surfaces["nauvis"].create_entity{name="utl-train-stop", position={63,-45},
         direction=defines.direction.north, force=game.forces["player"], raise_built=true}
       st.d3.backer_name = "UTL-D"
@@ -726,7 +751,7 @@ function train_test_step()
       check("R6 zug verlässt haltestelle ohne depot-rolle", remote.call("utl","idle_train_count") == 0)
     elseif st.seen.r6moving and remote.call("utl","idle_train_count") == 1 then
       check("R6 zug steht frei im echten depot", st.train.station == st.d3)
-      -- Runde 7: Netzwerk „leer“ ohne Züge → Warnung „kein Zug“ erst nach 5 Minuten.
+      -- Round 7: network "leer" without trains → alert "no train" only after 5 minutes.
       st.round = 7
       local surface, force = game.surfaces["nauvis"], game.forces["player"]
       local req = surface.create_entity{name="utl-train-stop", position={59,-70}, direction=defines.direction.south, force=force, raise_built=true}
@@ -747,7 +772,7 @@ function train_test_step()
     local elapsed = game.tick - st.r7_start
     if found or elapsed > 5 * 3600 + 1800 then
       check("R7 warnung „kein zug“ nach ablauf der wartezeit", found and elapsed >= 5 * 3600, "nach " .. elapsed .. " ticks")
-      -- Runde 8: direkt der nächste Auftrag – nach dem Entladen besteht der Bedarf weiter.
+      -- Round 8: directly the next job – after unloading the demand still exists.
       st.round = 8
       remote.call("utl","set_request", st.r.unit_number, 1, {type="item", name="iron-plate"}, 1000)
     end
@@ -768,7 +793,7 @@ function train_test_step()
     end
     if not d and st.r8_first and remote.call("utl","idle_train_count") >= 1 and st.seen.r8_done == nil then
       st.seen.r8_done = true
-      -- Runde 9: mehrere Waren – Anbieter hat Eisen und Kupfer, Abnehmer braucht beides.
+      -- Round 9: several items – the provider has iron and copper, the requester needs both.
       st.round = 9
       st.pcc.get_control_behavior().get_section(1).set_slot(2, {value={type="item", name="copper-plate", quality="normal"}, min=2000})
       remote.call("utl","set_request", st.r.unit_number, 1, {type="item", name="iron-plate"}, 800)
@@ -812,9 +837,9 @@ function train_test_step()
     end
     if not d and st.seen["R10 unloading"] and st.ftrain.station == st.fd then
       check("R10 flüssigkeitszug zurück im depot", true)
-      -- Runde 11: Cleanup-Filter. Näher liegt ein Cleanup nur für Items, weiter weg eins nur für
-      -- Wasser: Restwasser muss zum Wasser-Cleanup. Danach Dampf, den keiner annimmt: Zug wartet,
-      -- bis der Filter ergänzt wird (erneuter Versuch per Heartbeat).
+      -- Round 11: cleanup filter. A cleanup for items only is closer, one for water only is further
+      -- away: leftover water has to go to the water cleanup. Then steam, which nobody accepts: the train waits
+      -- until the filter is extended (new attempt by heartbeat).
       local s, force = game.surfaces["nauvis"], game.forces["player"]
       local function stop(name, y)
         local e = s.create_entity{ name = "utl-train-stop", position = { 89, y }, direction = defines.direction.south, force = force, raise_built = true }
@@ -828,7 +853,7 @@ function train_test_step()
       remote.call("utl", "configure_station", st.fcw.unit_number, { mode = "cleanup", network = "fluid",
         cleanup = { all_items = false, all_fluids = false, items = {}, fluids = { "water" } } })
       st.fwagon.insert_fluid{ name = "water", amount = 5000 }
-      remote.call("utl", "configure_station", st.fd.unit_number, { mode = "depot" }) -- Depot neu prüfen
+      remote.call("utl", "configure_station", st.fd.unit_number, { mode = "depot" }) -- check the depot again
       st.round = 11
     end
   elseif st.round == 11 then
@@ -856,8 +881,8 @@ function train_test_step()
       st.fwagon.clear_fluid_inside()
     elseif st.seen.r11_steam_done and at == st.fd then
       check("R11 danach wieder im depot", true)
-      -- Runde 12: Ladefilter. Der Anbieter bietet Eisen und Kupfer an, bestellt wird nur Eisen –
-      -- die Wagenslots müssen auf Eisen stehen und der Rest gesperrt sein.
+      -- Round 12: wagon filters. The provider offers iron and copper, only iron is ordered –
+      -- the wagon slots have to be set to iron and the rest has to be locked.
       st.round = 12
       remote.call("utl", "set_request", st.r.unit_number, 1, { type = "item", name = "iron-plate" }, 1000)
     end
@@ -882,7 +907,7 @@ function train_test_step()
       st.seen.r12_done = true
       check("R12 nach der lieferung sind die filter wieder weg", not inv.is_filtered(), serpent.line(inv.get_filter(1)))
       check("R12 sperre wieder aufgehoben", inv.get_bar() == #inv + 1, inv.get_bar() .. " von " .. #inv)
-      -- Runde 13: eigener Filter des Spielers bleibt unangetastet.
+      -- Round 13: the player's own filter stays untouched.
       st.round = 13
       inv.set_filter(1, { name = "coal", quality = "normal", comparator = "=" })
       remote.call("utl","set_request", st.r.unit_number, 1, { type = "item", name = "iron-plate" }, 1000)
@@ -896,7 +921,7 @@ function train_test_step()
         local f = inv.get_filter(1)
         check("R13 eigener filter des spielers bleibt", f ~= nil and f.name == "coal", f and f.name or "kein filter")
         check("R13 keine sperre gesetzt", inv.get_bar() == #inv + 1, inv.get_bar() .. " von " .. #inv)
-        -- Runde 14 gleich hier: Lieferung abbrechen (Handbetrieb) → Filter müssen weg sein.
+        -- Round 14 right here: cancel the delivery (manual mode) → the filters have to be gone.
         inv.set_filter(1, nil)
         st.train.manual_mode = true
       end
@@ -907,8 +932,8 @@ function train_test_step()
         serpent.line(inv.get_filter(1)) .. " bar " .. inv.get_bar())
       remote.call("utl","set_request", st.r.unit_number, 1, nil)
       st.train.manual_mode = false
-      -- Runde 15: Auftrags-Ausgabe. Am Anbieter muss der Auftrag beim Laden positiv anliegen, am
-      -- Abnehmer beim Entladen negativ; ohne Zug am Bahnsteig keine Waren (GitHub #14).
+      -- Round 15: job output. At the provider the job has to be there with positive values while loading, at
+      -- the requester with negative values while unloading; without a train at the platform no items (GitHub #14).
       st.round = 15
       st.r15_start = tick
     end
@@ -933,7 +958,7 @@ function train_test_step()
     if d and not st.seen["R15 " .. d.state] then
       st.seen["R15 " .. d.state] = true
       if d.state == "to_provider" then
-        st.r15_sent = tick -- die Ausgabe schreibt der Heartbeat, also gleich danach prüfen
+        st.r15_sent = tick -- the heartbeat writes the output, so check right after it
       elseif d.state == "loading" then
         local p = output_signals(st.p)
         check("R15 zug am bahnsteig: nummer, länge, loks und wagen",
@@ -959,8 +984,8 @@ function train_test_step()
       local p, r = output_signals(st.p), output_signals(st.r)
       check("R15 nach der lieferung ist die ausgabe leer", p and next(p) == nil and r and next(r) == nil,
         serpent.line(p) .. " " .. serpent.line(r))
-      -- Runde 16: Zusatznetze. Eigenes Gleis bei x = 121 mit zwei getrennten Netzen „A“ und „B“
-      -- und einem Reserve-Depot (Heimatnetz „R“, Zusatznetze A und B).
+      -- Round 16: extra networks. Own track at x = 121 with two separate networks "A" and "B"
+      -- and a reserve depot (home network "R", extra networks A and B).
       build_network_test()
       st.round = 16
     end
@@ -969,7 +994,7 @@ function train_test_step()
     local cargo = st.nwagon.get_inventory(CARGO)
     if d then
       local to = d.to or ""
-      -- Be- und Entladen übernimmt der Test (wie in den anderen Runden)
+      -- the test does the loading and unloading (as in the other rounds)
       if d.state == "loading" then
         cargo.insert{ name = string.find(to, "UTL-RA", 1, true) and "iron-plate" or "copper-plate", count = 1000 }
       elseif d.state == "unloading" then
@@ -978,7 +1003,7 @@ function train_test_step()
       if string.find(to, "UTL-RA", 1, true) and not st.seen.r12_a then
         st.seen.r12_a = true
         check("R16 reserve-zug bedient netz A", d.train_id == st.ntrain.id, tostring(d.train_id))
-        -- Anfrage in A sofort zurücknehmen, sonst verkettet der Zug Lieferung an Lieferung nach A
+        -- withdraw the request in A right away, otherwise the train chains delivery after delivery to A
         remote.call("utl", "set_request", st.ra.unit_number, 1, nil)
       elseif string.find(to, "UTL-RB", 1, true) and not st.seen.r12_b then
         st.seen.r12_b = true
@@ -986,12 +1011,12 @@ function train_test_step()
         remote.call("utl", "set_request", st.rb.unit_number, 1, nil)
       end
     elseif st.seen.r12_a and not st.seen.r12_next then
-      -- Netz A fertig: jetzt Bedarf in Netz B; derselbe Zug muss auch dorthin
+      -- network A done: now demand in network B; the same train has to go there as well
       st.seen.r12_next = true
       remote.call("utl", "set_request", st.rb.unit_number, 1, { type = "item", name = "copper-plate" }, 1000)
     elseif st.seen.r12_b and st.ntrain.station == st.nd then
       check("R16 reserve-zug wieder im eigenen depot", true)
-      -- Gegenprobe: ohne Verbindung zu B darf der Reserve-Zug Netz B nicht bedienen
+      -- counter-check: without a link to B the reserve train must not serve network B
       remote.call("utl", "unlink_networks", st.nd.surface_index, "R", "B")
       remote.call("utl", "set_request", st.rb.unit_number, 1, { type = "item", name = "copper-plate" }, 1000)
       st.round = 17
@@ -1001,13 +1026,13 @@ function train_test_step()
     if tick >= st.wait_until then
       check("R17 ohne verbindung keine lieferung in netz B", remote.call("utl", "delivery_count") == 0,
         tostring(remote.call("utl", "delivery_count")))
-      -- Runde 18: Zeitlimits (5 s) mit dem Reserve-Zug in Netz A
+      -- Round 18: time limits (5 s) with the reserve train in network A
       remote.call("utl", "set_request", st.rb.unit_number, 1, nil)
       remote.call("utl", "set_map_config", "utl-load-timeout", 5)
       remote.call("utl", "set_map_config", "utl-unload-timeout", 5)
       check("R18 standard: fracht oder inaktivität", remote.call("utl", "get_team_config", "player", "timeout_mode") == "or",
         tostring(remote.call("utl", "get_team_config", "player", "timeout_mode")))
-      remote.call("utl", "set_map_config", "utl-timeout-mode", "and") -- erst „und“ prüfen
+      remote.call("utl", "set_map_config", "utl-timeout-mode", "and") -- first check "and"
       st.nwagon.get_inventory(CARGO).clear()
       remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 1000)
       st.r18 = { phase = "and" }
@@ -1018,7 +1043,7 @@ function train_test_step()
     local d = remote.call("utl", "get_deliveries")[1]
     local cargo = st.nwagon.get_inventory(CARGO)
     if r.phase == "and" then
-      -- „Fracht und Zeit“: sofort voll beladen, trotzdem erst nach 5 s los; beim Abnehmer ebenso
+      -- "Cargo and time": fully loaded at once, still only leaves after 5 s; the same at the requester
       if d and d.state == "loading" and not r.and_load then
         r.and_load = tick
         cargo.insert{ name = "iron-plate", count = 1000 }
@@ -1029,8 +1054,8 @@ function train_test_step()
         r.and_unload = tick
         r.and_id = d.id
         cargo.clear()
-        -- Anforderung weg und ab jetzt „oder“: sonst hängte die Verkettung sofort einen neuen
-        -- Auftrag (noch mit „und“) an
+        -- request gone and "or" from now on: otherwise the chaining would append a new job
+        -- (still with "and") right away
         remote.call("utl", "set_request", st.ra.unit_number, 1, nil)
         remote.call("utl", "set_map_config", "utl-timeout-mode", "or")
       elseif r.and_unload and (not d or d.id ~= r.and_id) then
@@ -1039,7 +1064,7 @@ function train_test_step()
         r.phase = "partial"
       end
     elseif r.phase == "partial" then
-      -- nur 400 von 1000 laden: der Zug muss nach 5 s mit 400 losfahren
+      -- only load 400 of 1000: the train has to leave with 400 after 5 s
       if d and d.state == "loading" and not r.loading then
         r.loading = tick
         cargo.insert{ name = "iron-plate", count = 400 }
@@ -1051,18 +1076,18 @@ function train_test_step()
         r.phase = "unload"
       end
     elseif r.phase == "unload" then
-      -- beim Abnehmer nicht entladen: nach 5 s fährt er trotzdem weiter
+      -- do not unload at the requester: it drives on anyway after 5 s
       if d and d.state == "unloading" and not r.unloading then
         r.unloading = tick
       elseif not d and r.unloading then
         local waited = tick - r.unloading
         check("R18 inaktivität entladen: weiterfahrt nach ~5 s mit rest", waited >= 280 and waited <= 700
           and cargo.get_item_count("iron-plate") > 0, waited .. " " .. cargo.get_item_count("iron-plate"))
-        cargo.clear() -- Rest „ausräumen“, damit der Zug wieder frei wird
+        cargo.clear() -- "clear out" the rest so that the train becomes free again
         r.phase = "empty"
       end
     elseif r.phase == "empty" then
-      -- leerer Anbieter: nichts laden → nach 5 s Abbruch statt Fahrt zum Abnehmer
+      -- empty provider: load nothing → cancelled after 5 s instead of a trip to the requester
       if d and d.state == "loading" and not r.empty then
         r.empty = tick
       elseif not d and r.empty then
@@ -1072,7 +1097,7 @@ function train_test_step()
         end
         check("R18 leerer anbieter: lieferung abgebrochen", canceled and tick - r.empty <= 700, tostring(tick - r.empty))
         remote.call("utl", "set_request", st.ra.unit_number, 1, nil)
-        -- Runde 19: Teams getrennt – Abnehmer des Teams „blau“ im selben Netz „A“
+        -- Round 19: teams separated – requester of the team "blau" in the same network "A"
         local blau = game.forces["blau"] or game.create_force("blau")
         local s = game.surfaces["nauvis"]
         st.blue = s.create_entity{ name = "utl-train-stop", position = { 119, 20 }, direction = defines.direction.south,
@@ -1081,10 +1106,10 @@ function train_test_step()
         remote.call("utl", "configure_station", st.blue.unit_number,
           { mode = "station", provide = false, request = true, network = "A", request_threshold = 100 })
         remote.call("utl", "set_request", st.blue.unit_number, 1, { type = "item", name = "iron-plate" }, 1000)
-        -- Verbindungen je Team: „blau“ kann A ↔ B verbinden, obwohl bei „player“ R ↔ A besteht
+        -- links per team: "blau" can link A ↔ B although "player" has R ↔ A
         local surf = st.blue.surface_index
         check("R19 netzverbindungen je team getrennt",
-          remote.call("utl", "link_networks", surf, "A", "B", "blau") == "link-limit" -- blau hat keine Forschung
+          remote.call("utl", "link_networks", surf, "A", "B", "blau") == "link-limit" -- blau has no research
           and (remote.call("utl", "get_network_star", surf, "A", "blau") --[[@as table]]).role == nil
           and (remote.call("utl", "get_network_star", surf, "A") --[[@as table]]).role == "partner",
           serpent.line(remote.call("utl", "get_network_star", surf, "A")))
@@ -1108,15 +1133,15 @@ function train_test_step()
       st.round = 20
     end
   elseif st.round == 20 then
-    -- Zuglimit am Cleanup: UTL fährt per Wegpunkt, deshalb muss es die unterwegs befindlichen
-    -- Züge selbst mitzählen. Nie mehr als „Limit“ dort stehend + unterwegs.
-    -- R20 (Zuglimit) und R25 („max. Züge“) laufen gleichzeitig auf eigenen Gleisen
+    -- Train limit at the cleanup: UTL drives by waypoint, so it has to count the trains on the
+    -- way itself. Never more than "limit" standing there + on the way.
+    -- R20 (train limit) and R25 ("max. trains") run at the same time on tracks of their own
     local function watch(r)
       local here = r.qc.trains_count + remote.call("utl", "pending_trains", r.qc.unit_number)
       if here > r.max then r.max = here end
       local depot = r.qd.trains_count + remote.call("utl", "pending_trains", r.qd.unit_number)
       if depot > (r.depot_max or 0) then r.depot_max = depot end
-      -- Das Cleanup leert der Test selbst (im Spiel machen das Greifarme)
+      -- the test empties the cleanup itself (in the game inserters do that)
       for _, wagon in ipairs(r.wagons) do
         if wagon.valid and wagon.train.station == r.qc then wagon.get_inventory(CARGO).clear() end
       end
@@ -1124,8 +1149,8 @@ function train_test_step()
       for _, wagon in ipairs(r.wagons) do
         if wagon.valid and wagon.get_inventory(CARGO).is_empty() then r.empty = r.empty + 1 end
       end
-      -- Genug geprüft, sobald ein Zug von selbst geleert wurde: dass UTL die Fahrt überhaupt
-      -- vergibt (sonst wäre das Limit trivial eingehalten) und dass nie zwei gleichzeitig dürfen.
+      -- Checked enough as soon as one train has been emptied by itself: that UTL assigns the trip
+      -- at all (otherwise the limit would be kept trivially) and that two are never allowed at once.
       return (r.empty >= 1 and r.max >= 1) or tick >= r.deadline
     end
     local r, r25 = st.r20, st.r25
@@ -1142,14 +1167,14 @@ function train_test_step()
         r25.empty .. " von 2 geleert, max " .. r25.max)
       check("R25 max. züge am depot eingehalten (ohne zuglimit)", (r25.depot_max or 0) <= 2,
         "höchstens " .. tostring(r25.depot_max) .. " gleichzeitig")
-      -- Runde 21: Nachladen. Ohne Zeitlimit wartet der Zug am Anbieter, solange die Ladeliste
-      -- nicht voll ist – so lässt sich in Ruhe prüfen, ob der neue Bedarf dort landet.
+      -- Round 21: top up. Without a time limit the train waits at the provider as long as the manifest
+      -- is not full – so there is time to check whether the new demand ends up there.
       remote.call("utl", "set_map_config", "utl-load-timeout", 0)
       remote.call("utl", "set_map_config", "utl-unload-timeout", 0)
       remote.call("utl", "set_map_config", "utl-top-up", true)
       st.nwagon.get_inventory(CARGO).clear()
-      -- Frischer Zug am Reserve-Gleis: der alte findet nach R18/R20 keinen Weg mehr zurück
-      -- (no_path), und ein Zug ohne Depot gilt nicht als frei.
+      -- Fresh train on the reserve track: the old one finds no way back after R18/R20
+      -- (no_path), and a train without a depot does not count as free.
       if st.ntrain.valid then
         for _, wagen in pairs(st.ntrain.carriages) do wagen.destroy() end
       end
@@ -1176,8 +1201,8 @@ function train_test_step()
     local r = st.r21
     local list = remote.call("utl", "get_deliveries") --[[@as table]]
     local KEY = "item|iron-plate|normal"
-    -- Nur Lieferungen an den Abnehmer dieser Runde zählen: nach dem Entladen hängt UTL dem Zug
-    -- sofort den nächsten Auftrag an (Verkettung), der sonst mit dem alten verwechselt wird.
+    -- Only count deliveries to the requester of this round: after unloading UTL appends the next
+    -- job to the train right away (chaining), which would otherwise be mistaken for the old one.
     local d, mine = nil, {}
     for _, entry in pairs(list) do
       if entry.requester == st.ra.unit_number then
@@ -1194,7 +1219,7 @@ function train_test_step()
     if r.phase == "wait" then
       if d and (d.state == "to_provider" or d.state == "loading") then
         r.id, r.first = d.id, d.manifest[KEY] or 0
-        -- Bedarf wächst, während der Zug schon unterwegs/am Anbieter ist
+        -- demand grows while the train is already on the way / at the provider
         remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 1500)
         r.phase = "grow"
         r.deadline = tick + 3600
@@ -1213,7 +1238,7 @@ function train_test_step()
       if d and d.id == r.id and menge > r.first then
         check("R21 nachladen: ladeliste der laufenden lieferung wächst", true, r.first .. " -> " .. menge)
         check("R21 nachladen: kein zweiter zug losgeschickt", #mine == 1, tostring(#mine))
-        -- Wartebedingung am Anbieter-Halt muss die neue Menge verlangen
+        -- the wait condition at the provider stop has to demand the new amount
         local wanted = nil
         local schedule = st.ntrain.valid and st.ntrain.get_schedule()
         if schedule then
@@ -1228,7 +1253,7 @@ function train_test_step()
         end
         check("R21 nachladen: wartebedingung am anbieter angepasst", wanted == menge,
           tostring(wanted) .. " statt " .. tostring(menge))
-        -- Nächster Fall: eine zweite Ware kommt dazu. Der Anbieter bietet ab jetzt auch Kupfer.
+        -- Next case: a second item is added. The provider offers copper too from now on.
         local s21 = game.surfaces["nauvis"]
         local umkreis = { { st.pa.position.x, st.pa.position.y - 3 }, { st.pa.position.x + 5, st.pa.position.y + 3 } }
         local cc = s21.find_entities_filtered({ name = "constant-combinator", area = umkreis })[1]
@@ -1254,7 +1279,7 @@ function train_test_step()
         check("R21 nachladen: zweite ware kommt auf dieselbe ladeliste", kupfer == 800, tostring(kupfer))
         check("R21 nachladen: erste ware bleibt erhalten", eisen == r.grown,
           tostring(eisen) .. " statt " .. tostring(r.grown))
-        -- Nächster Fall: mehr Bedarf als in den Zug passt (1 Wagen = 40 Slots × 100 = 4000)
+        -- Next case: more demand than fits into the train (1 wagon = 40 slots × 100 = 4000)
         remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 20000)
         r.phase = "cap"
         r.deadline = tick + 3600
@@ -1268,7 +1293,7 @@ function train_test_step()
         st.done = true
       end
     elseif r.phase == "cap" then
-      -- Der Wagen hat 40 Slots à 100 Stück. Eisen und Kupfer zusammen dürfen sie nicht sprengen.
+      -- The wagon has 40 slots of 100 each. Iron and copper together must not exceed them.
       local eigene = by_id(r.id)
       local eisen = eigene and eigene.manifest[KEY] or 0
       local kupfer = eigene and eigene.manifest["item|copper-plate|normal"] or 0
@@ -1277,7 +1302,7 @@ function train_test_step()
         check("R21 nachladen: nicht mehr als in den Zug passt", slots == 40,
           slots .. " Slots (" .. eisen .. " Eisen, " .. kupfer .. " Kupfer)")
         check("R21 nachladen: immer noch nur ein Zug", #mine == 1, tostring(#mine))
-        -- Jetzt wirklich beladen: der Zug muss abfahren und die Lieferung sauber abschließen
+        -- Now really load: the train has to leave and finish the delivery cleanly
         local inv = st.nwagon.get_inventory(CARGO)
         inv.insert{ name = "iron-plate", count = eisen }
         if kupfer > 0 then inv.insert{ name = "copper-plate", count = kupfer } end
@@ -1291,21 +1316,21 @@ function train_test_step()
     elseif r.phase == "deliver" then
       local eigene = by_id(r.id)
       if eigene and eigene.state == "unloading" then
-        st.nwagon.get_inventory(CARGO).clear() -- der Abnehmer hat keine Greifarme
+        st.nwagon.get_inventory(CARGO).clear() -- the requester has no inserters
       elseif not eigene then
         local ra = station_info(st.ra.unit_number)
         check("R21 nachgeladene lieferung sauber abgeschlossen", true)
-        -- Reservierungen müssen weg sein: der Abnehmer fragt wieder die volle Menge an
+        -- reservations have to be gone: the requester requests the full amount again
         check("R21 nach dem entladen keine reste in den reservierungen",
           ra ~= nil and (ra.request[KEY] or 0) > 0, serpent.line(ra and ra.request))
-        -- Gegenprobe: mit ausgeschaltetem Nachladen darf die Ladeliste nicht wachsen.
-        -- Erst alles zur Ruhe bringen, sonst startet die nächste Lieferung gleich mit voller
-        -- Ladung (dann könnte auch mit Nachladen nichts mehr dazukommen).
+        -- Counter-check: with topping up turned off the manifest must not grow.
+        -- First let everything come to rest, otherwise the next delivery starts with a full
+        -- load right away (then nothing could be added even with topping up).
         remote.call("utl", "set_map_config", "utl-top-up", false)
         remote.call("utl", "set_request", st.ra.unit_number, 1, nil)
         remote.call("utl", "set_request", st.ra.unit_number, 2, nil)
-        -- Zeitlimit kurz wieder an: der verkettete Auftrag wartet sonst ewig auf Ladung,
-        -- die im Test niemand einfüllt.
+        -- time limit on again for a moment: otherwise the chained job waits forever for cargo
+        -- that nobody fills in during the test.
         remote.call("utl", "set_map_config", "utl-load-timeout", 5)
         st.nwagon.get_inventory(CARGO).clear()
         r.phase = "off-idle"
@@ -1316,10 +1341,10 @@ function train_test_step()
         st.done = true
       end
     elseif r.phase == "off-idle" then
-      -- warten, bis keine Lieferung mehr an diesem Abnehmer läuft
-      -- Laufende Fahrten zu Ende bringen: beim Anbieter beladen, beim Abnehmer leeren.
-      -- Ein nachträglich gesetztes Zeitlimit hilft hier nicht, die Wartebedingungen stehen
-      -- schon im Fahrplan.
+      -- wait until no delivery is running at this requester any more
+      -- Finish running trips: load at the provider, empty at the requester.
+      -- A time limit set afterwards does not help here, the wait conditions are
+      -- already in the schedule.
       for _, entry in pairs(mine) do
         if entry.state == "loading" then
           for key, menge in pairs(entry.manifest) do
@@ -1331,7 +1356,7 @@ function train_test_step()
       end
       if #mine == 0 then
         st.nwagon.get_inventory(CARGO).clear()
-        remote.call("utl", "set_map_config", "utl-load-timeout", 0) -- für die Gegenprobe wieder aus
+        remote.call("utl", "set_map_config", "utl-load-timeout", 0) -- off again for the counter-check
         remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 500)
         r.id = nil
         r.phase = "off-wait"
@@ -1358,9 +1383,9 @@ function train_test_step()
         check("R21 mit abgeschaltetem nachladen bleibt die ladeliste gleich",
           menge == r.first and r.first < 4000,
           tostring(r.first) .. " -> " .. tostring(menge) .. " (Zug fasst 4000)")
-        -- Runde 22: Cleanup gibt zurück. Erst alles zur Ruhe bringen, dann kurze Zeitlimits:
-        -- eine Fahrt ohne Ladung bricht nach 5 s von selbst ab, so lässt sich Anbieter-Wahl um
-        -- Anbieter-Wahl prüfen.
+        -- Round 22: cleanup gives back. First let everything come to rest, then short time limits:
+        -- a trip without cargo cancels itself after 5 s, so one choice of provider after the
+        -- other can be checked.
         remote.call("utl", "set_request", st.ra.unit_number, 1, nil)
         remote.call("utl", "set_request", st.ra.unit_number, 2, nil)
         remote.call("utl", "set_map_config", "utl-load-timeout", 5)
@@ -1370,11 +1395,11 @@ function train_test_step()
       end
     end
   elseif st.round == 22 then
-    -- Das Reserve-Gleis ist ein Sackgleis ohne Wendeschleife: Haltestellen nur in Fahrtrichtung
-    -- anfahren und keine Fahrt am Anbieter abbrechen lassen (sonst findet der Zug nicht mehr
-    -- „richtig herum“ ins Depot, no_path). Der Test bringt deshalb jede Fahrt selbst zu Ende.
-    -- Aufbau: Depot RD (nordwärts, y -9) · Cleanup RC als Anbieter (südwärts, y 28, vor dem
-    -- Abnehmer) · Abnehmer RA (südwärts, y 40) · Cleanup RC2 für die Restladung (südwärts, y 50).
+    -- The reserve track is a dead end without a loop: only go to train stops in the direction of
+    -- travel and do not let a trip be cancelled at the provider (otherwise the train no longer gets
+    -- into the depot "the right way round", no_path). So the test finishes every trip itself.
+    -- Layout: depot RD (northbound, y -9) · cleanup RC as a provider (southbound, y 28, in front of the
+    -- requester) · requester RA (southbound, y 40) · cleanup RC2 for the leftover cargo (southbound, y 50).
     local r = st.r22
     local list = remote.call("utl", "get_deliveries") --[[@as table]]
     local d = nil
@@ -1389,7 +1414,7 @@ function train_test_step()
       check(name, false, info)
       st.done = true
     end
-    --- Fahrt zu Ende bringen: am Anbieter das Bestellte einladen, am Abnehmer leeren.
+    --- Finish a trip: load what was ordered at the provider, empty at the requester.
     local function feed(entry)
       if not inv then return end
       r.fed = r.fed or {}
@@ -1417,10 +1442,10 @@ function train_test_step()
         end
         st.rc = stop22("UTL-RC", 28)
         st.rc2 = stop22("UTL-RC2", 50)
-        -- ein Konstant-Kombinator spielt den Kisteninhalt des Cleanups RC
+        -- a constant combinator plays the chest contents of the cleanup RC
         st.rc_cc = s22.create_entity{ name = "constant-combinator", position = { 116, 28 }, force = f22 }
-        -- Kupfer statt Eisen: Eisen blieb in R18 an RA als Rest übrig und ist für Cleanups dorthin
-        -- noch gesperrt (Rückweg-Sperre, 5 min) – das würde den Rang-Test verfälschen
+        -- Copper instead of iron: in R18 iron was left over at RA and is still blocked for cleanups
+        -- going there (way-back block, 5 min) – that would distort the rank test
         st.rc_cc.get_control_behavior().get_section(1).set_slot(1,
           { value = { type = "item", name = "copper-plate", quality = "normal" }, min = 3000 })
         st.rc_cc.get_wire_connector(W.circuit_green, true).connect_to(st.rc.get_wire_connector(W.circuit_green, true))
@@ -1468,9 +1493,9 @@ function train_test_step()
           .. " " .. serpent.line(list))
       end
     elseif r.phase == "leftover" then
-      -- Am Cleanup RC 500 Kupfer laden; der Abnehmer nimmt nur 300 ab: 200 bleiben als Rest im
-      -- Zug → Rückweg-Sperre für Kupfer an diesem Abnehmer. (Fremde Ware lässt sich nicht als Rest
-      -- unterschieben: die Wagenfilter lassen nur das Bestellte in den Wagen.)
+      -- Load 500 copper at the cleanup RC; the requester only takes 300: 200 stay in the train as
+      -- a leftover → way-back block for copper at this requester. (Foreign items cannot be slipped in as a
+      -- leftover: the wagon filters only let what was ordered into the wagon.)
       local own = nil
       for _, entry in pairs(list) do if entry.id == r.id then own = entry end end
       if own and own.state == "loading" and not r.loaded and inv then
@@ -1481,7 +1506,7 @@ function train_test_step()
         request(nil)
         r.unloaded = true
       end
-      -- Rest am Cleanup RC2 (hinter dem Abnehmer) – dort leert der Test den Wagen
+      -- leftover at the cleanup RC2 (behind the requester) – the test empties the wagon there
       if st.ntrain.valid and st.ntrain.station then
         r.visits = r.visits or {}
         r.visits[st.ntrain.station.backer_name] = true
@@ -1491,7 +1516,7 @@ function train_test_step()
         inv.clear()
       end
       if r.cleaned and not own and #list == 0 and at_depot and inv and inv.is_empty() then
-        -- Kupfer hat jetzt nur noch der Cleanup RC: dem normalen Anbieter PA das Kupfer nehmen
+        -- only the cleanup RC has copper now: take the copper away from the normal provider PA
         local umkreis = { { st.pa.position.x, st.pa.position.y - 3 }, { st.pa.position.x + 5, st.pa.position.y + 3 } }
         local pa_cc = game.surfaces["nauvis"].find_entities_filtered({ name = "constant-combinator", area = umkreis })[1]
         if pa_cc then pa_cc.get_control_behavior().get_section(1).clear_slot(2) end
@@ -1507,11 +1532,11 @@ function train_test_step()
       if d then
         fail("R22 rückweg-sperre: cleanup bringt den rest nicht gleich zurück", "lieferung von " .. tostring(d.from))
       elseif tick >= r.deadline then
-        -- aussagekräftig nur, wenn der Zug die ganze Zeit frei war
+        -- only meaningful if the train was free the whole time
         check("R22 rückweg-sperre: cleanup bringt den rest nicht gleich zurück",
           remote.call("utl", "idle_train_count") >= 1, "frei=" .. remote.call("utl", "idle_train_count"))
         request(nil)
-        -- Runde 23: Auftrags-Ausgabe meldet Laden und Entladen (Signale utl-loading/utl-unloading)
+        -- Round 23: the job output reports loading and unloading (signals utl-loading/utl-unloading)
         remote.call("utl", "set_request", st.ra.unit_number, 1, { type = "item", name = "iron-plate" }, 500)
         st.r23 = { phase = "output", deadline = tick + 7200 }
         st.round = 23
@@ -1535,7 +1560,7 @@ function train_test_step()
         if entry.requester == st.ra.unit_number then d = entry end
       end
       local inv = st.nwagon.valid and st.nwagon.get_inventory(CARGO)
-      -- „Züge unterwegs hierher“: am Anbieter während der Anfahrt, am Abnehmer nach dem Laden
+      -- "Trains on their way here": at the provider during the approach, at the requester after loading
       if d and d.state == "to_provider" and output_of(st.pa)["utl-trains-incoming"] == 1 then r.seen_in_p = true end
       if d and d.state == "to_requester" and output_of(st.ra)["utl-trains-incoming"] == 1 then r.seen_in_r = true end
       if d and d.state == "loading" and not r.seen_load then
@@ -1555,7 +1580,7 @@ function train_test_step()
       if r.seen_load and r.seen_unload then
         check("R23 züge unterwegs hierher: anbieter und abnehmer", r.seen_in_p and r.seen_in_r,
           "anbieter " .. tostring(r.seen_in_p) .. ", abnehmer " .. tostring(r.seen_in_r))
-        -- Runde 24: Lager
+        -- Round 24: storage
         st.r24 = { phase = "setup" }
         st.round = 24
       elseif tick >= r.deadline then
@@ -1568,7 +1593,7 @@ function train_test_step()
     local r = st.r24
     local KEY = "item|iron-plate|normal"
     local function limits(stop, stock_iron, stock_copper)
-      -- Bestand über einen Konstant-Kombinator (grün an die Haltestelle)
+      -- stock via a constant combinator (green to the train stop)
       local section = stop.cc.get_control_behavior().get_section(1)
       section.set_slot(1, { value = { type = "item", name = "iron-plate", quality = "normal" }, min = stock_iron })
       if stock_copper and stock_copper > 0 then
@@ -1580,8 +1605,8 @@ function train_test_step()
     local list = remote.call("utl", "get_deliveries") --[[@as table]]
     local inv = st.nwagon.valid and st.nwagon.get_inventory(CARGO)
     if r.phase == "setup" then
-      -- Lager S1 (südwärts, y 70) und S2 (y 76). Die Regeln erst im Netz „Z“ prüfen, in dem kein Zug
-      -- fährt – sonst startet UTL schon hier (richtig) Lieferungen. Bestand per Konstant-Kombinator.
+      -- Storage S1 (southbound, y 70) and S2 (y 76). First check the rules in network "Z", where no train
+      -- runs – otherwise UTL already starts deliveries here (correctly). Stock via a constant combinator.
       local s24, f24 = game.surfaces["nauvis"], game.forces["player"]
       local function storage_stop(name, y)
         local e = s24.create_entity{ name = "utl-train-stop", position = { 119, y }, direction = defines.direction.south,
@@ -1619,7 +1644,7 @@ function train_test_step()
       local s1 = station_info(st.s1.unit)
       check("R24 lager über höchst bietet wie ein normaler anbieter an",
         s1 ~= nil and s1.provide[KEY] == 3000 and s1.provide_rank[KEY] == 1, serpent.line(s1 and { s1.provide, s1.provide_rank }))
-      -- Zwei Lager in der Ruhezone, jetzt im Zugnetz R: nichts darf passieren
+      -- two storages in the quiet zone, now in the train network R: nothing must happen
       limits(st.s1, 2000)
       limits(st.s2, 2000)
       remote.call("utl", "configure_station", st.s1.unit, { network = "R" })
@@ -1633,13 +1658,13 @@ function train_test_step()
       end
       if tick >= r.deadline then
         check("R24 zwei lager in der ruhezone schieben nichts hin und her", r.calm_broken == nil, tostring(r.calm_broken))
-        -- Lager S2 unter Mindest, Eisen hat sonst nur S1 (dem Anbieter PA das Eisen nehmen)
+        -- storage S2 below the minimum, otherwise only S1 has iron (take the iron away from the provider PA)
         local umkreis = { { st.pa.position.x, st.pa.position.y - 3 }, { st.pa.position.x + 5, st.pa.position.y + 3 } }
         local pa_cc = game.surfaces["nauvis"].find_entities_filtered({ name = "constant-combinator", area = umkreis })[1]
         if pa_cc then pa_cc.get_control_behavior().get_section(1).clear_slot(1) end
         limits(st.s2, 500)
-        -- zweite Ware: Stahl hat nur S1 (Grenze 0/…, bietet alles an), S2 braucht Stahl (Mindest 100) –
-        -- die Ladeliste muss beides enthalten (für Lager gilt nicht die allgemeine Bedarfs-Schwelle)
+        -- second item: only S1 has steel (limit 0/…, offers everything), S2 needs steel (minimum 100) –
+        -- the manifest has to contain both (the general request threshold does not apply to storages)
         st.s1.cc.get_control_behavior().get_section(1).set_slot(3,
           { value = { type = "item", name = "steel-plate", quality = "normal" }, min = 1500 })
         remote.call("utl", "configure_station", st.s1.unit, { storage = { limits = {
@@ -1661,7 +1686,7 @@ function train_test_step()
           (d.manifest["item|steel-plate|normal"] or 0) == 300, serpent.line(d.manifest))
         r.id = d.id
       end
-      -- Fahrt zu Ende bringen (Sackgleis: S1 und S2 liegen in Fahrtrichtung hinter dem Depot)
+      -- finish the trip (dead end: S1 and S2 are behind the depot in the direction of travel)
       for _, entry in pairs(list) do
         if entry.id == r.id and inv then
           if entry.state == "loading" and not r.loaded then
@@ -1672,7 +1697,7 @@ function train_test_step()
             end
           elseif entry.state == "unloading" then
             inv.clear()
-            limits(st.s2, 2000) -- „angekommen“: S2 ist wieder in der Ruhezone
+            limits(st.s2, 2000) -- "arrived": S2 is in the quiet zone again
           end
         end
       end
@@ -1692,7 +1717,7 @@ function train_test_step()
     st.done = true
   end
   if st.done and not st.readout_trains_checked then
-    -- R26 Züge: der Zug des Zugtests hat sein Heimatdepot „UTL-D“ im Netz „default“
+    -- R26 trains: the train of the train test has its home depot "UTL-D" in the network "default"
     st.readout_trains_checked = true
     local unit = st.readout and st.readout.valid and st.readout.unit_number
     local r = unit and remote.call("utl","get_readout", unit) --[[@as table]]

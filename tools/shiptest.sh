@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Schiffstest: UTL mit Cargo Ships headless (eigener Datenordner). Braucht cargo-ships,
-# cargo-ships-graphics und Robot256Lib als Zip im normalen Mod-Ordner – sie werden nur verlinkt,
-# nie verändert.
+# Ship test: UTL with Cargo Ships headless (own data folder). Needs cargo-ships,
+# cargo-ships-graphics and Robot256Lib as zips in the normal mod folder – they are only linked,
+# never changed.
 set -euo pipefail
 
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"

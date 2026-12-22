@@ -1,6 +1,6 @@
---- Einstellungen kopieren wie in Vanilla: Shift + Rechtsklick auf eine UTL-Station,
---- Shift + Linksklick auf eine andere. Übernimmt Rolle, Netzwerk, alle Werte und die
---- Anforderungs-Slots. Funktioniert zwischen UTL-Haltestellen und zwischen Combinators.
+--- Copy settings as in vanilla: Shift + right click on a UTL station,
+--- Shift + left click on another one. Takes over role, network, all values and the
+--- request slots. Works between UTL train stops and between combinators.
 local Events = require("scripts.core.events")
 local Registry = require("scripts.stations.registry")
 local Reader = require("scripts.stations.reader")
@@ -10,7 +10,7 @@ local util = require("util")
 
 local Paste = {}
 
---- Einstellungen (Kopie von `config`) auf `station` anwenden – für Shift-Klick und Blaupausen.
+--- Apply settings (copy of `config`) to `station` – for Shift click and blueprints.
 function Paste.apply(station, config)
   local cfg = util.table.deepcopy(config)
   Fields.fill(cfg)
@@ -20,7 +20,7 @@ function Paste.apply(station, config)
   Registry.config_changed(station)
 end
 
---- Einstellungen von Station `source` auf Station `destination` übertragen.
+--- Transfer the settings of station `source` to station `destination`.
 function Paste.copy(source, destination)
   if source == destination then return false end
   Paste.apply(destination, source.config)
@@ -32,7 +32,7 @@ local function station_of(entity)
   return Registry.get(entity.unit_number)
 end
 
--- Kommt nur bei Spieler-Aktionen (headless ohne Spieler nicht auslösbar).
+-- Only happens with player actions (cannot be triggered headless without a player).
 Events.on(defines.events.on_entity_settings_pasted, function(event)
   local source = station_of(event.source)
   local destination = station_of(event.destination)

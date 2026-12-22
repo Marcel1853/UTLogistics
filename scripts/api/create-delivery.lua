@@ -1,5 +1,5 @@
---- Normale UTL-Lieferung auf Wunsch eines Add-ons anlegen (Schnittstelle create_delivery). Sie läuft
---- danach wie jede andere: Reservierungen, Ladefilter, Statistik, Ereignisse.
+--- Create a normal UTL delivery at the request of an add-on (interface create_delivery). After that it runs
+--- like any other: reservations, wagon filters, statistics, events.
 local Registry = require("scripts.stations.registry")
 local Deliveries = require("scripts.deliveries.deliveries")
 local Depot = require("scripts.trains.depot")
@@ -14,7 +14,7 @@ local function usable_stop(station)
   return stop and stop.valid and stop.connected_rail and stop or nil
 end
 
---- Freier UTL-Zug für die Fahrt: der genannte (`train_id`) oder der nächste zum Anbieter.
+--- Free UTL train for the trip: the given one (`train_id`) or the nearest to the provider.
 local function pick_train(provider, requester, key, train_id)
   local p_cfg, r_cfg = provider.config, requester.config
   local function fits(record)
@@ -40,8 +40,8 @@ local function pick_train(provider, requester, key, train_id)
 end
 
 --- `spec` = { provider = unit, requester = unit, type = "item" | "fluid", name, quality, amount,
---- train = Zug-ID (optional) }. Liefert die Lieferungs-ID oder nil und einen Grund („bad-spec“,
---- „bad-station“, „not-enough“, „no-train“, „unreachable“, „schedule“).
+--- train = train ID (optional) }. Returns the delivery ID or nil and a reason ("bad-spec",
+--- "bad-station", "not-enough", "no-train", "unreachable", "schedule").
 function CreateDelivery.create(spec)
   if type(spec) ~= "table" or type(spec.name) ~= "string" or type(spec.amount) ~= "number" or spec.amount < 1 then
     return nil, "bad-spec"

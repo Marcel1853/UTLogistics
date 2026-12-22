@@ -1,13 +1,13 @@
---- Weltraumaufzüge von Space Exploration: welche es gibt, wo ihre Haltestellen stehen und welche
---- Netze über sie liefern dürfen. Ein Aufzug steht auf einem Planeten, sein Gegenstück im Orbit
---- desselben Planeten; jede Seite hat eine eigene Haltestelle („… ↑“ unten, „… ↓“ oben).
+--- Space elevators of Space Exploration: which ones exist, where their train stops are and which
+--- networks may deliver through them. An elevator stands on a planet, its counterpart in the orbit
+--- of the same planet; each side has a train stop of its own ("… ↑" below, "… ↓" above).
 ---
 --- storage.elevators = { by_unit = { [unit] = { main, stop, opposite = unit, place, ok } } }
----   je Seite ein Eintrag; `ok` = fertig gebaut und mit Strom (nur dann fahren Züge durch).
---- storage.elevator_networks = { [force_index] = { [netz] = true } }
----   Schalter „über den Aufzug liefern“ je Team und Netz (Standard aus). Er gilt für das
----   gleichnamige Netz auf beiden Seiten.
---- Ohne SE bleibt alles leer; nichts davon läuft.
+---   one entry per side; `ok` = fully built and powered (only then trains go through).
+--- storage.elevator_networks = { [force_index] = { [network] = true } }
+---   switch "deliver via the elevator" per team and network (off by default). It applies to the
+---   network of the same name on both sides.
+--- Without SE everything stays empty; none of this runs.
 local Networks = require("scripts.stations.networks")
 
 local Elevators = {}
@@ -24,7 +24,7 @@ local function data()
   return d
 end
 
---- Ist SE aktiv (und kennt die Aufzug-Schnittstelle)?
+--- Is SE active (and does it know the elevator interface)?
 function Elevators.available()
   local interface = remote.interfaces[INTERFACE]
   return interface ~= nil and interface.get_space_elevator_info ~= nil
@@ -35,7 +35,7 @@ local function info(unit)
   return ok and result or nil
 end
 
---- Eine Seite (und ihr Gegenstück) neu einlesen. `entity` = Aufzug-Hauptobjekt einer Seite.
+--- Read one side (and its counterpart) again. `entity` = main elevator entity of one side.
 function Elevators.refresh(entity)
   if not (entity and entity.valid and Elevators.available()) then return end
   local d = data()
@@ -61,7 +61,7 @@ function Elevators.refresh(entity)
   end
 end
 
---- Alle Aufzüge auf allen Oberflächen neu einlesen (Mod-Änderung, neuer Spielstand).
+--- Read all elevators on all surfaces again (mod change, new save).
 function Elevators.scan()
   if not Elevators.available() then
     storage.elevators = nil
@@ -75,7 +75,7 @@ function Elevators.scan()
   end
 end
 
---- Aufzug abgerissen: beide Seiten vergessen.
+--- Elevator removed: forget both sides.
 function Elevators.forget(unit)
   local d = storage.elevators
   local entry = d and d.by_unit[unit]
@@ -84,7 +84,7 @@ function Elevators.forget(unit)
   d.by_unit[entry.opposite] = nil
 end
 
---- Schalter „über den Aufzug liefern“ für ein Netz eines Teams.
+--- Switch "deliver via the elevator" for a network of a team.
 function Elevators.enabled(force_index, network)
   local all = storage.elevator_networks
   local of_force = all and all[force_index]
@@ -98,8 +98,8 @@ function Elevators.set_enabled(force_index, network, on)
   storage.elevator_networks[force_index] = next(of_force) and of_force or nil
 end
 
---- Aufzüge, über die `network` von `place` aus liefern darf: Liste von { here, there } (beide Seiten
---- fertig und mit Strom, Schalter des Netzes an).
+--- Elevators through which `network` may deliver from `place`: list of { here, there } (both sides
+--- finished and powered, switch of the network on).
 function Elevators.links(place, network)
   local d = storage.elevators
   if not d then return {} end
@@ -115,8 +115,8 @@ function Elevators.links(place, network)
   return list
 end
 
---- Orte, die `network` von `place` aus über einen Aufzug erreicht: { [anderer Ort] = true } oder nil.
---- Billig für den Normalfall ohne Aufzug (kein SE, Schalter aus).
+--- Places that `network` reaches from `place` through an elevator: { [other place] = true } or nil.
+--- Cheap for the normal case without an elevator (no SE, switch off).
 function Elevators.linked_places(place, network)
   if not (storage.elevators and storage.elevator_networks) then return nil end
   local set = nil
@@ -127,8 +127,8 @@ function Elevators.linked_places(place, network)
   return set
 end
 
---- Nächster fertiger Aufzug von `place` nach `other` für `network`, gemessen ab `position`:
---- { here = Haltestelle auf dieser Seite, there = Haltestelle drüben } oder nil.
+--- Nearest finished elevator from `place` to `other` for `network`, measured from `position`:
+--- { here = train stop on this side, there = train stop on the other side } or nil.
 function Elevators.route(place, other, network, position)
   local best, best_distance = nil, nil
   for _, link in ipairs(Elevators.links(place, network)) do
@@ -144,7 +144,7 @@ function Elevators.route(place, other, network, position)
   return best
 end
 
---- Gibt es auf `place` überhaupt einen Aufzug (egal ob fertig)? Für die Anzeige des Schalters.
+--- Is there any elevator at `place` at all (finished or not)? For showing the switch.
 function Elevators.at(place)
   local d = storage.elevators
   if not d then return false end

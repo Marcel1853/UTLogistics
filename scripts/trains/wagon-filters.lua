@@ -1,11 +1,11 @@
---- Ladefilter: Solange ein Zug für eine Lieferung unterwegs ist, stehen die Slots seiner
---- Güterwagen auf den Waren des Auftrags, der Rest ist gesperrt. Damit lädt ein gewöhnlicher
---- Greifarm aus einer Kiste mit mehreren Waren nur das, was bestellt ist.
+--- Wagon filters: as long as a train is on the road for a delivery, the slots of its
+--- cargo wagons are set to the items of the job, the rest is locked. So an ordinary
+--- inserter at a chest with several items only loads what was ordered.
 ---
---- Grundsätze:
----   * Wagen, an denen der Spieler selbst Filter oder eine Sperre gesetzt hat, bleiben unberührt.
----   * Gemerkt wird nur, was UTL selbst gesetzt hat – aufgeräumt wird genau das.
----   * Flüssigkeiten haben keine Slots; dort hilft erst die Auftrags-Ausgabe.
+--- Principles:
+---   * Wagons on which the player has set filters or a bar are not touched.
+---   * Only what UTL has set itself is remembered – and exactly that is cleaned up.
+---   * Fluids have no slots; only the job output helps there.
 local Config = require("scripts.core.config")
 local Util = require("scripts.lib.util")
 
@@ -13,8 +13,8 @@ local Filters = {}
 
 local CARGO = defines.inventory.cargo_wagon
 
---- Waren des Auftrags mit ihrem Slotbedarf, nach Menge sortiert (größter Posten zuerst).
-local function wanted_slots(manifest)
+--- Items of the job with the slots they need, sorted by amount (largest first).
+function Filters.wanted_slots(manifest)
   local list = {}
   for key, amount in pairs(manifest) do
     local stack = Util.stack_size(key)
@@ -36,28 +36,28 @@ local function wanted_slots(manifest)
   return list
 end
 
---- Darf UTL diesen Wagen anfassen? Nein, wenn der Spieler dort schon Filter oder eine Sperre hat.
+--- May UTL touch this wagon? No, if the player already has filters or a bar there.
 local function usable(inventory, entry)
   if not (inventory and inventory.valid and inventory.supports_filters()) then return false end
-  if entry then return true end -- von UTL selbst gesetzt
+  if entry then return true end -- set by UTL itself
   if inventory.is_filtered() then return false end
   if inventory.supports_bar() and inventory.get_bar() <= #inventory then return false end
   return true
 end
 
---- Filter und Sperre für einen Zug setzen. `locked` = gesperrte Slots je Wagen (Stationswert).
---- Liefert die Liste der Wagen mit den gesetzten Slots. Slots, die wegen Restladung nicht gesetzt
---- werden konnten, stehen in `pending`.
---- Jede Ware bekommt **in jedem Wagen** Slots (nicht Wagen für Wagen): Steht an jedem Wagenplatz eine
---- Kiste mit Greifarm, lädt jeder Greifarm mit. Verteilung je Wagen in drei Schritten:
----   1. jede Ware ihren Anteil (Slots ÷ Wagen, aufgerundet) – so geht keine Ware leer aus, auch wenn eine
----      andere viel größer ist (GitHub #5: viel normales Erz ließ für die höhere Qualität keinen Slot übrig),
----   2. je Ware die gesperrten Slots, weiter auf die Ware gefiltert: dort legt ein Greifarm ab, was er noch in
----      der Hand hat, statt hängenzubleiben (GitHub #6: früher lagen sie hinter der Sperre),
----   3. der Rest als Ausgleich bis zum Doppelten des Anteils (hat eine Kiste weniger, laden andere Wagen mehr).
---- Die Menge begrenzt die Ladebedingung im Fahrplan, nicht die Zahl der Filter.
+--- Set filters and bar for a train. `locked` = locked slots per wagon (station value).
+--- Returns the list of wagons with the slots that were set. Slots that could not be set because of
+--- leftover cargo are in `pending`.
+--- Every item gets slots **in every wagon** (not wagon by wagon): if there is a chest with an
+--- inserter at every wagon position, every inserter helps loading. Distribution per wagon in three steps:
+---   1. every item gets its share (slots ÷ wagons, rounded up) – so no item is left without, even if
+---      another one is much larger (GitHub #5: a lot of normal ore left no slot for the higher quality),
+---   2. the locked slots per item, still filtered to the item: an inserter drops what it still has
+---      in its hand there instead of getting stuck (GitHub #6),
+---   3. the rest as compensation up to twice the share (if one chest has less, other wagons load more).
+--- The amount is limited by the loading condition in the schedule, not by the number of filters.
 local function apply_plan(train, manifest, locked)
-  local list = wanted_slots(manifest)
+  local list = Filters.wanted_slots(manifest)
   if #list == 0 then return nil end
 
   local wagons = {}
@@ -77,7 +77,7 @@ local function apply_plan(train, manifest, locked)
     local inventory = w.inventory
     local entry = { wagon = w.wagon, slots = {}, pending = {} }
     local room = #inventory
-    -- Slots je Ware für diesen Wagen
+    -- slots per item for this wagon
     local count = {}
     for _, item in ipairs(list) do
       local n = math.min(item.share, room)
@@ -106,11 +106,11 @@ local function apply_plan(train, manifest, locked)
         if inventory.set_filter(used, item.filter) then
           entry.slots[used] = true
         else
-          entry.pending[used] = item.filter -- Slot belegt: bei der Ankunft erneut versuchen
+          entry.pending[used] = item.filter -- slot occupied: try again on arrival
         end
       end
     end
-    -- Hinter den Filtern ist Schluss: so kommt nichts Fremdes in die übrigen Slots.
+    -- Nothing behind the filters: that way nothing foreign gets into the other slots.
     if inventory.supports_bar() then
       entry.bar = used + 1
       inventory.set_bar(entry.bar)
@@ -120,7 +120,7 @@ local function apply_plan(train, manifest, locked)
   return result
 end
 
---- Filter für eine Lieferung setzen (beim Losschicken). `locked` kommt vom Anbieter.
+--- Set filters for a delivery (when sending). `locked` comes from the provider.
 function Filters.apply(delivery, locked)
   local cfg = Config.get()
   if not (cfg and cfg.wagon_filters) then return end
@@ -132,7 +132,7 @@ function Filters.apply(delivery, locked)
   storage.trains.filtered[delivery.train_id] = entries
 end
 
---- Nachbessern, was wegen Restladung nicht gesetzt werden konnte (bei der Ankunft am Anbieter).
+--- Add what could not be set because of leftover cargo (on arrival at the provider).
 function Filters.repair(delivery)
   local entries = delivery.filters
   if not entries then return end
@@ -150,8 +150,8 @@ function Filters.repair(delivery)
   end
 end
 
---- Zug hat neue Wagen bekommen (Weltraumaufzug: die Wagen werden auf der anderen Oberfläche geklont,
---- samt Filtern). Einträge mit ungültigem Wagen auf den Wagen umhängen, der dieselben Filter trägt.
+--- The train has got new wagons (space elevator: the wagons are cloned on the other surface,
+--- including filters). Move entries with an invalid wagon to the wagon that has the same filters.
 function Filters.rehome(entries, train)
   if not (entries and train and train.valid) then return end
   local taken = {}
@@ -178,7 +178,7 @@ function Filters.rehome(entries, train)
   end
 end
 
---- Alles zurücknehmen, was UTL gesetzt hat.
+--- Undo everything UTL has set.
 local function clear_entries(entries)
   for _, entry in ipairs(entries or {}) do
     local wagon = entry.wagon
@@ -190,14 +190,14 @@ local function clear_entries(entries)
   end
 end
 
---- Ende der Lieferung (fertig oder abgebrochen).
+--- End of the delivery (finished or aborted).
 function Filters.clear(delivery)
   clear_entries(delivery.filters)
   delivery.filters = nil
   storage.trains.filtered[delivery.train_id] = nil
 end
 
---- Sicherheitsnetz: Zug umgebaut, im Depot angekommen oder von Hand übernommen.
+--- Safety net: train rebuilt, arrived in the depot or taken over by hand.
 function Filters.reset(train_id)
   local entries = storage.trains.filtered[train_id]
   if not entries then return end

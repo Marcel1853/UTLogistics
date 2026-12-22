@@ -1,21 +1,21 @@
--- Selbsttest R43 (09.10.2026): Schnittstelle für Add-ons, Meilenstein 2 – der Testmod tritt selbst
--- als Add-on auf.
---   a) eigene Rollen: Rangierdepot (base depot, eigene Züge), Abstellgleis (ohne base), Ladebucht
---      (base provider); falsche Anmeldungen werden abgelehnt
---   b) Zug im Rangierdepot gehört dem Add-on: nicht im UTL-Pool, aber in get_idle_trains{ role }
---   c) send_job zum Abstellgleis: festgehalten, on_job_finished, danach wieder frei im Rangierdepot
---   d) Daten je Station reisen beim Einstellungen-Kopieren mit, get_stations{ addon_role }
---   e) Abschnitt im Stationsfenster und Reiter im Manager anmelden
+-- Self-test R43: interface for add-ons, milestone 2 – the test mod acts as an add-on
+-- itself.
+--   a) own roles: shunting depot (base depot, own trains), siding (without base), loading bay
+--      (base provider); wrong registrations are refused
+--   b) a train in the shunting depot belongs to the add-on: not in the UTL pool, but in get_idle_trains{ role }
+--   c) send_job to the siding: held, on_job_finished, then free in the shunting depot again
+--   d) data per station travels along when copying settings, get_stations{ addon_role }
+--   e) register a section in the station window and a tab in the manager
 local Api2 = {}
 
 local MOD = "utl-selftest"
 local LINE = 1
 
--- Rückrufe für Stationsfenster und Manager (Interface beim Laden anlegen)
+-- callbacks for station window and manager (create the interface when loading)
 remote.add_interface("utl-selftest-addon", {
   build_section = function(flow, unit) flow.add({ type = "label", caption = "Selbsttest-Abschnitt " .. unit }) end,
   build_tab = function(flow) flow.add({ type = "label", caption = "Selbsttest-Reiter" }) end,
-  -- R44: Zugfilter – erst alle ablehnen, nach dem Umschalten alle erlauben
+  -- R44: train filter – first refuse all, allow all after switching
   filter = function(ids, info)
     storage.r44_calls = (storage.r44_calls or 0) + 1
     storage.r44_info = info
@@ -24,7 +24,7 @@ remote.add_interface("utl-selftest-addon", {
   end,
 })
 
---- Ereignisse mitschreiben (aus Rounds.listen).
+--- Record events (from Rounds.listen).
 function Api2.record(name, event)
   if name == "on_job_finished" then
     storage.r43_jobs = storage.r43_jobs or {}
@@ -37,7 +37,7 @@ function Api2.record(name, event)
   end
 end
 
---- `west` = Haltestelle für Züge Richtung Westen (Rückweg ins Depot klappt auf der geraden Strecke)
+--- `west` = train stop for trains going west (the way back to the depot works on the straight line)
 local function stop(s, force, name, x, west)
   local e = s.create_entity({ name = "utl-train-stop", position = { x, LINE + (west and -2 or 2) },
     direction = west and 12 or 4, force = force, raise_built = true }) --[[@as LuaEntity]]
@@ -84,7 +84,7 @@ function Api2.build(check)
   check("R43 abstellgleis ohne grundrolle", info.config.mode == "addon" and not info.config.roles.provider
     and not info.config.roles.depot, serpent.line({ info.config.mode, info.config.roles }))
 
-  -- Daten je Station + Kopieren
+  -- data per station + copying
   remote.call("utl", "set_station_data", siding.unit_number, MOD, "wagen", 2)
   remote.call("utl", "copy_settings", siding.unit_number, other.unit_number)
   local copied = remote.call("utl", "get_station_data", other.unit_number, MOD) --[[@as table?]]
@@ -94,7 +94,7 @@ function Api2.build(check)
   check("R43 get_stations nach add-on-rolle",
     #remote.call("utl", "get_stations", { addon_role = MOD .. "/abstellgleis" }) == 2)
 
-  -- Rangierlok: fährt ins Rangierdepot
+  -- shunter: drives to the shunting depot
   local loco = s.create_entity({ name = "locomotive", position = { 4, LINE }, direction = 4, force = force }) --[[@as LuaEntity]]
   local loco2 = s.create_entity({ name = "locomotive", position = { -3, LINE }, direction = 12, force = force }) --[[@as LuaEntity]]
   loco.insert({ name = "coal", count = 50 })
@@ -103,13 +103,13 @@ function Api2.build(check)
   schedule.add_record({ station = "R43-Rangierdepot", wait_conditions = { { type = "inactivity", ticks = 120 } } })
   schedule.go_to_station(1)
   loco.train.manual_mode = false
-  -- Netz-Kombinator im Netz R43 mit einem zusätzlichen Signal des Add-ons (set_network_signals)
+  -- network combinator in network R43 with an additional signal of the add-on (set_network_signals)
   local readout = s.create_entity({ name = "utl-network-combinator", position = { 0, LINE + 20 }, force = force,
     raise_built = true }) --[[@as LuaEntity]]
   remote.call("utl", "configure_readout", readout.unit_number, { network = "R43", mode = "trains" })
   check("R43 set_network_signals", remote.call("utl", "set_network_signals", s.index, "player", "R43", MOD,
     { { signal = { type = "virtual", name = "signal-W" }, count = 7 } }) == true)
-  -- abgetrenntes Gleisstück mit Haltestelle (anderes Gleisnetz)
+  -- separate piece of track with a train stop (different rail network)
   for x = -9, 9, 2 do s.create_entity({ name = "straight-rail", position = { x, LINE + 40 }, direction = 4, force = force }) end
   local island = s.create_entity({ name = "utl-train-stop", position = { 0, LINE + 42 }, direction = 4, force = force,
     raise_built = true }) --[[@as LuaEntity]]
@@ -125,7 +125,7 @@ local function own_idle(train_id)
   return false
 end
 
---- Liefert true, wenn R43 fertig ist.
+--- Returns true when R43 is finished.
 function Api2.watch(r, check)
   if not r or r.done then return true end
   local train = r.loco.valid and r.loco.train
@@ -134,15 +134,15 @@ function Api2.watch(r, check)
     local in_pool = false
     for _, t in pairs(remote.call("utl", "get_idle_trains", { network = "R43" })) do in_pool = in_pool or t.id == train.id end
     check("R43 zug im rangierdepot gehört dem add-on, nicht dem dispatcher", not in_pool)
-    -- Zug im Depot dieses Add-ons gehört ihm: ein anderer Mod bekommt ihn nicht
+    -- a train in the depot of this add-on belongs to it: another mod does not get it
     local other_job, other_why = remote.call("utl", "send_job", train.id, "anderer-mod", { { station = r.siding } })
     check("R43 fremdes add-on bekommt den zug nicht", other_job == nil and other_why == "owned-by-other"
       and remote.call("utl", "hold_train", train.id, "anderer-mod") == false, tostring(other_why))
-    -- Haltestelle auf einem abgetrennten Gleisstück: unerreichbar
+    -- train stop on a separate piece of track: unreachable
     local far_job, far_why, far_index = remote.call("utl", "send_job", train.id, MOD, { { station = r.island } })
     check("R43 getrenntes gleisnetz wird abgelehnt", far_job == nil and far_why == "unreachable" and far_index == 1,
       serpent.line({ far_job, far_why, far_index }))
-    -- Zuglimit 0 am Ziel: Auftrag wird abgelehnt (UTL fährt per Wegpunkt, das Spiel zählte ihn sonst nicht)
+    -- train limit 0 at the destination: the job is refused (UTL drives by waypoint, the game would not count it otherwise)
     local siding = r.siding_stop
     siding.trains_limit = 0
     local full, full_why, full_index = remote.call("utl", "send_job", train.id, MOD,
@@ -150,11 +150,11 @@ function Api2.watch(r, check)
     siding.trains_limit = nil
     check("R43 send_job: zuglimit 0 am ziel wird abgelehnt", full == nil and full_why == "station-full" and full_index == 1,
       serpent.line({ full, full_why, full_index }))
-    -- eigener temporärer Eintrag des Add-ons (an UTL vorbei) muss send_job überstehen
+    -- a temporary record of the add-on itself (bypassing UTL) has to survive send_job
     local schedule = train.get_schedule()
     schedule.add_record({ station = "R43-Fremd", temporary = true, wait_conditions = {},
       index = { schedule_index = schedule.get_record_count() + 1 } })
-    -- Wegpunkt per Position (Gleis am Abstellgleis), Richtung bestimmt UTL selbst
+    -- waypoint by position (rail at the siding), UTL determines the direction itself
     local id, why = remote.call("utl", "send_job", train.id, MOD,
       { { position = r.siding_stop.connected_rail.position, wait = { { type = "time", ticks = 60 } } } })
     local kept, rail_target = false, false
@@ -163,7 +163,7 @@ function Api2.watch(r, check)
       if record.temporary and record.rail then rail_target = true end
     end
     check("R43 eigener temporärer eintrag bleibt, wegpunkt per position", kept and rail_target, serpent.line({ kept, rail_target }))
-    for i = schedule.get_record_count(), 1, -1 do -- Eintrag wieder entfernen (nur für den Test)
+    for i = schedule.get_record_count(), 1, -1 do -- remove the record again (only for the test)
       local record = schedule.get_record({ schedule_index = i })
       if record and record.station == "R43-Fremd" then schedule.remove_record({ schedule_index = i }) end
     end
@@ -189,7 +189,7 @@ function Api2.watch(r, check)
   return r.done
 end
 
--- ── R44: Zugfilter ──────────────────────────────────────────────────────────────────────────
+-- ── R44: train filter ───────────────────────────────────────────────────────────────────────
 
 function Api2.build_filter(check)
   local s = game.create_surface("utl-selftest-r44")
@@ -198,7 +198,7 @@ function Api2.build_filter(check)
   s.force_generate_chunk_requests()
   local force = game.forces["player"]
   for x = -85, 85, 2 do s.create_entity({ name = "straight-rail", position = { x, LINE }, direction = 4, force = force }) end
-  -- „Anfrage ohne Zug“ sofort melden (Wartezeit 0), am Ende von R44 wieder zurück
+  -- report "request without a train" at once (waiting time 0), back again at the end of R44
   remote.call("utl", "set_map_config", "utl-alert-no-train-minutes", 0)
   check("R44 zugfilter anmelden", remote.call("utl", "register_train_filter",
     { mod = MOD, interface = "utl-selftest-addon", filter = "filter" }) == true)
@@ -225,7 +225,7 @@ function Api2.build_filter(check)
   schedule.add_record({ station = "R44-Depot", wait_conditions = { { type = "inactivity", ticks = 120 } } })
   schedule.go_to_station(1)
   l1.train.manual_mode = false
-  -- Station bauen und gleich wieder abreißen: on_station_created/_removed
+  -- build a station and remove it right away: on_station_created/_removed
   local temp = s.create_entity({ name = "utl-train-stop", position = { -30, LINE + 2 }, direction = 4, force = force,
     raise_built = true }) --[[@as LuaEntity]]
   local temp_unit = temp.unit_number
@@ -241,7 +241,7 @@ function Api2.watch_filter(r, check)
   end
   if not r.opened then
     if seen then r.early = true end
-    -- 15 s lang abgelehnt (der Zug steht längst im Depot): dann erlauben
+    -- refused for 15 s (the train has been in the depot for long): then allow
     if game.tick - r.start > 900 and (storage.r44_calls or 0) > 0 then
       r.opened = game.tick
       storage.r44_allow = true

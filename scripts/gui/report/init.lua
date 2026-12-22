@@ -1,13 +1,6 @@
---- Verdrahtet das Fenster „Fehler melden“ mit Befehl und GUI-Events.
+--- Wires the "Report a bug" window to the GUI events (command: scripts/commands/report.lua).
 local Events = require("scripts.core.events")
 local Report = require("scripts.gui.report.window")
-
---- /utl-report: Fenster öffnen bzw. schließen.
-commands.add_command("utl-report", { "utl-command.report-help" }, function(command)
-  local player = command.player_index and game.get_player(command.player_index)
-  if not player then return end
-  if Report.get(player.index) then Report.close(player.index) else Report.open(player) end
-end)
 
 local function context(event)
   local element = event.element
@@ -21,7 +14,7 @@ end
 
 Events.on(defines.events.on_gui_click, function(event)
   local action, tags, player, element = context(event)
-  -- Häkchen kommen über ihr eigenes Ereignis (sonst doppelt)
+  -- checkboxes come through their own event (otherwise twice)
   if not (action and player and element) or element.type == "checkbox" then return end
   if Report.handle(player, action, tags, element) then Report.refresh(player.index) end
 end)

@@ -1,16 +1,16 @@
-# Macht aus den Renders von rig.py fertige Factorio-Bilder (normales Python mit Pillow, ohne Blender):
-#   python3 tools/grafik/sprites.py <render_ordner> <ziel_ordner> <name> [--tint RRGGBB] [--versatz X Y]
-# --versatz: Modell nachträglich um X/Y Felder verschieben (Blender-Achsen, Richtung Nord; Y = nach Norden) – ohne
-# neu zu rendern, nur über shift und die Kabel-Anschlusspunkte.
-# Je Richtung: <name>-<richtung>.png, -mask.png, -shadow.png (untere Ebene, gemeinsam zugeschnitten) und – falls
-# der Durchgang „top“ gerendert ist – -top.png, -top-mask.png (obere Ebene: nur Ausleger und Lampen, das Spiel
-# zeichnet sie über Züge). Dazu <name>.lua mit animations / top_animations (Animation4Way wie bei der
-# Vanilla-Haltestelle) und vorschau.png (alle Richtungen auf Boden, Maske mit --tint eingefärbt).
+# Turns the renders of rig.py into finished Factorio pictures (normal Python with Pillow, without Blender):
+#   python3 tools/grafik/sprites.py <render_folder> <target_folder> <name> [--tint RRGGBB] [--versatz X Y]
+# --versatz: move the model by X/Y tiles afterwards (Blender axes, direction north; Y = to the north) – without
+# rendering again, only via shift and the wire connection points.
+# Per direction: <name>-<direction>.png, -mask.png, -shadow.png (lower layer, cropped together) and – if
+# the pass "top" has been rendered – -top.png, -top-mask.png (upper layer: only arm and lamps, the game
+# draws it above trains). Plus <name>.lua with animations / top_animations (Animation4Way as for the
+# vanilla train stop) and vorschau.png (all directions on ground, mask tinted with --tint).
 #
-# Farbmaske nach der Vanilla-Regel (Friday Facts #218): Was die Stationsfarbe bekommt, ist im Bild neutral grau.
-# Die Maske enthält dort die halbe Helligkeit dieses Graus; das Spiel legt die Farbe mit halber Deckkraft darüber
-# (Bild × 0,5 + Maske × Farbe). Bei weißer Farbe bleibt das Grau also unverändert, jede andere Farbe tönt es –
-# die Stationsfarbe bleibt im Spiel wie gewohnt frei wählbar (apply_runtime_tint).
+# Colour mask by the vanilla rule (Friday Facts #218): what gets the station colour is neutral grey in the picture.
+# There the mask contains half the brightness of this grey; the game puts the colour on top with half opacity
+# (picture × 0.5 + mask × colour). So with white the grey stays unchanged, any other colour tints it –
+# the station colour can still be chosen freely in the game as usual (apply_runtime_tint).
 import json
 import math
 import os
@@ -20,32 +20,32 @@ from PIL import Image, ImageChops, ImageFilter
 
 DIRECTIONS = ("north", "east", "south", "west")
 TILE_PX = 64
-SHADOW_FLOOR = 14  # schwächere Schatten-Deckkraft (von 255) gilt als Rauschen
+SHADOW_FLOOR = 14  # weaker shadow opacity (of 255) counts as noise
 
 
 def load(render_dir, kind, direction, framing, source=None):
-    """Render laden, Höhe entzerren (Boden wieder quadratisch) und auf 64 px je Feld verkleinern.
-    source: anderer Durchgang als Datei, der wie kind behandelt wird (z. B. „top“ als Abdeckung wie „mask“)."""
+    """Load a render, undo the squashed height (ground square again) and scale it down to 64 px per tile.
+    source: another pass as a file that is treated like kind (e.g. "top" as coverage like "mask")."""
     im = Image.open(os.path.join(render_dir, f"{source or kind}_{direction}.png")).convert("RGBA")
     size = (round(framing["width"] * TILE_PX), round(framing["height"] * TILE_PX))
-    im = im.resize(size, Image.LANCZOS)  # Pillow rechnet RGBA mit vormultipliziertem Alpha
+    im = im.resize(size, Image.LANCZOS)  # Pillow calculates RGBA with premultiplied alpha
     if kind == "color":
-        # Factorio-Grafiken sind knackig scharf: Kanten nach dem Verkleinern leicht nachschärfen
+        # Factorio graphics are crisp: sharpen edges slightly after scaling down
         im = im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=70, threshold=2))
     if kind == "shadow":
-        # Factorio färbt Schatten selbst: nur die Deckkraft zählt; Grundrauschen des Himmelslichts weg
+        # Factorio colours shadows itself: only the opacity counts; remove the base noise of the sky light
         black = Image.new("RGBA", im.size, (0, 0, 0, 0))
         black.putalpha(im.getchannel("A").point(lambda a: 0 if a < SHADOW_FLOOR else a))
         im = black
     elif kind == "mask":
-        # Render-Maske zeigt nur, wo die Farbe hinkommt (Abdeckung); Helligkeit setzt tint_mask()
+        # the render mask only shows where the colour goes (coverage); tint_mask() sets the brightness
         cover = ImageChops.multiply(im.convert("L"), im.getchannel("A"))
         im = Image.merge("RGBA", (cover, cover, cover, cover))
     return im
 
 
 def tint_mask(color, cover):
-    """Maske nach Friday Facts #218: halbe Helligkeit des grauen Bilds, nur wo die Farbe hinkommt."""
+    """Mask according to Friday Facts #218: half the brightness of the grey picture, only where the colour goes."""
     cover = cover.getchannel("A")
     half = color.convert("L").point(lambda v: v // 2)
     grey = ImageChops.multiply(half, cover)
@@ -65,28 +65,28 @@ def lua_layer(path, im, shift, extra):
 
 
 def masked(im, cover):
-    """Bild nur dort, wo cover deckt (Deckkraft multipliziert)."""
+    """Picture only where cover covers (opacity multiplied)."""
     out = im.copy()
     out.putalpha(ImageChops.multiply(im.getchannel("A"), cover.getchannel("A")))
     return out
 
 
 def write_layers(out_dir, name, d, layers, origin, lua):
-    """Ebenen gemeinsam zuschneiden, speichern und als Lua-Zeilen anhängen; leere Ebenen (z. B. eine Maske ohne
-    Stationsfarbe) fallen weg."""
+    """Crop layers together, save them and append them as Lua lines; empty layers (e.g. a mask without
+    station colour) are left out."""
     layers = [layer for layer in layers if layer[1].getchannel("A").getbbox()]
     box = bbox([im for _, im, _ in layers])
     for suffix, im, extra in layers:
         im = im.crop(box)
         file = f"{name}-{d}{suffix}.png"
         im.save(os.path.join(out_dir, file), optimize=True)
-        # shift in Feldern: Bildmitte relativ zum Ursprung (bei scale 0.5 sind 64 px ein Feld)
+        # shift in tiles: centre of the picture relative to the origin (with scale 0.5, 64 px are one tile)
         shift = (((box[0] + box[2]) / 2 - origin[0]) / TILE_PX, ((box[1] + box[3]) / 2 - origin[1]) / TILE_PX)
         lua.append(lua_layer(f"__UTLogistics__/graphics/entity/{name}/{file}", im, shift, extra))
 
 
 def offset_for(direction, offset):
-    """Versatz (Blender-Achsen, Modell in Nord) für eine Richtung als Bild-Verschiebung in Feldern."""
+    """Offset (Blender axes, model facing north) for a direction as a picture shift in tiles."""
     turns = DIRECTIONS.index(direction)
     angle = -turns * math.pi / 2
     x = offset[0] * math.cos(angle) - offset[1] * math.sin(angle)
@@ -103,9 +103,9 @@ def main(render_dir, out_dir, name, tint, offset=(0.0, 0.0)):
             continue
         with open(os.path.join(render_dir, f"framing_{d}.json")) as f:
             framing = json.load(f)
-        # Ursprung (Boden-Mitte des Modells) im verkleinerten Bild
+        # origin (ground centre of the model) in the scaled-down picture
         ox, oy = offset_for(d, offset)
-        # Ursprung im Bild; ein Versatz verschiebt das Bild, also den Ursprung entgegengesetzt
+        # origin in the picture; an offset moves the picture, so the origin the other way round
         origin = ((framing["width"] / 2 - framing.get("shift_x", 0) - ox) * TILE_PX,
                   (framing["height"] / 2 + framing["shift"] - oy) * TILE_PX)
         ims = {k: load(render_dir, k, d, framing) for k in ("color", "mask", "shadow")}
@@ -122,7 +122,7 @@ def main(render_dir, out_dir, name, tint, offset=(0.0, 0.0)):
                          origin, top)
             top.append("    } },")
         previews.append((d, ims))
-    lua = ["-- Erzeugt von tools/grafik/sprites.py – nicht von Hand ändern.", "return {",
+    lua = ["-- Generated by tools/grafik/sprites.py – do not edit by hand.", "return {",
            "  animations = {"] + bottom + ["  },"]
     if top:
         lua += ["  top_animations = {"] + top + ["  },"]
@@ -136,9 +136,9 @@ def main(render_dir, out_dir, name, tint, offset=(0.0, 0.0)):
 
 
 def wire_points(render_dir, offset=(0.0, 0.0)):
-    """Anschlusspunkte der Signalkabel aus wires_<richtung>.json (Klemmenspitzen in Blender-Koordinaten, von
-    render_output.py): im Bild liegt eine Höhe z um z · cot(Blickwinkel) weiter oben, der Schatten der Spitze
-    dort, wo der Sonnenstrahl durch sie den Boden trifft. Reihenfolge wie Factorio: Nord, Ost, Süd, West."""
+    """Connection points of the signal wires from wires_<direction>.json (terminal tips in Blender coordinates, from
+    render_output.py): in the picture a height z is z · cot(viewing angle) further up, the shadow of the tip is
+    where the sunbeam through it hits the ground. Order as in Factorio: north, east, south, west."""
     lines = []
     for d in DIRECTIONS:
         path = os.path.join(render_dir, f"wires_{d}.json")
@@ -155,7 +155,7 @@ def wire_points(render_dir, offset=(0.0, 0.0)):
             return f"{{ {x:.4f}, {-y - z * lift:.4f} }}"
 
         def shadow(x, y, z):
-            t = z / -sz  # Strahl bis zum Boden
+            t = z / -sz  # beam down to the ground
             return f"{{ {x + sx * t:.4f}, {-(y + sy * t):.4f} }}"
 
         ox, oy = offset_for(d, offset)
@@ -166,7 +166,7 @@ def wire_points(render_dir, offset=(0.0, 0.0)):
 
 
 def preview(previews, path, tint):
-    """Alle Richtungen nebeneinander auf Vanilla-ähnlichem Boden, so wie Factorio die Ebenen mischt."""
+    """All directions side by side on vanilla-like ground, mixed the way Factorio mixes the layers."""
     if not previews:
         return
     w = max(ims["color"].width for _, ims in previews) + 32
@@ -180,7 +180,7 @@ def preview(previews, path, tint):
         shadow.putalpha(shadow.getchannel("A").point(lambda a: a * 0.6))
         tile.alpha_composite(shadow, at)
         tile.alpha_composite(ims["color"], at)
-        # wie im Spiel: unter der Maske Bild × (1 − 0,5 × Abdeckung) + Maske × Farbe
+        # as in the game: below the mask picture × (1 − 0.5 × coverage) + mask × colour
         mask = ims["mask"]
         region = tile.crop((at[0], at[1], at[0] + mask.width, at[1] + mask.height))
         keep = mask.getchannel("A").point(lambda a: 255 - a // 2)

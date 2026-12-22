@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Grundprüfungen ohne Factorio: Lua-Syntax, JSON, Übersetzungen, Changelog, README, Version.
+"""Basic checks without Factorio: Lua syntax, JSON, translations, changelog, README, version.
 
-Läuft auf GitHub bei jedem Pull-Request (.github/workflows/pr-check.yml) und lokal: tools/pr-check.py
-Fehler → Exit 1. Warnungen halten nichts auf. Mit BASE=<Commit> wird auch geprüft, ob sich die Version ändert.
+Runs on GitHub for every pull request (.github/workflows/pr-check.yml) and locally: tools/pr-check.py
+Errors → exit 1. Warnings stop nothing. With BASE=<commit> it is also checked whether the version changes.
 """
 import json
 import os
@@ -14,13 +14,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 ON_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
-README_LIMIT = 35000  # Grenze der Beschreibung auf dem Mod-Portal
-OWN_LANGUAGES = ("de", "en")  # Pflicht; die übrigen Sprachen darf Marcel nachziehen
+README_LIMIT = 35000  # limit of the description on the mod portal
+OWN_LANGUAGES = ("de", "en")  # required; the other languages may be added later
 CATEGORIES = {"Major Features", "Features", "Minor Features", "Graphics", "Sounds", "Optimizations", "Balancing",
               "Combat Balancing", "Circuit Network", "Changes", "Bugfixes", "Modding", "Scripting", "Gui", "Control",
               "Translation", "Debug", "Ease of use", "Info", "Locale", "Compatibility"}
 
-results = []  # (Name, Fehler, Warnungen)
+results = []  # (name, errors, warnings)
 errors, warnings = [], []
 
 
@@ -58,7 +58,7 @@ def check_lua():
 def check_json():
     for file in tracked("*.json"):
         if file.startswith(".vscode/"):
-            continue  # VS Code erlaubt dort Kommentare
+            continue  # VS Code allows comments there
         try:
             with open(file, encoding="utf-8") as handle:
                 json.load(handle)

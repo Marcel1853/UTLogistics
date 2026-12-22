@@ -1,14 +1,14 @@
---- Szenario „UTL-Lasttest“: City-Block-Gitter 12 × 12, 384 Züge, 496 Bahnhöfe, Tankstellen,
---- Cleanup und Lager über die Karte verteilt – zum Anschauen, wie sich UTL im großen Maßstab verhält.
---- Das Gleisnetz liegt schon in der Karte (blueprint.zip, tools/lasttest-map.sh), gesetzt werden nur
---- Haltestellen, Geräte und Züge – das lädt deutlich schneller.
---- Gebaut wird im ersten Tick: Factorio startet das Szenario-Script *vor* den Mods und leert
---- deren Speicher bei ihrem Start – eine Einrichtung in on_init ginge verloren.
+--- Scenario "UTL-Lasttest": city block grid 12 × 12, 384 trains, 496 stations, fuel stations,
+--- cleanup and storage spread over the map – to watch how UTL behaves on a large scale.
+--- The rail network is already in the map (blueprint.zip, tools/lasttest-map.sh), only
+--- train stops, devices and trains are placed – that loads much faster.
+--- It is built in the first tick: Factorio starts the scenario script *before* the mods and clears
+--- their storage when they start – a setup in on_init would be lost.
 local Lasttest = require("lasttest")
 local Signs = require("__UTLogistics__/scripts/lib/signs")
 local Sandbox = require("__UTLogistics__/scripts/lib/sandbox")
 
--- Erklärfelder: je Art das Beispiel, das dem Start am nächsten liegt (Text: utl-sign.<key>).
+-- Explanation panels: per kind the example closest to the start (text: utl-sign.<key>).
 local SIGNS = {
   { match = function(spec) return spec.kind == "depot" end,
     key = "last-yard" },
@@ -47,7 +47,7 @@ local function place(player)
   local surface = game.surfaces["utl-lasttest"]
   if not (surface and storage.start) then return end
   player.teleport(surface.find_non_colliding_position("character", storage.start, 20, 1) or storage.start, surface)
-  player.cheat_mode = true -- zum Ausprobieren: alles verfügbar, sofort bauen
+  player.cheat_mode = true -- for trying things out: everything available, build instantly
   player.print({ "utl-lasttest.welcome" })
 end
 
@@ -57,11 +57,11 @@ local function setup()
   local surface = game.surfaces["utl-lasttest"]
   local force = game.forces["player"]
   for _, area in ipairs(storage.areas) do force.chart(surface, area) end
-  force.research_all_technologies() -- Testnetz: alles erforscht
+  force.research_all_technologies() -- test network: everything researched
   for _, player in pairs(game.players) do place(player) end
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function()
   script.on_nth_tick(1, setup)

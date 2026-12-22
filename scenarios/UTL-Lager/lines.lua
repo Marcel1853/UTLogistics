@@ -1,11 +1,11 @@
---- Szenario „UTL-Lager“: Bausteine für die Beispiel-Strecken unterhalb des Rundkurses. Jede Strecke
---- ist ein gerades Gleis (74 Felder) mit Depot in der Mitte, Haltestellen nach Osten rechts und
---- nach Westen links, einem Zug Lok – Wagen – Lok. Maße wie in den Tipps-&-Tricks-Szenen (dort
---- geprüft): Ein Zug an einer Haltestelle bei x steht mit dem Wagen 7–13 Felder dahinter.
+--- Scenario "UTL-Lager": parts for the example lines below the circular track. Every line
+--- is a straight rail (74 tiles) with a depot in the middle, train stops facing east on the right and
+--- facing west on the left, and a train locomotive – wagon – locomotive. Dimensions as in the Tips & tricks scenes
+--- (tested there): a train at a train stop at x has its wagon 7–13 tiles behind it.
 local Lines = {}
 
 local W = defines.wire_connector_id
-Lines.X0 = 74 -- Mitte der Strecken (gerade Zahl: Gleise liegen dann auf ungeraden x wie in den Tipps)
+Lines.X0 = 74 -- centre of the lines (even number: rails are then on odd x as in the tips)
 
 local surface, force
 
@@ -22,27 +22,27 @@ function Lines.rails(line)
   for x = -37, 37, 2 do entity("straight-rail", x, line, { direction = 4 }) end
 end
 
---- Haltestelle: nach Osten (`east`) südlich des Gleises, nach Westen nördlich.
+--- Train stop: facing east (`east`) south of the rail, facing west north of it.
 function Lines.stop(line, name, x, east)
   local e = entity("utl-train-stop", x, line + (east and 2 or -2), { direction = east and 4 or 12, raise_built = true })
   e.backer_name = name
   return e
 end
 
---- Spalten der Wagenplätze einer Haltestelle (zwei Greifarme wie in den Tipps).
+--- Columns of the wagon positions of a train stop (two inserters as in the tips).
 function Lines.columns(x, east)
   if east then return { x - 10.5, x - 8.5 } end
   return { x + 8.5, x + 10.5 }
 end
 
---- Strom und Kabel zur Haltestelle: Mast neben den Kisten, Zwischenmast Richtung Haltestelle.
---- Liefert Mast und Zwischenmast (für rote Kabel der Auftrags-Ausgabe).
+--- Power and wire to the train stop: pole next to the chests, pole in between towards the train stop.
+--- Returns pole and pole in between (for red wires of the job output).
 function Lines.power(stop, first_chest, line, south)
   local d = south and 1 or -1
   local cy = first_chest.position.y
   local cx = first_chest.position.x - Lines.X0
   local pole = entity("medium-electric-pole", cx - 1, cy + d)
-  -- links neben den Mast, damit hinter den Kisten Platz für Abflüsse bleibt
+  -- to the left of the pole so that there is room for outflows behind the chests
   local eei = entity("electric-energy-interface", cx - 3, cy + 2 * d)
   eei.power_production = 100000
   eei.electric_buffer_size = 1000000
@@ -54,9 +54,9 @@ function Lines.power(stop, first_chest, line, south)
   return pole, relay
 end
 
---- Kisten mit Greifarmen am Wagenplatz. `load` = Kiste → Wagen, sonst Wagen → Kiste.
---- `kind`: "steel-chest" oder "infinity-chest"; `fill` = { Ware = Menge } je Kiste (Unendlich-Kiste:
---- Filter, Stahlkiste: Inhalt); `void` = Unendlich-Kiste, die alles vernichtet.
+--- Chests with inserters at the wagon position. `load` = chest → wagon, otherwise wagon → chest.
+--- `kind`: "steel-chest" or "infinity-chest"; `fill` = { item = amount } per chest (infinity chest:
+--- filter, steel chest: contents); `void` = infinity chest that destroys everything.
 function Lines.bay(stop, line, xs, load, kind, fill, void)
   local south = stop.position.y > line
   local y = line + (south and 1.5 or -1.5)
@@ -84,7 +84,7 @@ function Lines.bay(stop, line, xs, load, kind, fill, void)
   return { chests = chests, inserters = inserters, pole = pole, relay = relay, south = south, chest_y = chest_y }
 end
 
---- Abfluss hinter jeder Kiste (langsamer Greifarm in eine Kiste, die alles vernichtet).
+--- Outflow behind every chest (slow inserter into a chest that destroys everything).
 function Lines.drains(bay)
   local d = bay.south and 1 or -1
   for _, chest in ipairs(bay.chests) do
@@ -95,7 +95,7 @@ function Lines.drains(bay)
   end
 end
 
---- Zug Lok – Wagen – Lok mit genug Kohle für das Szenario (die Strecken haben keine Tankstelle).
+--- Train locomotive – wagon – locomotive with enough coal for the scenario (the lines have no fuel station).
 function Lines.train(line, x, depot_name)
   local l1 = entity("locomotive", x, line, { direction = 4 })
   local wagon = surface.create_entity({ name = "cargo-wagon", position = { l1.position.x - 7, line }, direction = 4, force = force })

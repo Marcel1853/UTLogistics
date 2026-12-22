@@ -1,15 +1,15 @@
---- Summen je Netz für die Netz-Kombinatoren: Angebot, Bedarf und Lagerbestand aller Stationen
---- eines Netzes, getrennt nach Ort (Oberfläche + Team).
+--- Totals per network for the network combinators: supply, demand and storage stock of all stations
+--- of a network, separated by place (surface + team).
 ---
---- Inkrementell (Regel 5): Ändert sich Angebot oder Bedarf einer Station, zieht `sync` ihren alten
---- Beitrag ab und zählt den neuen dazu – ausgelöst vom Dispatcher-Index (dort landen alle
---- geänderten Stationen), bei Netzwechsel und beim Abriss. Geführt wird das nur, solange es
---- mindestens einen Netz-Kombinator gibt; ohne Kombinator kostet es nichts.
+--- Incremental: if supply or demand of a station changes, `sync` subtracts its old
+--- share and adds the new one – triggered by the dispatcher index (all changed
+--- stations end up there), when the network changes and on removal. It is only maintained as long as
+--- there is at least one network combinator; without one it costs nothing.
 ---
 --- storage.readout_agg = {
 ---   active  = true/false,
----   nets    = { ["<ort>|<netz>"] = { provide = {[key]=n}, request = {[key]=n}, stock = {[key]=n} } },
----   counted = { [station] = { net, provide, request, stock } },  -- zuletzt gezählter Beitrag
+---   nets    = { ["<place>|<network>"] = { provide = {[key]=n}, request = {[key]=n}, stock = {[key]=n} } },
+---   counted = { [station] = { net, provide, request, stock } },  -- share counted last
 --- }
 local Networks = require("scripts.stations.networks")
 
@@ -33,14 +33,14 @@ local function add_into(target, source, sign)
   end
 end
 
---- Schlüssel „<ort>|<netz>“ einer Station, nil ohne Haltestelle.
+--- Key "<place>|<network>" of a station, nil without a train stop.
 local function net_key(station)
   local stop = station.stop
   if not (stop and stop.valid) then return nil end
   return Networks.place_of(stop) .. "|" .. (station.config.network or "default")
 end
 
---- Beitrag einer Station neu zählen (`station` = nil: Station ist weg).
+--- Count the share of a station again (`station` = nil: the station is gone).
 function Aggregate.sync(unit, station)
   local agg = data()
   if not agg.active then return end
@@ -56,9 +56,9 @@ function Aggregate.sync(unit, station)
   end
   local key = station and net_key(station)
   if not key then return end
-  -- Verweise statt Kopien: UTL ersetzt provide/request/stock bei jeder Änderung durch neue Tabellen
-  -- (reader.lua, storage-reader.lua) und ändert sie nie an Ort und Stelle – der alte Beitrag bleibt
-  -- also bis zum Abziehen unverändert.
+  -- References instead of copies: UTL replaces provide/request/stock with new tables on every change
+  -- (reader.lua, storage-reader.lua) and never changes them in place – so the old share stays
+  -- unchanged until it is subtracted.
   local entry = { net = key, provide = station.provide or EMPTY_MAP, request = station.request or EMPTY_MAP,
     stock = station.stock or EMPTY_MAP }
   local net = agg.nets[key]
@@ -72,7 +72,7 @@ function Aggregate.sync(unit, station)
   agg.counted[unit] = entry
 end
 
---- Erster Netz-Kombinator gebaut (oder Spielstand geladen): alle Stationen einmal zählen.
+--- First network combinator built (or save loaded): count all stations once.
 function Aggregate.activate()
   local agg = data()
   if agg.active then return end
@@ -80,13 +80,13 @@ function Aggregate.activate()
   for unit, station in pairs(storage.stations.by_unit) do Aggregate.sync(unit, station) end
 end
 
---- Letzter Netz-Kombinator weg: Summen verwerfen.
+--- Last network combinator gone: drop the totals.
 function Aggregate.deactivate()
   local agg = data()
   agg.active, agg.nets, agg.counted = false, {}, {}
 end
 
---- Neu aufbauen (Sicherheitsnetz nach Mod-Updates).
+--- Rebuild (safety net after mod updates).
 function Aggregate.rebuild()
   local agg = data()
   if not agg.active then return end
@@ -96,7 +96,7 @@ end
 
 local EMPTY = { provide = {}, request = {}, stock = {} }
 
---- Summen eines Netzes (nie nil).
+--- Totals of a network (never nil).
 function Aggregate.net(place, name)
   return data().nets[place .. "|" .. name] or EMPTY
 end

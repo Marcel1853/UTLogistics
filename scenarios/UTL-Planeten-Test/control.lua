@@ -1,17 +1,17 @@
---- Szenario „UTL-Planeten-Test“: das Netz aus „UTL-Netzverbund“ (2 × 2 City Blocks, 8 Züge,
---- Stern Eisen + Kupfer + Kohle, Stein allein) auf Nauvis, Vulcanus und Gleba. Alle Stationen und
---- Depots heißen überall gleich: zum Prüfen der Planeten-Auswahl im UTL-Manager.
---- Braucht Space Age. Ein Szenario lässt sich ohne Space Age nicht ausblenden – dann baut es
---- nichts und sagt nur Bescheid.
---- Aquilo (Züge frieren ohne Heizung ein) und Fulgora (Blitze) bleiben absichtlich außen vor.
---- Gebaut wird im ersten Tick – Szenario-Scripte laufen vor den Mods.
+--- Scenario "UTL-Planeten-Test": the network from "UTL-Netzverbund" (2 × 2 city blocks, 8 trains,
+--- star iron + copper + coal, stone alone) on Nauvis, Vulcanus and Gleba. All stations and
+--- depots have the same names everywhere: to check the planet selection in the UTL Manager.
+--- Needs Space Age. A scenario cannot be hidden without Space Age – then it builds
+--- nothing and only says so.
+--- Aquilo (trains freeze without heating) and Fulgora (lightning) are left out on purpose.
+--- It is built in the first tick – scenario scripts run before the mods.
 local Verbund = require("__UTLogistics__/scenarios/UTL-Netzverbund/netzverbund")
 local Sandbox = require("__UTLogistics__/scripts/lib/sandbox")
 
-local AREA = { { -40, -40 }, { 808, 808 } } -- Baugebiet des Netzes (2 × 224 + Rand) mit Reserve
+local AREA = { { -40, -40 }, { 808, 808 } } -- building area of the network (2 × 224 + margin) with a reserve
 local PLANETS = { "nauvis", "vulcanus", "gleba" }
 
---- Oberflächen, auf denen gebaut wird.
+--- Surfaces that are built on.
 local function surfaces()
   local list = {}
   for _, name in ipairs(PLANETS) do
@@ -21,14 +21,14 @@ local function surfaces()
   return list
 end
 
---- Platz machen: Laborboden, alles außer Spielern weg, keine Gegner in der Nähe.
---- Platz schaffen. Auf einem fremden Planeten ist der Laborboden bei der Erzeugung wirkungslos
---- (die Oberfläche hat die Karteneinstellungen des Planeten), und das Abräumen der Felsen über
---- 848 × 848 Felder dauert ewig. Deshalb dort die Chunks löschen und mit Laborboden neu erzeugen;
---- auf Nauvis wird nur geräumt, weil dort der Spieler steht.
---- Gegner loswerden: Friedensmodus reicht nicht – auf Vulcanus kommen Demolisher aus ihren
---- Revieren, und Chunks, die später entstehen, bringen neue Gegner mit. Deshalb: keine Gegner mehr
---- erzeugen, vorhandene entfernen und die Reviere der Chunks leeren.
+--- Make room: lab tiles, remove everything except players, no enemies nearby.
+--- On another planet the lab tiles have no effect when the surface is created
+--- (the surface has the map settings of the planet), and clearing the rocks over
+--- 848 × 848 tiles takes forever. So delete the chunks there and generate them again with lab tiles;
+--- on Nauvis it is only cleared because the player stands there.
+--- Get rid of enemies: peaceful mode is not enough – on Vulcanus demolishers come from their
+--- territories, and chunks generated later bring new enemies. So: do not create enemies any
+--- more, remove existing ones and clear the territories of the chunks.
 local function no_enemies(surface, area)
   for _, e in pairs(surface.find_entities_filtered({ force = "enemy", area = area })) do
     if e.valid then e.destroy() end
@@ -68,7 +68,7 @@ local function clear(surface)
     end
   end
   surface.set_tiles(tiles, true, false, false, false)
-  -- nur was im Weg steht (Bäume, Felsen, Klippen), nicht jede Kleinigkeit
+  -- only what is in the way (trees, rocks, cliffs), not every little thing
   for _, e in pairs(surface.find_entities_filtered({ area = AREA,
     type = { "tree", "simple-entity", "cliff", "fish", "plant", "unit", "unit-spawner", "turret" } })) do
     if e.valid then e.destroy() end
@@ -99,7 +99,7 @@ local function setup()
     return
   end
   local force = game.forces["player"]
-  force.research_all_technologies() -- Test: alles erforscht (auch die Planeten)
+  force.research_all_technologies() -- test: everything researched (the planets too)
   game.map_settings.enemy_expansion.enabled = false
   storage.names = {}
   for _, surface in ipairs(surfaces()) do
@@ -113,13 +113,13 @@ local function setup()
   for _, player in pairs(game.players) do place(player) end
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function() script.on_nth_tick(1, setup) end)
 script.on_load(function()
   if not storage.start and not storage.no_space_age then script.on_nth_tick(1, setup) end
 end)
--- Später erzeugte Chunks (Spieler fährt herum, Radar) ebenfalls ohne Gegner und ohne Revier
+-- chunks generated later (player drives around, radar) also without enemies and without a territory
 script.on_event(defines.events.on_chunk_generated, function(event)
   local surface = event.surface
   if not (storage.start and surface.valid and surface.no_enemies_mode) then return end

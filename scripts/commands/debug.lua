@@ -1,22 +1,12 @@
---- /utl-status: zeigt den Zustand des Mods (Version, Takt, Zähler).
-local Heartbeat = require("scripts.core.heartbeat")
+--- /utl-debug: open or close the "Debug log" window. Admins only, because it keeps calculating while it is open.
+local Debug = require("scripts.gui.debug.window")
 
-local function status(command)
-  local interval = Heartbeat.registered_interval()
-  local message = { "utl-command.status",
-    script.active_mods[script.mod_name],
-    interval and tostring(interval) or { "utl-command.status-sleeping" },
-    storage.heartbeat.count,
-    storage.stations.count,
-    storage.trains.count,
-    storage.deliveries.count,
-  }
+commands.add_command("utl-debug", { "utl-command.debug-help" }, function(command)
   local player = command.player_index and game.get_player(command.player_index)
-  if player then
-    player.print(message)
-  else
-    game.print(message)
+  if not player then return end
+  if not player.admin then
+    player.print({ "utl-command.admin-only", "/utl-debug" })
+    return
   end
-end
-
-commands.add_command("utl-status", { "utl-command.status-help" }, status)
+  if Debug.get(player.index) then Debug.close(player.index) else Debug.open(player) end
+end)

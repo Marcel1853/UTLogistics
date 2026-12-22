@@ -1,6 +1,6 @@
---- Reiter „Depots“ (wie LTN Manager): links die Depots (gleichnamige Haltestellen zusammengefasst)
---- mit freien/gesamten Zügen, rechts die Züge des gewählten Depots. Gleichnamige Depots auf
---- verschiedenen Oberflächen bleiben getrennt (Schlüssel „<oberfläche>|<name>“).
+--- "Depots" tab: on the left the depots (train stops of the same name combined)
+--- with free/total trains, on the right the trains of the selected depot. Depots of the same name on
+--- different surfaces stay separate (key "<surface>|<name>").
 local List = require("scripts.gui.common.list")
 local Widgets = require("scripts.gui.common.widgets")
 local Info = require("scripts.gui.manager.train-info")
@@ -8,7 +8,7 @@ local Filter = require("scripts.gui.manager.surface-filter")
 
 local Tab = {}
 
---- Summe der Mengen einer Warenliste (zum Sortieren).
+--- Sum of the amounts of a list of items (for sorting).
 local function total(...)
   local sum = 0
   for i = 1, select("#", ...) do
@@ -41,7 +41,7 @@ function Tab.build(parent)
   return { list = list, rows = List.build(right, COLUMNS), names = {} }
 end
 
---- Depots nach Oberfläche und Namen gruppiert, mit ihren Zügen (Heimat-Depot = zuletzt geparkt).
+--- Depots grouped by surface and name, with their trains (home depot = where it parked last).
 local function collect(manager)
   local search = manager.search
   local groups, order = {}, {}
@@ -60,8 +60,8 @@ local function collect(manager)
   for id, entry in pairs(home) do
     if not entry.train.valid then
       home[id] = nil
-    elseif Filter.train(manager, entry.train) then -- nur Züge des eigenen Teams (gleiche Depotnamen!)
-      -- Oberfläche des Depots; ist die Haltestelle weg, die der Lok
+    elseif Filter.train(manager, entry.train) then -- only trains of the own team (same depot names!)
+      -- surface of the depot; if the train stop is gone, that of the locomotive
       local stop, front = entry.stop, entry.train.front_stock
       local surface = stop and stop.valid and stop.surface_index or front and front.surface_index
       local group = surface and groups[surface .. "|" .. entry.depot]
@@ -121,7 +121,7 @@ function Tab.refresh(refs, manager)
 
   local trains = {}
   for _, train in ipairs(manager.depot and groups[manager.depot].trains or {}) do
-    -- Waren-Filter: nur Züge, die die Ware geladen oder geplant haben
+    -- item filter: only trains that carry or plan to carry the item
     if not manager.ware_filter or (train.valid and Filter.ware(manager, (Info.cargo(train)))) then
       trains[#trains + 1] = train
     end
@@ -130,7 +130,7 @@ function Tab.refresh(refs, manager)
   List.sync(refs.rows, trains, fill, COLUMNS)
 end
 
---- Auswahl in der linken Liste.
+--- Selection in the left list.
 function Tab.select(refs, manager, index)
   manager.depot = refs.names[index]
 end

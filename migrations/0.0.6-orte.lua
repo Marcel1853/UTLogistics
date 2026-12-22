@@ -1,15 +1,15 @@
--- 0.0.6: Der „Ort“ (Oberfläche + Team) bekommt mehr Luft – Force-Indizes wachsen mit jeder
--- erzeugten Force weiter, die erste Fassung mit Faktor 256 wäre irgendwann übergelaufen.
--- Außerdem sind die Pools der freien Züge jetzt nach Ort **und** Netz geschlüsselt, damit
--- fremde Planeten und Teams das Such-Budget des Dispatchers nicht auffressen.
+-- 0.0.6: the "place" (surface + team) gets more room – force indexes keep growing with every force
+-- that is created, the first version with a factor of 256 would have overflowed at some point.
+-- The pools of free trains are now keyed by place **and** network as well, so that other
+-- planets and teams do not use up the search budget of the dispatcher.
 local OLD = 256
 local NEW = 1048576
 
 local player_force = game.forces["player"]
 local player_index = player_force and player_force.index or 1
 
--- Netzverbindungen umschlüsseln: alte Fassungen waren entweder der reine Oberflächen-Index
--- (vor 0.0.6) oder Oberfläche * 256 + Team (frühe 0.0.6-Entwicklung).
+-- Re-key the network links: old versions were either the plain surface index
+-- (before 0.0.6) or surface * 256 + team (early 0.0.6 development).
 if storage.network_links then
   local moved = {}
   for key, links in pairs(storage.network_links) do
@@ -26,7 +26,7 @@ if storage.network_links then
   storage.network_links = moved
 end
 
--- Pools der freien Züge neu aufbauen; die Einträge in by_id wissen, wo der Zug steht.
+-- Rebuild the pools of free trains; the entries in by_id know where the train stands.
 if storage.trains and storage.trains.by_id then
   local idle = {}
   for id, record in pairs(storage.trains.by_id) do
@@ -46,5 +46,5 @@ if storage.trains and storage.trains.by_id then
   storage.trains.idle = idle
 end
 
--- Sammelwarnungen „kein freier Zug“ hatten den Netznamen als Schlüssel, jetzt Ort + Netz.
+-- Collective warnings "no free train" were keyed by the network name, now by place + network.
 if storage.dispatch then storage.dispatch.starving = {} end

@@ -29,6 +29,7 @@ body:
       value: |
         **Please attach**:
         - `factorio-previous.log` – after a restart the crash is in this file, not in `factorio-current.log`
+        - if you can still load the save: the file `utl-log-….txt` from the folder `script-output`, written by the command `/utl-log` (UTL 0.1.0 or newer)
         - your save (the .zip from the `saves` folder), best from shortly before the crash
 
         Folders: Windows `%APPDATA%\Factorio` · Linux `~/.factorio` · macOS `~/Library/Application Support/factorio`

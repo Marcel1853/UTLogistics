@@ -1,10 +1,10 @@
---- Netz-Kombinatoren: Liste und Einstellungen. Eigene Tabelle, nicht storage.stations – ein
---- Netz-Kombinator ist keine Station (Reader und Dispatcher sollen ihn nicht sehen).
+--- Network combinators: list and settings. A table of its own, not storage.stations – a
+--- network combinator is not a station (reader and dispatcher should not see it).
 ---
 --- storage.readouts = { by_unit = { [unit] = { unit, entity, config, last } }, count, cursor }
 ---   config = { network = "default", mode = "stock"|"storage"|"demand"|"shortage"|"trains",
----              star = false (mit verbundenen Netzen), transit = false (unterwegs mitzählen) }
----   last   = zuletzt geschriebene Signale { [key] = Menge } (nur neu schreiben, wenn anders)
+---              star = false (with linked networks), transit = false (count on the way too) }
+---   last   = signals written last { [key] = amount } (only write again if different)
 local Aggregate = require("scripts.readout.aggregate")
 local Heartbeat = require("scripts.core.heartbeat")
 
@@ -23,7 +23,7 @@ local function data()
 end
 Readouts.data = data
 
---- Einstellungen prüfen und fehlende Werte ergänzen (auch für Blaupausen-Tags und Kopieren).
+--- Check settings and add missing values (also for blueprint tags and copying).
 function Readouts.clean(config)
   local cfg = {}
   config = type(config) == "table" and config or {}
@@ -38,7 +38,7 @@ function Readouts.get(unit)
   return data().by_unit[unit]
 end
 
---- Netz-Kombinator aufnehmen (Bau, Klon, Blaupause). Liefert den Eintrag.
+--- Add a network combinator (built, cloned, blueprint). Returns the entry.
 function Readouts.add(entity, config)
   local readouts = data()
   local unit = entity.unit_number
@@ -48,14 +48,14 @@ function Readouts.add(entity, config)
   readouts.by_unit[unit] = entry
   readouts.count = readouts.count + 1
   script.register_on_object_destroyed(entity)
-  -- Die Werte setzt UTL; der Spieler bedient das eigene Fenster, nicht das des Konstant-Kombinators.
+  -- UTL sets the values; the player uses the own window, not that of the constant combinator.
   entity.operable = true
   Aggregate.activate()
   Heartbeat.update_registration()
   return entry
 end
 
---- Netz-Kombinator ist weg.
+--- Network combinator is gone.
 function Readouts.remove(unit)
   local readouts = data()
   if not readouts.by_unit[unit] then return end
@@ -69,7 +69,7 @@ function Readouts.remove(unit)
   Heartbeat.update_registration()
 end
 
---- Einstellungen ändern (Fenster, Kopieren, Blaupause); beim nächsten Durchlauf neu schreiben.
+--- Change settings (window, copying, blueprint); written again on the next pass.
 function Readouts.configure(entry, changes)
   local merged = {}
   for key, value in pairs(entry.config) do merged[key] = value end

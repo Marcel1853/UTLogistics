@@ -1,7 +1,7 @@
---- Vorgemerkte Fahrten zu Haltestellen: storage.trains.pending[train_id] = { [Haltestelle] = Tick }.
---- UTL schickt Züge per Schienen-Wegpunkt direkt vor die gemeinte Haltestelle (sonst hielten sie
---- bei gleichnamigen woanders). Für das Spiel fährt ein solcher Zug „zu einem Gleis“, deshalb
---- zählt ihn das Zuglimit der Haltestelle nicht mit – UTL zählt ihn hier selbst.
+--- Reserved trips to train stops: storage.trains.pending[train_id] = { [train stop] = tick }.
+--- UTL sends trains via a rail waypoint right in front of the intended train stop (otherwise they would
+--- stop elsewhere if several have the same name). For the game such a train goes "to a rail", so
+--- the train limit of the stop does not count it – UTL counts it here itself.
 local Pending = {}
 
 local function map()
@@ -10,7 +10,7 @@ local function map()
   return trains.pending
 end
 
---- Wie viele Züge sind zu welcher Haltestelle unterwegs? { [unit] = Anzahl }
+--- How many trains are on their way to which train stop? { [unit] = count }
 function Pending.counts()
   local counts = {}
   for _, units in pairs(map()) do
@@ -19,7 +19,16 @@ function Pending.counts()
   return counts
 end
 
---- Fahrt(en) vormerken. `stops` darf Lücken enthalten (`pairs`, nicht `ipairs`).
+--- How many trains are on their way to this one train stop?
+function Pending.count(unit)
+  local count = 0
+  for _, units in pairs(map()) do
+    if units[unit] then count = count + 1 end
+  end
+  return count
+end
+
+--- Reserve trip(s). `stops` may have gaps (`pairs`, not `ipairs`).
 function Pending.reserve(train_id, stops)
   local units = map()[train_id] or {}
   for _, stop in pairs(stops) do
@@ -28,7 +37,7 @@ function Pending.reserve(train_id, stops)
   map()[train_id] = next(units) and units or nil
 end
 
---- Vormerkung lösen: eine Haltestelle (angekommen) oder alle (Depot, Abbruch, Handbetrieb).
+--- Release a reservation: one train stop (arrived) or all (depot, abort, manual mode).
 function Pending.release(train_id, unit)
   local units = map()[train_id]
   if not units then return end
@@ -40,9 +49,9 @@ function Pending.release(train_id, unit)
   end
 end
 
---- Sicherheitsnetz: Vormerkungen wegräumen, deren Zug es nicht mehr gibt oder die nie ankamen
---- (Ziel abgerissen, Weg weg, Zug hält woanders). Ohne das bliebe eine Haltestelle für immer
---- belegt. Läuft selten als Heartbeat-Aufgabe.
+--- Safety net: remove reservations whose train no longer exists or that never arrived
+--- (destination removed, path gone, train stops elsewhere). Without this a train stop would stay
+--- occupied forever. Runs rarely as a heartbeat task.
 function Pending.sweep(max_age)
   local now = game.tick
   for train_id, units in pairs(map()) do

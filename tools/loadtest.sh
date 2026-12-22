@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Lasttest: baut ein großes Netz (12 × 12 City Blocks, 384 Züge, 880 Stationen …) und misst headless die
-# Zeit pro Tick (gesamt, Script = UTL, Züge, Zug-Pfadsuche). Eigener Datenordner.
-# Aufruf: tools/loadtest.sh [ticks]   (Standard 36000 = 10 Minuten Spielzeit)
-#         ADDONS=1 tools/loadtest.sh …  mit den drei Test-Add-ons ([ADDON-…]-Zeilen im Ergebnis)
+# Load test: builds a big network (12 × 12 city blocks, 384 trains, 880 stations …) and measures headless the
+# time per tick (total, script = UTL, trains, train path finding). Own data folder.
+# Usage: tools/loadtest.sh [ticks]   (default 36000 = 10 minutes of game time)
+#        ADDONS=1 tools/loadtest.sh …  with the three test add-ons ([ADDON-…] lines in the result)
 set -euo pipefail
 
 MOD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,7 +14,7 @@ trap '[ -n "${KEEP:-}" ] || rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/mods" "$WORK/data"
 ln -s "$MOD_DIR" "$WORK/mods/$(basename "$MOD_DIR")"
 ln -s "$MOD_DIR/tools/loadtest/utl-loadtest_0.0.1" "$WORK/mods/utl-loadtest_0.0.1"
-# ADDONS=1: die drei Test-Add-ons (tools/addons) laufen mit – Statistik, Werkstatt, Reserve & Eilaufträge
+# ADDONS=1: the three test add-ons (tools/addons) run along – statistics, workshop, reserve & rush jobs
 if [ -n "${ADDONS:-}" ]; then
   for addon in "$MOD_DIR"/tools/addons/utl-addon-*; do ln -s "$addon" "$WORK/mods/$(basename "$addon")"; done
 fi

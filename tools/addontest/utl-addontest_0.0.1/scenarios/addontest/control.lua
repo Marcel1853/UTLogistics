@@ -1,8 +1,8 @@
---- Testkarte für den Add-on-Test: zwei gerade Strecken.
----   oben (y = 1):  Rangierdepot (Add-on-Rolle, eigene Züge) – die Rangierlok holt einen Wagen vom
----                  Abstellgleis, bringt ihn zum Ladegleis und stellt ihn wieder ab (shunting.lua)
----   unten (y = 21): normales UTL-Depot mit Zug, Ladebucht (Add-on-Rolle wie Anbieter) → Abnehmer
---- Gebaut wird nach 1 s (dann hat sich das Add-on bei UTL angemeldet; Szenarien starten vor Mods).
+--- Test map for the add-on test: two straight lines.
+---   top (y = 1):     shunting depot (add-on role, own trains) – the shunter fetches a wagon from the
+---                    siding, brings it to the loading track and puts it back again (shunting.lua)
+---   bottom (y = 21): normal UTL depot with a train, loading bay (add-on role like a provider) → requester
+--- It is built after 1 s (by then the add-on has registered with UTL; scenarios start before mods).
 local MOD = "utl-addontest"
 local W = defines.wire_connector_id
 
@@ -50,9 +50,9 @@ local function build()
   force.research_all_technologies()
   local set = function(e, changes) remote.call("utl", "configure_station", e.unit_number, changes) end
 
-  -- oben: Rangieren (shunting.lua im Test-Add-on). Von West nach Ost:
-  --   Wagen (-66) · Abstellgleis (-58, Richtung West) · Zufahrt (-40, Richtung West) ·
-  --   Ladegleis (-15, Richtung Ost) · Rangierdepot (20, Richtung Ost)
+  -- top: shunting (shunting.lua in the test add-on). From west to east:
+  --   wagon (-66) · siding (-58, facing west) · access (-40, facing west) ·
+  --   loading track (-15, facing east) · shunting depot (20, facing east)
   rails(s, force, 1)
   local shunt_depot = stop(s, force, "Rangierdepot", 20, 1)
   local siding = stop(s, force, "Abstellgleis", -58, 1, true)
@@ -66,7 +66,7 @@ local function build()
   remote.call(MOD, "setup", { wagon = wagon, access = access.unit_number, load = load.unit_number, siding = siding.unit_number })
   loco_pair(s, force, 14, 1, "Rangierdepot")
 
-  -- unten: Lieferung aus der Ladebucht
+  -- bottom: delivery from the loading bay
   rails(s, force, 21)
   local depot = stop(s, force, "Depot", 10, 21)
   local bay = stop(s, force, "Ladebucht", 60, 21)

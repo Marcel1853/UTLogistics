@@ -1,16 +1,16 @@
---- Blocklängen im Lasttest-Gleisnetz (Wunsch Marcel): In einen Knoten hinein ein Kettensignal,
---- hinaus ein normales Signal, und hinter jedem normalen Signal mindestens Platz für einen großen
---- Zug (Lok + 4 Wagen). Die Blocksignale der Korridore aus dem City Block stehen alle 32 Felder –
---- zu kurz. Diese Stufe entfernt zu dicht stehende Korridorsignale; Ausfahrtsignale hinter einer
---- Weiche bleiben immer stehen (dort geht es nicht anders). Die Kreisel selbst bleiben, wie sie
---- sind (Marcel hat sie schon ordentlich beschildert): nur Signale auf den Korridoren fallen weg.
+--- Block lengths in the rail network of the load test: a chain signal into a junction,
+--- a normal signal out of it, and behind every normal signal at least room for a large
+--- train (locomotive + 4 wagons). The block signals of the corridors from the city block are 32 tiles apart –
+--- too short. This step removes corridor signals that are too close together; exit signals behind a
+--- switch always stay (there is no other way there). The roundabouts themselves stay as they
+--- are (they are already signalled properly): only signals on the corridors are removed.
 ---
---- API (lua-api.factorio.com, LuaEntity): Ein Signal ist der *Ausgang* des Segments, an dessen
---- Gleis es hängt (get_rail_segment_signal(dir, false)); der Block dahinter beginnt am nächsten
---- Gleis. Ein Segment endet an Weichen, Signalen und Haltestellen, ein Block nur an Signalen.
+--- API (lua-api.factorio.com, LuaEntity): a signal is the *exit* of the segment whose
+--- rail it is attached to (get_rail_segment_signal(dir, false)); the block behind it starts at the next
+--- rail. A segment ends at switches, signals and train stops, a block only at signals.
 local Blocks = {}
 
-Blocks.MIN_LENGTH = 35 -- Lok + 4 Wagen à 7 Felder
+Blocks.MIN_LENGTH = 35 -- locomotive + 4 wagons of 7 tiles each
 
 local D = defines.rail_direction
 local CONN = { defines.rail_connection_direction.left, defines.rail_connection_direction.straight,
@@ -29,7 +29,7 @@ local function is_fork(rail)
   return false
 end
 
---- Gleise nach dem Ende des Segments von `rail` in Fahrtrichtung `dir`, je { Gleis, Richtung }.
+--- Rails after the end of the segment of `rail` in the direction `dir`, each as { rail, direction }.
 local function step(rail, dir)
   local e, edir = rail.get_rail_segment_end(dir)
   local out = {}
@@ -48,9 +48,9 @@ local function step(rail, dir)
   return out
 end
 
---- Länge des Blocks hinter `sig` und das Signal an seinem Ende; nil, wenn der Block gleich
---- verzweigt oder im Nichts endet (Kartenrand). Endet er an einer Weiche, deren Kettensignal genau
---- auf dem Weichengleis sitzt (so erkennt ihn die Segment-Abfrage nicht), liefert sie Länge, nil, true.
+--- Length of the block behind `sig` and the signal at its end; nil if the block branches right
+--- away or ends in nothing (edge of the map). If it ends at a switch whose chain signal is exactly
+--- on the switch rail (so the segment query does not recognise it), it returns length, nil, true.
 local function block_after(sig)
   for _, rail in pairs(sig.get_connected_rails()) do
     for _, d in ipairs({ D.front, D.back }) do
@@ -75,11 +75,11 @@ local function block_after(sig)
   return nil
 end
 
-local BLOCK = 224  -- Rastermaß der City Blocks
-local CROSSING = 96 -- Kreisel: 0 … 96 Felder ab der Blockecke, in beiden Richtungen
+local BLOCK = 224  -- grid size of the city blocks
+local CROSSING = 96 -- roundabout: 0 … 96 tiles from the corner of the block, in both directions
 
---- Werden alle Einfahrten in den Block vor `sig` von Kettensignalen bewacht? Dann bleibt dort
---- nie ein Zug stehen, und `sig` darf vor einer Einfahrt wegfallen, auch wenn es eine Ausfahrt ist.
+--- Are all entrances into the block in front of `sig` guarded by chain signals? Then a train never
+--- stops there, and `sig` may be removed in front of an entrance even if it is an exit.
 local function chained_before(sig)
   for _, rail in pairs(sig.get_connected_rails()) do
     for _, d in ipairs({ D.front, D.back }) do
@@ -97,14 +97,14 @@ local function chained_before(sig)
   return false
 end
 
---- Zu kurze Blöcke im Bereich `area` zusammenlegen (`origin` = Ecke des Rasters). Liefert die Zahl
---- entfernter Signale.
+--- Merge blocks that are too short in the area `area` (`origin` = corner of the grid). Returns the number
+--- of removed signals.
 function Blocks.fit(surface, area, origin)
   local function in_crossing(sig)
     local x, y = (sig.position.x - origin[1]) % BLOCK, (sig.position.y - origin[2]) % BLOCK
     return x <= CROSSING and y <= CROSSING
   end
-  -- Ausfahrten: Signale, die einen Block mit Weiche verlassen – bleiben stehen
+  -- exits: signals that leave a block with a switch – they stay
   local exits = {}
   for _, rail in pairs(surface.find_entities_filtered({ area = area, type = RAILS })) do
     if is_fork(rail) then
@@ -116,10 +116,10 @@ function Blocks.fit(surface, area, origin)
     sig.destroy()
     removed = removed + 1
   end
-  -- Vom Anfang jeder Signalreihe in Fahrtrichtung: ist der Block dahinter zu kurz, fällt das nächste
-  -- Korridorsignal weg; vor einer Einfahrt (Kettensignal) fällt das kurze Signal selbst weg.
-  -- In Fahrtrichtung, damit beide Richtungen eines Korridors gleich aufgeteilt werden.
-  -- Anfang jeder Signalreihe: normale Signale, zu denen kein anderes normales Signal hinführt
+  -- From the start of every row of signals in the direction of travel: if the block behind is too short, the next
+  -- corridor signal is removed; in front of an entrance (chain signal) the short signal itself is removed.
+  -- In the direction of travel so that both directions of a corridor are divided in the same way.
+  -- Start of every row of signals: normal signals that no other normal signal leads to
   local signals = surface.find_entities_filtered({ area = area, name = "rail-signal" })
   local reached = {}
   for _, sig in pairs(signals) do
@@ -140,7 +140,7 @@ function Blocks.fit(surface, area, origin)
       elseif not (next_name and last) then
         break
       elseif len < Blocks.MIN_LENGTH and not exits[last.unit_number] and not in_crossing(last) then
-        remove(last) -- Block wird länger, gleich noch einmal messen
+        remove(last) -- the block gets longer, measure it once more right away
       else
         current = last
       end

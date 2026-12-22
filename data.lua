@@ -1,4 +1,4 @@
--- Prototyp-Stufe: die Definitionen liegen in prototypes/.
+-- Prototype stage: the definitions live in prototypes/.
 require("prototypes.item-groups.trains")
 require("prototypes.gui.styles")
 require("prototypes.gui.custom-inputs")

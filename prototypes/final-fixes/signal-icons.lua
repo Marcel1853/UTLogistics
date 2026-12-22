@@ -1,6 +1,6 @@
--- Eigene Symbole anderer Mods für UTL-Signale übernehmen (Schnittstelle „utl-signal-icons“,
--- siehe prototypes/signals/virtual-signals.lua). Ungültige Einträge werden mit Hinweis im Log
--- übergangen, damit eine fehlerhafte Fremd-Mod UTL nicht am Laden hindert.
+-- Use icons of other mods for UTL signals (interface "utl-signal-icons",
+-- see prototypes/signals/virtual-signals.lua). Invalid entries are skipped with a note in the log
+-- so that a faulty mod does not prevent UTL from loading.
 local block = data.raw["mod-data"] and data.raw["mod-data"]["utl-signal-icons"]
 if not block then return end
 
@@ -12,8 +12,8 @@ local function valid(icons)
   return true
 end
 
--- Je Stil eigene Symbole: { classic = icons, flat = icons } – es gilt das zur Start-Einstellung
--- „Signal-Stil“ passende; fehlt es, bleibt das Symbol von UTL. Eine einfache Liste gilt für beide.
+-- Own icons per style: { classic = icons, flat = icons } – the one matching the startup setting
+-- "Signal style" applies; if it is missing, the icon of UTL stays. A simple list applies to both.
 local style = settings.startup["utl-signal-style"].value == "flat" and "flat" or "classic"
 local function for_style(entry)
   if type(entry) == "table" and (entry.classic or entry.flat) then return entry[style], true end
@@ -25,15 +25,15 @@ for name, entry in pairs(block.data or {}) do
   local icons, per_style = for_style(entry)
   local signal = data.raw["virtual-signal"][name]
   if not (type(name) == "string" and name:sub(1, 4) == "utl-" and signal) then
-    log("UTL: Signal-Symbol für unbekanntes Signal „" .. tostring(name) .. "“ übergangen")
+    log('UTL: signal icon for unknown signal "' .. tostring(name) .. '" skipped')
   elseif per_style and icons == nil then
-    -- nur für den anderen Stil angegeben: UTLs Symbol bleibt
+    -- only given for the other style: UTL's icon stays
   elseif not valid(icons) then
-    log("UTL: Signal-Symbol für „" .. name .. "“ ungültig (Liste von { icon = …, icon_size = … } erwartet), übergangen")
+    log('UTL: signal icon for "' .. name .. '" invalid (expected a list of { icon = …, icon_size = … }), skipped')
   else
     signal.icons = icons
     signal.icon = nil
     applied = applied + 1
   end
 end
-if applied > 0 then log("UTL: " .. applied .. " Signal-Symbole von anderen Mods übernommen") end
+if applied > 0 then log("UTL: " .. applied .. " signal icons taken over from other mods") end

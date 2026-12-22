@@ -1,4 +1,4 @@
---- Verdrahtet das Stationsfenster mit den GUI-Events.
+--- Wires the station window to the GUI events.
 local C = require("scripts.core.constants")
 local Rights = require("scripts.core.rights")
 local Events = require("scripts.core.events")
@@ -8,6 +8,7 @@ local Reader = require("scripts.stations.reader")
 local Window = require("scripts.gui.station.window")
 local Main = require("scripts.gui.station.panel-main")
 local Values = require("scripts.gui.station.panel-values")
+local Options = require("scripts.gui.station.panel-options")
 local Fields = require("scripts.stations.fields")
 local RequestsSection = require("scripts.gui.station.section-requests")
 local CleanupSection = require("scripts.gui.station.section-cleanup")
@@ -23,12 +24,12 @@ local function tags_of(element)
   return tags and tags.utl_action and tags or nil
 end
 
---- Station neu lesen und Fenster auffrischen; `rebuild` baut es komplett neu auf.
+--- Read the station again and refresh the window; `rebuild` rebuilds it completely.
 local function changed(event, station, rebuild)
   Reader.read(station)
   Registry.config_changed(station)
-  -- auch bei anderen Spielern, die dieselbe Station offen haben – sonst überschreiben sie mit
-  -- einem veralteten Fenster die Änderung (z. B. denselben Anforderungs-Slot)
+  -- also for other players who have the same station open – otherwise they overwrite the change
+  -- with an outdated window (e.g. the same request slot)
   for player_index, gui in pairs(storage.guis) do
     if gui.unit == station.unit then
       local player = game.get_player(player_index)
@@ -41,7 +42,7 @@ local function changed(event, station, rebuild)
   end
 end
 
---- Kontext für ein Event aus unserem Fenster: tags, gui, station (alle drei oder keiner).
+--- Context for an event from our window: tags, gui, station (all three or none).
 local function context(event)
   local tags = tags_of(event.element)
   if not tags then return nil end
@@ -61,24 +62,19 @@ Events.on(defines.events.on_gui_opened, function(event)
   local entity = event.entity
   if not is_station_entity(entity) then return end
   local player = game.get_player(event.player_index)
-  if not player then return end
+  if not player or Window.wants_factorio(event.player_index, entity) then return end
   local station = Registry.get_or_add(entity)
   if station then Window.open(player, station) end
 end)
 
 Events.on(defines.events.on_gui_closed, function(event)
-  -- Eigenes Fenster (Combinator) oder Vanilla-Haltestellenfenster mit unserem Panel.
-  -- Nicht beim Combinator-Entity: das Vanilla-Fenster schließt, weil wir es ersetzen.
-  local entity = event.entity
-  local utl_stop_closed = entity and entity.valid and C.utl_stops[entity.name] == true
-  if Window.is_window(event.element) or utl_stop_closed then
-    Window.close(event.player_index)
-  end
+  -- Only our own window. The close event of the entity comes because our window replaces Factorio's.
+  if Window.is_window(event.element) then Window.close(event.player_index) end
 end)
 
---- Heimatnetz dieser Station mit einem anderen Netz verbinden (Stern, je Oberfläche). Die Grenze
---- kommt aus der Forschung; Networks.link prüft auch, dass keine Kette entsteht. Einen Grund für
---- ein Nein zeigt der Spieler als Hinweis.
+--- Link the home network of this station with another network (star, per surface). The limit
+--- comes from research; Networks.link also checks that no chain is created. If the answer is no,
+--- the player sees the reason as a hint.
 local function link_home(event, station, partner)
   local stop = station.stop
   if not (stop and stop.valid and partner and partner ~= "") then return false end
@@ -97,7 +93,7 @@ local function link_home(event, station, partner)
   return true
 end
 
---- Eingegebenen Netznamen übernehmen: entweder als Heimatnetz oder als neues Zusatznetz.
+--- Take over the entered network name: either as the home network or as a new extra network.
 local function apply_network_name(event, gui, station, target)
   local refs = gui.main.net
   local name = Nets.edit_text(refs, target)
@@ -116,12 +112,6 @@ Events.on(defines.events.on_gui_click, function(event)
   local action, cfg = tags.utl_action, station.config
   if action == "close" then
     Window.close(event.player_index)
-  elseif action == "window_pos" then
-    -- Panel links / rechts / frei (je Spieler): an der neuen Stelle neu aufbauen
-    Window.close(event.player_index)
-    Window.set_position(event.player_index, tags.side --[[@as string]])
-    local player = game.get_player(event.player_index)
-    if player then Window.open(player, station) end
   elseif action == "reset" then
     if Values.reset(cfg, tags.key) then changed(event, station, true) end
   elseif action == "req_slot" then
@@ -138,7 +128,7 @@ Events.on(defines.events.on_gui_click, function(event)
   elseif action == "cleanup_all" then
     if CleanupSection.toggle(cfg, tags.key) then changed(event, station, true) end
   elseif action == "network_chip" then
-    -- Verbindung lösen (bei einem Partner: aus dem Stern seines Zentrums austreten)
+    -- remove a link (for a partner: leave the star of its centre)
     local stop = station.stop
     local player = game.get_player(event.player_index)
     if player and not Rights.may(player, "links", cfg.network) then
@@ -184,8 +174,10 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
   elseif tags.utl_action == "toggle" then
     if Values.toggle(station.config, tags.key, event.element.state) then
       local toggle = Fields.toggles[tags.key]
-      changed(event, station, toggle ~= nil and toggle.rebuild == true) -- neue Abschnitte → Fenster neu
+      changed(event, station, toggle ~= nil and toggle.rebuild == true) -- new sections → window anew
     end
+  elseif tags.utl_action == "value_pick" then
+    if Options.pick(station.config, tags.key, tags.value) then changed(event, station, true) end
   elseif tags.utl_action == "storage_leftover" then
     StorageSection.set_leftover(station.config, event.element.state)
     changed(event, station, true)
@@ -193,7 +185,7 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
     CleanupSection.set_offer(station.config, event.element.state)
     changed(event, station, true)
   elseif tags.utl_action == "elevator_network" then
-    -- gilt fürs ganze Netz des Teams, nicht nur für diese Station
+    -- applies to the whole network of the team, not only to this station
     local stop = station.stop
     if stop and stop.valid then
       Elevators.set_enabled(stop.force_index, station.config.network, event.element.state)
@@ -202,7 +194,7 @@ Events.on(defines.events.on_gui_checked_state_changed, function(event)
   end
 end)
 
--- Auswahllisten des Netzwerk-Abschnitts: Heimatnetz und „Netz hinzufügen“.
+-- drop-downs of the network section: home network and "Add network".
 Events.on(defines.events.on_gui_selection_state_changed, function(event)
   local tags, gui, station = context(event)
   if not (tags and gui and station) then return end
@@ -235,7 +227,7 @@ Events.on(defines.events.on_gui_text_changed, function(event)
   elseif action == "req_stacks" or action == "req_items" then
     RequestsSection.sync(gui.requests, cfg, action)
   elseif action == "storage_min" or action == "storage_max" then
-    -- kein Neuaufbau: sonst verlöre das Feld beim Tippen den Fokus
+    -- no rebuild: otherwise the field would lose the focus while typing
     if StorageSection.set_number(cfg, action, tags.slot, event.element.text) then changed(event, station, false) end
   end
 end)
@@ -247,13 +239,13 @@ Events.on(defines.events.on_gui_confirmed, function(event)
   if action == "req_stacks" or action == "req_items" then
     if RequestsSection.confirm(gui.requests, station.config) then changed(event, station, false) end
   elseif action == "value" then
-    changed(event, station, true) -- Reset-Knöpfe an/aus neu setzen
+    changed(event, station, true) -- set the reset buttons on/off again
   elseif action == "network_name" then
     apply_network_name(event, gui, station, tags.target)
   end
 end)
 
--- Einstellungen per Shift-Klick eingefügt: offene Fenster dieser Station neu aufbauen.
+-- Settings pasted with Shift click: rebuild open windows of this station.
 Events.on(defines.events.on_entity_settings_pasted, function(event)
   local entity = event.destination
   if not (entity and entity.valid and entity.unit_number) then return end
@@ -261,11 +253,11 @@ Events.on(defines.events.on_entity_settings_pasted, function(event)
   if not station then return end
   for player_index, gui in pairs(storage.guis) do
     local player = game.get_player(player_index)
-    if player and gui.unit == station.unit then Window.open(player, station) end
+    if player and gui.unit == station.unit then Window.open(player, station, gui.standalone) end
   end
 end)
 
--- Nach einem Mod-Update alle Fenster schließen; sie werden beim nächsten Klick neu gebaut.
+-- Close all windows after a mod update; they are rebuilt on the next click.
 Events.on_configuration_changed(Window.close_all)
 
 Heartbeat.add_task("station-gui-refresh", C.gui_refresh_every, Window.refresh_all)

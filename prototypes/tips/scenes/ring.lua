@@ -1,8 +1,8 @@
 local P = require("__UTLogistics__/prototypes/tips/scenes/common")
 
--- Netzwerk-Szene auf dem Rundkurs (ring-layout.lua).
--- Diese Szene stellt die Stationen ein, baut Kisten und Greifarme und setzt die Züge.
--- Zwei Netzwerke auf denselben Gleisen: „Erze“ und „Platten“.
+-- Network scene on the circular track (ring-layout.lua).
+-- This scene configures the stations, builds chests and inserters and places the trains.
+-- Two networks on the same rails: "Ores" and "Plates".
 local Layout = require("__UTLogistics__/prototypes/tips/scenes/ring-layout")
 
 local NETWORKS = [[
@@ -14,7 +14,7 @@ local function setup(stop, name, network, mode)
   return unit
 end
 
--- Netz „Erze“ bekommt die Combinator-Bauart, „Platten“ die UTL-Haltestellen
+-- network "Ores" gets the combinator variant, "Plates" the UTL train stops
 local nets = {}
 for _, st in pairs(found[4]) do
   nets[st.name == "train-stop" and "Erze" or "Platten"] = { provider = st }
@@ -34,12 +34,12 @@ for name, net in pairs(nets) do
   remote.call("utl", "set_request", r_unit, 1, { type = "item", name = net.item }, 200)
   if name == "Erze" then ERZ_STOP = p_unit end
 
-  -- Anbieter: Fahrtrichtung Osten → Gleis 2 Felder über der Haltestelle, Kisten darunter
+  -- provider: direction of travel east → rail 2 tiles above the train stop, chests below
   local pl = net.provider.position.y - 2
   equip({ net.provider.position.x - 10 }, pl + 1.5, true, net.item, station_target(net.provider), false, pl)
-  -- Abnehmer: Fahrtrichtung Westen → Gleis 2 Felder unter der Haltestelle, Kisten darüber.
-  -- Stahlkiste mit langsamem Abfluss, damit der Bedarf nach und nach entsteht und der Zug
-  -- zwischendurch sichtbar ins Depot zurückfährt.
+  -- Requester: direction of travel west → rail 2 tiles below the train stop, chests above.
+  -- Steel chest with a slow outflow so that the demand builds up bit by bit and the train
+  -- visibly returns to the depot in between.
   local rl = net.requester.position.y + 2
   local rx = net.requester.position.x + 10
   equip({ rx }, rl - 1.5, false, nil, station_target(net.requester), true, rl)
@@ -47,7 +47,7 @@ for name, net in pairs(nets) do
   local void = s.create_entity({ name = "infinity-chest", position = { rx, rl - 4.5 }, force = force })
   void.remove_unfiltered_items = true
 
-  -- Zug (Lok + Wagen) im Depot: links fährt er nach Norden, rechts nach Süden
+  -- train (locomotive + wagon) in the depot: on the left it goes north, on the right south
   local north = net.depot.direction == 0
   local rail_x = net.depot.position.x + (north and -2 or 2)
   local head_y = net.depot.position.y + (north and 3 or -3)
@@ -61,7 +61,7 @@ for name, net in pairs(nets) do
   schedule.go_to_station(1)
 end
 
--- Schild neben jedem Depot: welches Netz, und dass die Netze nichts voneinander wissen
+-- sign next to every depot: which network, and that the networks know nothing of each other
 for name, net in pairs(nets) do
   local p = net.depot.position
   local icon = { type = "virtual", name = "utl-network" }

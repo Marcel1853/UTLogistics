@@ -1,6 +1,6 @@
---- Szenario „UTL-Beispiele“: kleines Netz zum Ausprobieren statt zum Messen.
---- Gebaut wird im ersten Tick – Szenario-Scripte laufen vor den Mods, deren Speicher wird beim
---- Start der Mod geleert.
+--- Scenario "UTL-Beispiele": small network for trying things out instead of measuring.
+--- It is built in the first tick – scenario scripts run before the mods, whose storage is cleared
+--- when the mod starts.
 local Build = require("__UTLogistics__/scenarios/UTL-Beispiele/build")
 local place_signs = require("__UTLogistics__/scenarios/UTL-Beispiele/signs")
 local Panel = require("__UTLogistics__/scenarios/UTL-Beispiele/panel")
@@ -11,12 +11,12 @@ local function place(player)
   local surface = game.surfaces["utl-beispiele"]
   if not (surface and storage.start) then return end
   player.teleport(surface.find_non_colliding_position("character", storage.start, 20, 1) or storage.start, surface)
-  player.cheat_mode = true -- zum Ausprobieren: alles verfügbar, sofort bauen
+  player.cheat_mode = true -- for trying things out: everything available, build instantly
   player.print({ "utl-beispiele.welcome" })
   Panel.create(player)
 end
 
---- Zweiter Schritt: Pumpen an die Auftrags-Ausgaben hängen (siehe Build.wire).
+--- Second step: connect pumps to the job outputs (see Build.wire).
 local function wire()
   script.on_nth_tick(30, nil)
   if storage.made and not storage.wired then
@@ -34,7 +34,7 @@ local function setup()
   storage.area = made.area
   local force = game.forces["player"]
   force.chart(made.surface, made.area)
-  force.research_all_technologies() -- Übungsnetz: alles erforscht
+  force.research_all_technologies() -- practice network: everything researched
   local signs = place_signs(made.stops)
   local readout = place_readout(made.surface, made.start)
   log(("[BEISPIELE] gebaut: Züge %s/%s, %d Objekte nicht gesetzt, %d Anzeigefelder, Netz-Kombinator %s")
@@ -42,11 +42,11 @@ local function setup()
   for _, player in pairs(game.players) do place(player) end
 end
 
--- Mod-Update: neue Forschungen gleich mit erforschen, alle Spieler im Cheat-Modus
+-- mod update: research new technologies as well, all players in cheat mode
 script.on_configuration_changed(Sandbox.refresh)
 script.on_init(function() script.on_nth_tick(1, setup) end)
 script.on_load(function()
-  -- Nach dem Laden sind die Takt-Anmeldungen weg: das Offene wieder anmelden.
+  -- After loading, the registered intervals are gone: register what is still open again.
   if not storage.start then
     script.on_nth_tick(1, setup)
   elseif not storage.wired then
@@ -58,6 +58,6 @@ script.on_event(defines.events.on_player_created, function(event)
   if player then place(player) end
 end)
 
--- Erklärfenster: einmal pro Sekunde auffrischen, Knopf wechselt den verfolgten Zug
+-- explanation window: refresh once per second, the button switches the tracked train
 script.on_nth_tick(60, Panel.tick)
 script.on_event(defines.events.on_gui_click, Panel.on_click)

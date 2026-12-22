@@ -1,8 +1,8 @@
---- Kasten im Vanilla-Stil: heller Rahmen mit dunkler Kopfleiste (Titel) und Inhalt mit Innenabstand.
---- Für die Manager-Reiter „Einstellungen“ und „Inventar“.
+--- Box in the vanilla style: light frame with a dark header (title) and content with padding.
+--- For the manager tabs "Settings" and "Inventory".
 local Section = {}
 
---- Liefert `frame, title, body`: `title` ist das Label in der Kopfleiste (Text änderbar), `body` der Inhalt.
+--- Returns `frame, title, body`: `title` is the label in the header (text can be changed), `body` the content.
 function Section.add(parent, caption)
   local frame = parent.add({ type = "frame", style = "inside_shallow_frame", direction = "vertical" })
   frame.style.horizontally_stretchable = true

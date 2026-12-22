@@ -1,5 +1,5 @@
---- Signale der Netz-Kombinatoren berechnen und schreiben. Heartbeat-Aufgabe mit festem Budget
---- (Round-Robin wie Reader.step); geschrieben wird nur, wenn sich die Werte geändert haben.
+--- Calculate and write the signals of the network combinators. Heartbeat task with a fixed budget
+--- (round-robin like Reader.step); it only writes when the values have changed.
 local Util = require("scripts.lib.util")
 local Networks = require("scripts.stations.networks")
 local Aggregate = require("scripts.readout.aggregate")
@@ -10,7 +10,7 @@ local AddonSignals = require("scripts.readout.addon-signals")
 local Output = {}
 
 local PER_HEARTBEAT = 10
-local MAX = 2147483647 -- größter Signalwert (int32)
+local MAX = 2147483647 -- largest signal value (int32)
 
 local TRAIN_SIGNALS = {
   { "utl-trains-total", "total" },
@@ -24,7 +24,7 @@ local TRAIN_SIGNALS = {
   { "utl-trains-lent", "lent" },
 }
 
---- Netze, die der Kombinator zusammenzählt: das gewählte, mit „verbundene Netze“ auch den Stern.
+--- Networks the combinator adds up: the chosen one, with "linked networks" also the star.
 local function networks_of(entry, place)
   local cfg = entry.config
   if cfg.star then return Networks.related_list(place, cfg.network) end
@@ -36,7 +36,7 @@ local function add(values, key, amount)
   values[key] = n ~= 0 and n or nil
 end
 
---- Ware, die gerade in Zügen zu Abnehmern unterwegs ist (Option „unterwegs mitzählen“).
+--- Items that are in trains on their way to requesters right now (option "count on the way too").
 local function add_transit(values, place, names)
   local wanted = {}
   for _, name in ipairs(names) do wanted[name] = true end
@@ -52,8 +52,8 @@ local function add_transit(values, place, names)
   end
 end
 
---- Signale eines Kombinators: { [key] = Menge }; Schlüssel wie bei Stationen
---- („item|iron-plate|normal“) bzw. „virtual|<signal>|normal“ für die Zugzahlen.
+--- Signals of a combinator: { [key] = amount }; keys as for stations
+--- ("item|iron-plate|normal") or "virtual|<signal>|normal" for the train counts.
 function Output.compute(entry)
   local entity = entry.entity
   local place = Networks.place_of(entity)
@@ -65,7 +65,7 @@ function Output.compute(entry)
       local counts = Census.net(place, name)
       for _, def in ipairs(TRAIN_SIGNALS) do add(values, "virtual|" .. def[1] .. "|normal", counts[def[2]] or 0) end
     end
-    AddonSignals.add_into(values, place, names, add) -- Signale von Add-ons (set_network_signals)
+    AddonSignals.add_into(values, place, names, add) -- signals of add-ons (set_network_signals)
     return values
   end
   local provide, request = {}, {}
@@ -82,16 +82,16 @@ function Output.compute(entry)
     values = provide
     if entry.config.transit then add_transit(values, place, names) end
   elseif mode == "demand" then
-    -- Bedarf: was Abnehmer im Netz anfordern (über ihrer Bedarfs-Schwelle), ob angeboten oder nicht
+    -- demand: what requesters in the network ask for (above their request threshold), whether offered or not
     values = request
   elseif mode == "shortage" then
-    -- Fehlmenge: was Abnehmer brauchen und im Netz niemand anbietet
+    -- shortage: what requesters need and nobody in the network offers
     for key, amount in pairs(request) do
       local missing = amount - (provide[key] or 0)
       if missing > 0 then values[key] = missing end
     end
   end
-  AddonSignals.add_into(values, place, names, add) -- Signale von Add-ons (set_network_signals)
+  AddonSignals.add_into(values, place, names, add) -- signals of add-ons (set_network_signals)
   return values
 end
 
@@ -106,7 +106,7 @@ local function same(a, b)
   return true
 end
 
---- In den Kombinator schreiben (nur bei Änderung).
+--- Write into the combinator (only on a change).
 function Output.write(entry)
   local entity = entry.entity
   if not (entity and entity.valid) then return end
@@ -130,8 +130,8 @@ function Output.write(entry)
   end
 end
 
---- Heartbeat: Kombinatoren auffrischen – jeden höchstens einmal je EVERY Ticks, höchstens
---- PER_HEARTBEAT Neuberechnungen und SCAN Einträge je Heartbeat (Regel 5).
+--- Heartbeat: refresh combinators – each at most once every EVERY ticks, at most
+--- PER_HEARTBEAT recalculations and SCAN entries per heartbeat.
 local EVERY = 60
 local SCAN = 50
 function Output.step()
