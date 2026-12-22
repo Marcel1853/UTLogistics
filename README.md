@@ -4,11 +4,6 @@
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarcel1853%2FUTLogistics%2Fmain%2Finfo.json&query=%24.version&label=version&color=orange)](https://mods.factorio.com/mod/UTLogistics)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE)
 
-> **Beta of 0.1.0 – updated to beta 2 (14 December 2026):** [download it on GitHub](https://github.com/Marcel1853/UTLogistics/releases/tag/v0.1.0-beta-2). It is not on the mod portal.
-> New in beta 2: the UTL train stop has its own window, including the circuit connection with red and green wire.
->
-> ⚠️ **Don't switch back and forth between the beta and the normal version with the same save**, this can cause errors.
-> Make an extra copy of your save for the beta or start a new game. Please report bugs as a [GitHub issue](https://github.com/Marcel1853/UTLogistics/issues).
 
 A train dispatcher for Factorio 2.1. You tell your stations what they have and what they need, and
 UTL sends empty trains from the depot to pick it up and drop it off. Fuel stops, cleanup of leftover
@@ -68,7 +63,9 @@ Per station you can set train length, max. trains, thresholds, priorities and a 
 (for example “only leave with at least 70 % of the train filled”). Number fields accept
 math like `4000*2`.
 
-The station window tells you what's still missing (a “next step”, e.g. a wire to the chests) and why a good is
+The UTL train stop has its own window, laid out like Factorio's: name, colour, train limit, the circuit
+connection with red and green wire, and the UTL settings in the tabs Goods, Values, Options and Trains. The
+station window tells you what's still missing (a “next step”, e.g. a wire to the chests) and why a good is
 waiting (e.g. “provider only has 1200, request threshold 10000”). The hints can be turned off per player.
 
 ## Networks
@@ -110,7 +107,7 @@ output** with the current job as signals – use it for filter inserters, pumps 
 ## UTL Manager
 
 Open it with the locomotive button in the shortcut bar or Ctrl + Shift + U. It shows depots, stations,
-networks, what is in stock, the last 100 deliveries, statistics and alerts. Click a station to see it
+networks, what is in stock, the last 500 deliveries, statistics and alerts. Click a station to see it
 on the map, click a train to follow it.
 
 The Filter button next to the magnifier filters everything by one item or fluid – or just click a good's
@@ -210,15 +207,15 @@ UTL gets better through the people who play it and tell me what's missing. Thank
 - **ttomiczek** – many detailed bug reports and ideas on GitHub: pausing networks and stations, quality
   on goods icons, coordinates in the manager, trains that reuse their leftover cargo, locked slots per
   good, the job output per train and its position, lowering the order to the stock on arrival, fuel
-  stations that offer fuel, the alert for unevenly loaded wagons, the role filter in the manager, the
-  developer documentation and more.
+  stations that offer fuel, the alert for unevenly loaded wagons, the role filter in the manager, small rests at active
+  providers, the history filter, the developer documentation and more.
 - **momift** – mixed chests: wagon filters and the job output.
 - **NightWolf_89** – the “Active provider” role and the job output in blueprints.
 - **Darnax** – support for Cargo Ships and the Space Exploration space elevator.
 - **Serjevski** – the goods filter in the UTL Manager.
 - **AlanVncs** – the Brazilian Portuguese translation.
 - **HonkTm** – a readable description instead of AI filler.
-- Bug reports and feedback: hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
+- Bug reports and feedback: Taschentischer, hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
 
 ## License
 

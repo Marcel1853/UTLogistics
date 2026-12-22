@@ -4,12 +4,6 @@
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarcel1853%2FUTLogistics%2Fmain%2Finfo.json&query=%24.version&label=version&color=orange)](https://mods.factorio.com/mod/UTLogistics)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/Marcel1853/UTLogistics/blob/main/LICENSE)
 
-> **Beta von 0.1.0 – jetzt Beta 2 (14.12.2026):** [Download auf GitHub](https://github.com/Marcel1853/UTLogistics/releases/tag/v0.1.0-beta-2). Sie liegt nicht im Mod-Portal.
-> Neu in Beta 2: Die UTL-Haltestelle hat ein eigenes Fenster, samt Schaltungsnetz mit rotem und grünem Kabel.
->
-> ⚠️ **Nicht mit demselben Spielstand zwischen Beta und normaler Version hin und her wechseln**, dabei können Fehler
-> auftreten. Nimm für die Beta eine eigene Kopie deines Spielstands oder fang ein neues Spiel an. Fehler bitte als
-> [GitHub-Issue](https://github.com/Marcel1853/UTLogistics/issues) melden.
 
 Ein Zug-Dispatcher für Factorio 2.1. Du sagst deinen Stationen, was sie haben und was sie brauchen,
 und UTL schickt leere Züge aus dem Depot los, die es abholen und hinbringen. Tankstellen, das Leeren
@@ -69,6 +63,8 @@ Je Station lassen sich Zuglänge, max. Züge, Schwellen, Prioritäten und eine M
 einstellen (zum Beispiel „erst mit mindestens 70 % vollem Zug losfahren“). In Zahlenfeldern
 geht auch Rechnen wie `4000*2`.
 
+Die UTL-Haltestelle hat ein eigenes Fenster, aufgebaut wie das von Factorio: Name, Farbe, Zuglimit, das
+Schaltungsnetz mit rotem und grünem Kabel und die UTL-Einstellungen in den Reitern Waren, Werte, Optionen und Züge.
 Das Stationsfenster sagt dir, was noch fehlt (ein „nächster Schritt“, zum Beispiel ein Kabel zu den Kisten), und
 warum eine Ware wartet (zum Beispiel „Anbieter hat nur 1200, Bedarfs-Schwelle 10000“). Die Hilfen lassen sich je
 Spieler abschalten.
@@ -113,7 +109,7 @@ Lampen.
 ## UTL-Manager
 
 Öffnen mit dem Lok-Knopf in der Shortcut-Leiste oder Strg + Umschalt + U. Er zeigt Depots, Stationen,
-Netze, was auf Lager ist, die letzten 100 Lieferungen, Statistik und Warnungen. Klick auf eine Station
+Netze, was auf Lager ist, die letzten 500 Lieferungen, Statistik und Warnungen. Klick auf eine Station
 zeigt sie auf der Karte, Klick auf einen Zug verfolgt ihn.
 
 Der Filter-Knopf neben der Lupe filtert alles nach einem Gegenstand oder einer Flüssigkeit – oder du klickst
@@ -217,14 +213,14 @@ UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
   Qualität auf den Waren-Symbolen, Koordinaten im Manager, Züge nutzen ihre Restladung, gesperrte Slots
   je Ware, die Auftrags-Ausgabe je Zug und ihr Platz, den Auftrag beim Einfahren an den Bestand anpassen,
   Tankstellen, die Treibstoff anbieten, die Warnung bei ungleich beladenen Wagen, der Rollen-Filter im
-  Manager, die Doku für Entwickler und mehr.
+  Manager, kleine Reste beim aktiven Anbieter, der Filter im Verlauf, die Doku für Entwickler und mehr.
 - **momift** – gemischte Kisten: Wagenfilter und die Auftrags-Ausgabe.
 - **NightWolf_89** – die Rolle „Aktiver Anbieter“ und die Auftrags-Ausgabe in Blaupausen.
 - **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.
 - **Serjevski** – der Warenfilter im UTL-Manager.
 - **AlanVncs** – die Übersetzung ins brasilianische Portugiesisch.
 - **HonkTm** – eine lesbare Beschreibung statt KI-Füllstoff.
-- Fehlermeldungen und Rückmeldungen: hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
+- Fehlermeldungen und Rückmeldungen: Taschentischer, hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
 
 ## Lizenz
 
