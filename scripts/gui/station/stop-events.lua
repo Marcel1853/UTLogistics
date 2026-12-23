@@ -7,6 +7,7 @@ local Window = require("scripts.gui.station.window")
 local StopSection = require("scripts.gui.station.section-stop")
 local Layout = require("scripts.gui.station.layout")
 local Circuit = require("scripts.gui.station.panel-circuit")
+local RenamePopup = require("scripts.gui.station.rename-popup")
 
 --- tags, gui, train stop, station – or nothing if the event does not belong to an open train stop window.
 local function context(event)
@@ -27,18 +28,25 @@ local function reopen(station)
   end
 end
 
---- A new name rebuilds the window (on_entity_renamed below); otherwise only the text field closes.
-local function take_name(gui, stop, name)
-  if not RenameStop.rename(stop, name) then StopSection.edit_name(gui.stop, false) end
+--- A new name rebuilds the train stop window (on_entity_renamed below), which also closes the rename window.
+local function take_name(player_index, stop, name)
+  local player = game.get_player(player_index)
+  if not RenameStop.rename(stop, name) and player then RenamePopup.close(player) end
 end
 
 Events.on(defines.events.on_gui_click, function(event)
   local tags, gui, stop, station = context(event)
   if not (tags and gui and stop and station) then return end
   if tags.utl_action == "stop_name_edit" then
-    StopSection.edit_name(gui.stop, true)
+    local player = game.get_player(event.player_index)
+    if player then gui.rename = RenamePopup.open(player, stop, gui.frame) end
   elseif tags.utl_action == "stop_name_ok" then
-    take_name(gui, stop, gui.stop.name.text)
+    if gui.rename and gui.rename.name.valid then take_name(event.player_index, stop, gui.rename.name.text) end
+  elseif tags.utl_action == "stop_name_pick" then
+    take_name(event.player_index, stop, tags.name) -- a name from the list, as in Factorio's window
+  elseif tags.utl_action == "stop_name_close" then
+    local player = game.get_player(event.player_index)
+    if player then RenamePopup.close(player) end
   elseif tags.utl_action == "stop_color" then
     gui.stop.panel.visible = not gui.stop.panel.visible
   elseif tags.utl_action == "stop_color_preset" then
@@ -66,7 +74,7 @@ Events.on(defines.events.on_gui_confirmed, function(event)
   if not (tags and gui and stop and station) then return end
   local action = tags.utl_action
   if action == "stop_name" then
-    take_name(gui, stop, event.element.text)
+    take_name(event.player_index, stop, event.element.text)
   elseif action == "stop_limit" or action == "stop_priority" or action == "circuit_constant" then
     reopen(station) -- show the number that was taken over
   end
@@ -87,7 +95,9 @@ Events.on(defines.events.on_gui_text_changed, function(event)
   local tags, gui, stop = context(event)
   if not (tags and gui and stop) then return end
   local action = tags.utl_action
-  if action == "stop_limit" or action == "stop_priority" then
+  if action == "stop_name" then
+    if gui.rename and gui.rename.names.valid then RenamePopup.fill(gui.rename, stop, event.element.text) end
+  elseif action == "stop_limit" or action == "stop_priority" then
     StopSection.type(stop, action, event.element)
   elseif action == "stop_color_text" then
     StopSection.set_channel(gui.stop, stop, tags.channel, tonumber(event.element.text) or 0, "text")

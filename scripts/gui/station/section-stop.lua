@@ -66,28 +66,12 @@ function StopSection.build_header(parent, stop)
   view.add({ type = "sprite-button", style = "mini_button_aligned_to_text_vertically_when_centered", sprite = "utility/rename_icon",
     tooltip = { "gui-train-stop.rename-stop" }, tags = { utl_action = "stop_name_edit" } })
 
-  local edit = bar.add({ type = "flow", direction = "horizontal", visible = false })
-  edit.style.vertical_align = "center"
-  local name = edit.add({ type = "textfield", text = stop.backer_name, icon_selector = true, tags = { utl_action = "stop_name" } })
-  name.style.width = 300
-  edit.add({ type = "sprite-button", style = "item_and_count_select_confirm", sprite = "utility/check_mark",
-    tooltip = { "gui.confirm-instruction" }, tags = { utl_action = "stop_name_ok" } })
-
   bar.add({ type = "empty-widget" }).style.horizontally_stretchable = true
   bar.add({ type = "sprite-button", style = "tool_button", sprite = "utility/map", tooltip = { "gui-train.open-in-map" },
     tags = { utl_action = "stop_map" } })
   local fill = swatch(bar, color, { "gui-train.color" }, { utl_action = "stop_color" })
   local panel, channels = color_panel(parent, color)
-  return { view = view, edit = edit, name = name, swatch = fill, panel = panel, channels = channels }
-end
-
---- Show or hide the text field for the name.
-function StopSection.edit_name(refs, on)
-  refs.view.visible, refs.edit.visible = not on, on
-  if on then
-    refs.name.focus()
-    refs.name.select_all()
-  end
+  return { view = view, swatch = fill, panel = panel, channels = channels }
 end
 
 -- slider and number field side by side; they are found by name when one of them changes
