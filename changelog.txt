@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.1
+Date: 2026-12-23
+  Bugfixes:
+    - UTL train stop: the pencil next to the name opens the small window "Change stop name" again, with the list of all stop names as in Factorio. Typing filters the list; Enter takes the typed name, a click takes a name from the list. It was missing in the new window of 0.1.0. Reported by Taschentischer.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-12-22
   Features:
