@@ -26,7 +26,7 @@ local NAME = "utl_station_window"
 local OLD_DOCK = "utl_station_dock" -- up to 0.0.35
 -- Increase on every change of the window layout: open windows from old saves are then
 -- closed instead of being refreshed with the wrong layout.
-local GUI_VERSION = 27 -- 27: own window "Change stop name" with the list of stop names · 26: train stop: own window instead of the panel at Factorio's window · 25: tabs for the combinator too · 24: "Options" tab (output, position, paused) · 23: tabs scroll instead of going beyond the screen · 22: switch "paused" · 21: hints and "Why is no train coming?" below the status · 11: network section tidied up · 12: cleanup offer · 13: storage · 14: calculating with s
+local GUI_VERSION = 28 -- 28: "Stock" in the goods tab, switch "Unloading as positive numbers" · 27: own window "Change stop name" with the list of stop names · 26: train stop: own window instead of the panel at Factorio's window · 25: tabs for the combinator too · 24: "Options" tab (output, position, paused) · 23: tabs scroll instead of going beyond the screen · 22: switch "paused" · 21: hints and "Why is no train coming?" below the status · 11: network section tidied up · 12: cleanup offer · 13: storage · 14: calculating with s
 -- 19: roles and sections of add-ons (interface for other mods)
 -- 18: fuel station "Request fuel"
 -- 17: role "Active provider", roles in a frame

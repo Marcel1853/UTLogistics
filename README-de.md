@@ -219,6 +219,7 @@ UTL wird besser durch die Leute, die es spielen und mir sagen, was fehlt. Danke!
 - **Darnax** – Unterstützung für Cargo Ships und den Weltraumaufzug von Space Exploration.
 - **Serjevski** – der Warenfilter im UTL-Manager.
 - **AlanVncs** – die Übersetzung ins brasilianische Portugiesisch.
+- **PsyhoBelka** – der Bestand im Stationsfenster und die Auftrags-Ausgabe mit positiven Zahlen.
 - **HonkTm** – eine lesbare Beschreibung statt KI-Füllstoff.
 - Fehlermeldungen und Rückmeldungen: Taschentischer, hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
 

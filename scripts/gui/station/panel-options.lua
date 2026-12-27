@@ -35,12 +35,16 @@ function Options.build(parent, station)
       frame.style.padding = 6
       frame.style.horizontally_stretchable = true
       for _, toggle in ipairs(group.toggles) do
-        local grid = frame.add({ type = "table", column_count = 4 })
-        grid.style.cell_padding = 2
-        Values.add_toggle(grid, cfg, toggle, force)
-        local locked = toggle.research and not Unlocks.loading(force)
-        for _, field in ipairs(group.fields) do
-          if field.below == toggle.key and cfg[toggle.key] and not locked then add_choices(frame, station, field) end
+        -- e.g. "Unloading as positive numbers": only with the job output on, not at a depot
+        local shown = not (toggle.needs and not cfg[toggle.needs]) and not (toggle.no_depot and cfg.roles.depot)
+        if shown then
+          local grid = frame.add({ type = "table", column_count = 4 })
+          grid.style.cell_padding = 2
+          Values.add_toggle(grid, cfg, toggle, force)
+          local locked = toggle.research and not Unlocks.loading(force)
+          for _, field in ipairs(group.fields) do
+            if field.below == toggle.key and cfg[toggle.key] and not locked then add_choices(frame, station, field) end
+          end
         end
       end
     end

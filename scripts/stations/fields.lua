@@ -30,6 +30,8 @@ Fields.groups = {
       { key = "output", signal = "utl-station-output", setting = "station_output", research = "utl-loading-control",
         rebuild = true,
         depot = { label = "depot-output", signal = "utl-depot-output" } },
+      -- job output: goods to unload also positive instead of negative (e.g. for inserter filters); only with the output, not at a depot
+      { key = "output_positive", signal = "utl-output-positive", research = "utl-loading-control", needs = "output", no_depot = true },
       -- paused: no new deliveries from/to this station, trains of a paused depot stay where they are (GitHub #10)
       { key = "paused", signal = "utl-station-paused" },
     },

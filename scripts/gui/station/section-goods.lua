@@ -1,7 +1,8 @@
 --- Live display: what the station
---- offers (green) and needs (red) right now – after thresholds and requests – and what is
+--- offers (green) and needs (red) right now – after thresholds and requests –, its stock on the wires and what is
 --- on the way: arriving by train (blue) or reserved for a train (yellow).
 local Widgets = require("scripts.gui.common.widgets")
+local Reader = require("scripts.stations.reader")
 local Transit = require("scripts.gui.common.transit")
 
 local Goods = {}
@@ -17,6 +18,8 @@ function Goods.build(parent, station, columns)
   local refs = {}
   parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.goods" } })
   refs.grid = Widgets.slot_grid(parent, columns)
+  parent.add({ type = "label", style = "utl_header_label", caption = { "utl-gui.stock" }, tooltip = { "utl-gui.stock-tooltip" } })
+  refs.stock = Widgets.slot_grid(parent, columns)
   refs.transit_label = parent.add({ type = "label", style = "utl_header_label" })
   refs.transit = Widgets.slot_grid(parent, columns)
   return refs
@@ -27,6 +30,8 @@ function Goods.refresh(refs, station)
   refs.grid.clear()
   Widgets.add_slots(refs.grid, station.provide, "provide", "utl-gui.goods-provide")
   Widgets.add_slots(refs.grid, station.request, "request", "utl-gui.goods-request")
+  refs.stock.clear()
+  Widgets.add_slots(refs.stock, Reader.on_wire(station), "cargo")
 
   local deliveries = storage.deliveries
   local unit = station.unit

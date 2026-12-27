@@ -139,6 +139,26 @@ function Reader.stock(station)
   return stock
 end
 
+--- What is on the wires of the station right now, without its own job and train contents: { [item] = amount > 0 }.
+--- Before requests and thresholds. Only for the station window, changes nothing.
+function Reader.on_wire(station)
+  local stock = {}
+  if not station.entity.valid then return stock end
+  local signals = Input.read(station)
+  if signals then
+    for i = 1, #signals do
+      local s = signals[i]
+      local key = not placeholder[s.signal.name] and signal_key(s.signal)
+      if key then stock[key] = (stock[key] or 0) + s.count end
+    end
+  end
+  OwnSignals.subtract(station, stock)
+  for key, n in pairs(stock) do
+    if n <= 0 then stock[key] = nil end
+  end
+  return stock
+end
+
 --- Heartbeat task: read up to `station_batch_size` stations.
 function Reader.step()
   local stations = storage.stations

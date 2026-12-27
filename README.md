@@ -214,6 +214,7 @@ UTL gets better through the people who play it and tell me what's missing. Thank
 - **Darnax** – support for Cargo Ships and the Space Exploration space elevator.
 - **Serjevski** – the goods filter in the UTL Manager.
 - **AlanVncs** – the Brazilian Portuguese translation.
+- **PsyhoBelka** – the stock in the station window and job output with positive numbers.
 - **HonkTm** – a readable description instead of AI filler.
 - Bug reports and feedback: Taschentischer, hechang27, jrivard, Lt_Tinkle, CapnSudz, 00swinter, roffl8, dzbanek.
 

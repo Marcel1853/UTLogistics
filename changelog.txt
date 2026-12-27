@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.2
+Date: 2026-12-27
+  Features:
+    - Station window, tab "Goods": new row "Stock" - what is on the wires of the station right now, without its own job output and the train contents, before requests and thresholds. Suggested by PsyhoBelka.
+    - New switch "Unloading as positive numbers" (tab "Options", off by default): at a requester the job output shows the goods to unload as positive numbers instead of negative ones, e.g. to set inserter filters directly. Also as a signal for the station combinator. Suggested by PsyhoBelka.
+  Info:
+    - Wiki: all pictures taken again, in English and German.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.1
 Date: 2026-12-23
   Bugfixes:

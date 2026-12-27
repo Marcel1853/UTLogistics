@@ -1,7 +1,7 @@
 --- Job output: next to every station there is a small constant combinator
 --- (`utl-station-output`) that outputs the job of the train standing here right now:
 ---   * positive at the provider – this much it should load here,
----   * negative at the requester – this much it unloads here,
+---   * negative at the requester – this much it unloads here (positive with the switch `output_positive`),
 ---     (only this train: the sum of several trains does not match its wait condition, GitHub #14)
 ---   * "Trains on the way here": delivery trains on their way to this station,
 ---   * at the depot there is the depot output instead (`utl-depot-output`, stations/depot-output.lua).
@@ -146,6 +146,7 @@ function Output.write(station, heading, depots)
 
   local deliveries = storage.deliveries
   local goods, sign = job_here(station.unit)
+  if sign < 0 and station.config.output_positive then sign = 1 end -- switch "Unloading as positive numbers"
   local sent = {}
   for key, amount in pairs(goods) do
     put(key, sign * amount)

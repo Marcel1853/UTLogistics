@@ -403,6 +403,7 @@ local interface = {
 
 -- further functions (0.0.10): events, single delivery/train, lists, aborting
 for name, fn in pairs(require("scripts.api.remote-more")) do interface[name] = fn end
+for name, fn in pairs(require("scripts.api.remote-windows")) do interface[name] = fn end
 -- for add-ons (API beta): rebuilding, holding, additional stops, trains at a station
 for name, fn in pairs(require("scripts.api.remote-addons")) do interface[name] = fn end
 
